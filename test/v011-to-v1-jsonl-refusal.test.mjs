@@ -154,6 +154,10 @@ test('published 0.11.0 populated JSONL watch+receipt cannot be silently opened a
       targetDir: candidateDir,
       declaredVersion: '0.11.0',
       expectedSourceSnapshotSha256: preflight.sourceSnapshotSha256,
+      authorizeReset: async request => ({
+        ...request, approvalId: 'published-old-package-fixture-reset',
+        acceptsHistoricalLoss: true, acceptsDowntime: true, backupVerifiedByHost: true,
+      }),
       authorizeWatch: async ({ scopeId, legacyOwner, definition }) => {
         assert.equal(scopeId, 'default');
         assert.equal(legacyOwner?.principal_id, 'synthetic-owner');
