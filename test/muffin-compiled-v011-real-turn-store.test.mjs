@@ -261,6 +261,10 @@ test('compiled Muffin 0.11 actual TurnStore receipt survives cold restart and v1
       sourceDir: backupSourceDir, targetDir: candidateStoreDir,
       expectedSourceSnapshotSha256: preflight.sourceSnapshotSha256,
       declaredVersion: '0.11.0',
+      authorizeReset: async request => ({
+        ...request, approvalId: 'isolated-fixture-reset',
+        acceptsHistoricalLoss: true, acceptsDowntime: true, backupVerifiedByHost: true,
+      }),
       authorizeWatch: async ({scopeId, legacyOwner, definition}) => {
         assert.equal(scopeId, 'default');
         assert.equal(definition.triggerId, watchId);
@@ -274,6 +278,8 @@ test('compiled Muffin 0.11 actual TurnStore receipt survives cold restart and v1
       },
     });
     assert.equal(staged.stagedWatches, 1);
+    assert.equal(staged.operatorApprovalId, 'isolated-fixture-reset');
+    assert.equal(staged.recoveryMode, 'reset-and-recreate-paused');
     assert.equal(staged.originalDeliveredReceipts, 1);
     assert.equal(staged.safeToResumeOrDeploy, false);
     const { buildRuntime: buildV1 } = await imported(modernRoot, 'dist/agent/runtime.js');
