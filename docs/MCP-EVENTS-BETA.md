@@ -4,7 +4,7 @@
 
 ## Authoritative target
 
-- [Official MCP Events Beta specification](https://github.com/modelcontextprotocol/ext-events/blob/main/specification/beta/events/events.mdx) (inspected 2026-11-22); extension `io.modelcontextprotocol/events`, [SEP-3415](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) Final.
+- [Official MCP Events Beta specification](https://github.com/modelcontextprotocol/ext-events/blob/c77b84395eff0ae32f53b0516c2214fe276ed050/specification/beta/events/events.mdx) (pinned upstream commit `c77b84395eff0ae32f53b0516c2214fe276ed050`, specification blob `276700c937537f57d16acb54dbd1c812770711f6`; rechecked 2026-11-30); extension `io.modelcontextprotocol/events`, [SEP-3415](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) Final.
 - [Official Events overview](https://modelcontextprotocol.io/extensions/events/overview).
 - Events requires **MCP protocol revision `2026-07-28` or later**. In that revision, the host retrieves server capabilities via `server/discover`. This is **not** a request for EI to resurrect the removed *legacy pre-v1 experimental* `server/discover` adapter: the host's normal core MCP implementation owns discovery, connection lifecycle, authentication and transports.
 
@@ -49,7 +49,7 @@ The host must supply server capabilities from the currently authorized **core** 
 | Streamable HTTP `Mcp-Name` on `events/poll`, `events/stream`, `events/subscribe` and `events/unsubscribe` | **Mandatory for the host's HTTP transport**; `events/list` has no `Mcp-Name`. EI's abstract `request(method, params)` has no HTTP header surface |
 | `x-mcp-header` inputSchema annotation and matching `Mcp-Param-*` HTTP headers | **Mandatory for Streamable HTTP clients** that support the annotated event type; host transport must enforce with current descriptors and reject/rediscover invalid schemas |
 | Per-request `io.modelcontextprotocol/clientCapabilities` opt-in, required protocol revision, authorization/session fencing | Host/official MCP SDK; EI trusts a validated, host-owned connection and never grants action authority from event receipt |
-| Omitted/null wire cursor | **Beta: absent is null everywhere on the wire**; poll provider/client already normalize missing to null. Host-owned push/webhook callbacks are currently **not raw wire frames** and intentionally treat callback omission as 'no cursor update'. Until the separately reviewed mapping is implemented, a host adapter MUST translate an omitted **native wire cursor** to **explicit `cursor:null`** before handing it to EI's `onEvent`/`onActive` or delivery handle. Never silently claim raw Beta callback conformance |
+| Omitted/null wire cursor | **Beta: absent is null everywhere on the wire**; poll provider/client already normalize missing to null. Host-owned push/webhook callbacks are currently **not raw wire frames** and intentionally treat callback omission as 'no cursor update'. The opt-in `normalizeBetaMcpEventsWireCursor` helper translates an omitted **native wire cursor** to **explicit `cursor:null`** before handing it to EI's `onEvent`/`onActive` or delivery handle. The host must apply the mapping to native frames; ordinary internal callbacks retain their existing contract. Never silently claim raw Beta callback conformance |
 | Provider stream/webhook end-to-end, upstream conformance server/client suites | **NOT TESTED** in #424; the local tests are not independent external conformance evidence |
 
 ### Cursor adapter safety
@@ -73,13 +73,13 @@ subscription lifecycle checks. This is a **proposed source-branch API**;
 published npm `1.0.0` does not contain it.
 
 
-The normative Beta specification treats absent `cursor` as equivalent to `null` on request/response/wire payloads. EI's host callback interface historically reserves *absence of the field* to mean 'no state patch', whereas *explicit null* means 'reset cursor'. This difference is intentional **internal** API behavior for already-integrated hosts, but **not** compliant if a host forwards native wire bodies without normalizing them. Do not change existing persisted resume cursors silently. Track an independently reviewed adapter contract/test before claiming complete Beta push/webhook ingestion.
+The normative Beta specification treats absent `cursor` as equivalent to `null` on request/response/wire payloads. EI's host callback interface historically reserves *absence of the field* to mean 'no state patch', whereas *explicit null* means 'reset cursor'. This difference is intentional **internal** API behavior for already-integrated hosts, but **not** compliant if a host forwards native wire bodies without normalizing them. Do not change existing persisted resume cursors silently. The explicit normalization helper preserves this distinction; local push/webhook callback regression tests exercise both paths. Native transport integration remains independently untested.
 
 ### Release and conformance gates
 
 1. Run this branch's dedicated unit tests and complete CI on the exact reviewed HEAD. Tests in `test/mcp-events-beta-contract.test.mjs` assert local semantics only.
 2. Separately run the **official upstream conformance server/client suites** against an actual Beta-capable MCP host/provider with HTTP routing, headers and, where relevant, native stream/webhook. **Until run, report NOT TESTED**, never PASS.
-3. Review native host adapter cursor conversion, server discovery refresh and access revocation. Defer any change of the default compatibility profile to a **versioned, reviewed release** with updated release matrix and an explicit user publication decision.
+3. Review native host adapter cursor conversion against the pinned specification, server discovery refresh and access revocation. Defer any change of the default compatibility profile to a **versioned, reviewed release** with updated release matrix and an explicit user publication decision.
 4. Keep npm, MCP Registry, release tag, deployed services and downstream Muffin/Artemis dependencies unchanged by this PR.
 
 Related: [#166](https://github.com/sarooo17/event-intelligence/issues/166) (draft SEP A/B/C corrections, already closed), [#317](https://github.com/sarooo17/event-intelligence/issues/317) and [#376](https://github.com/sarooo17/event-intelligence/issues/376) (optional external production evidence).
