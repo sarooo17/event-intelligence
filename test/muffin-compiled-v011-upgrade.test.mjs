@@ -200,6 +200,10 @@ test('real compiled old Muffin+published EI 0.11 watch, host receipt and paused 
       targetDir: path.join(candidateHome, 'event-intelligence'),
       declaredVersion: '0.11.0',
       expectedSourceSnapshotSha256: report.sourceSnapshotSha256,
+      authorizeReset: async request => ({
+        ...request, approvalId: 'isolated-fixture-reset',
+        acceptsHistoricalLoss: true, acceptsDowntime: true, backupVerifiedByHost: true,
+      }),
       authorizeWatch: async ({ scopeId, legacyOwner, definition }) => {
         assert.equal(scopeId, 'default');
         assert.ok(legacyOwner);
