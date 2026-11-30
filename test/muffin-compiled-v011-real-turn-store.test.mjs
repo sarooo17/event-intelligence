@@ -361,6 +361,17 @@ test('compiled Muffin 0.11 actual TurnStore receipt survives cold restart and v1
     const foreign = {...context(source.id), principal: {kind: 'owner', connector: 'cli', externalId: 'other-owner'}};
     const foreignList = await v1.toolCatalog.get('event_watch_list').execute({limit: 20}, foreign);
     assert.equal(JSON.stringify(foreignList).includes(watchId), false);
+    const inspect = v1.toolCatalog.get('event_watch_inspect');
+    assert.ok(inspect);
+    const ownerInspect = await inspect.execute({trigger_id: watchId}, context(source.id));
+    assert.equal(ownerInspect.ok, true, 'reauthorized owner can inspect recovered watch');
+    assert.equal(ownerInspect.data.triggerId, watchId);
+    const foreignInspect = await inspect.execute({trigger_id: watchId}, foreign);
+    assert.equal(foreignInspect.ok, false, 'another owner cannot inspect recovered watch');
+    const foreignTenantInspect = await inspect.execute({trigger_id: watchId}, {
+      ...context(source.id), tenant: 'foreign-tenant',
+    });
+    assert.equal(foreignTenantInspect.ok, false, 'another tenant cannot inspect recovered watch');
     await v1.host.runtime.mcpEventsClient.pollAll();
     const turns = runtime.deps.turns.due(new Date('2099-01-01T00:00:00.000Z'), 100)
       .filter(x => x.id !== source.id);
@@ -430,6 +441,8 @@ test('compiled Muffin 0.11 actual TurnStore receipt survives cold restart and v1
       oldOccurrenceAdditionalHostTurns: 0,
       newOccurrenceHostTurns: 1,
       ownerListIsolationVerified: true,
+      ownerInspectIsolationVerified: true,
+      explicitSnapshotBoundResetDecision: true,
       losslessRecoveryOrCutoverProven: false,
       rollbackAfterExternalEffectsAuthorized: false,
     }));
