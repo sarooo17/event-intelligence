@@ -38,13 +38,19 @@ async function fixture(run) {
     await run({
       root, old, target,
       preflight: () => inspectLegacyJsonlStore(old, { declaredVersion: version }),
-      stage: async ({ digest, authorize = async () => ({ owner, actor }) } = {}) => {
+      stage: async ({ digest, authorize = async () => ({ owner, actor }),
+        authorizeReset = async request => ({
+          ...request, approvalId: 'fixture-reset-approval',
+          acceptsHistoricalLoss: true, acceptsDowntime: true, backupVerifiedByHost: true,
+        }),
+      } = {}) => {
         const result = await inspectLegacyJsonlStore(old, { declaredVersion: version });
         return stageLegacyWatchesPaused({
           sourceDir: old,
           targetDir: target,
           expectedSourceSnapshotSha256: digest ?? result.sourceSnapshotSha256,
           declaredVersion: version,
+          authorizeReset,
           authorizeWatch: authorize,
         });
       },
@@ -59,6 +65,8 @@ test('new v1 quarantine contains reauthorized watch paused and no old receipt', 
     const oldBytes = await readFile(path.join(old, 'triggers.jsonl'));
     const report = await stage();
     assert.equal(report.stagedWatches, 1);
+    assert.equal(report.operatorApprovalId, 'fixture-reset-approval');
+    assert.equal(report.recoveryMode, 'reset-and-recreate-paused');
     assert.equal(report.allWatchesPaused, true);
     assert.equal(report.safeToResumeOrDeploy, false);
     const store = new PersistentEventStore(target);
@@ -241,4 +249,34 @@ test('same watch ID in distinct legacy scopes remains isolated and paused; wrong
       }
     } finally {await store.close();}
   });
+});
+
+test('operator must explicitly approve loss, downtime and backup for the exact snapshot before any watch authorization', async () => {
+  const cases = [
+    null, {mode:'lossless'}, {sourceVersion:'1.0.0'},
+    {sourceSnapshotSha256:'0'.repeat(64)}, {approvalId:''},
+    {acceptsHistoricalLoss:false}, {acceptsDowntime:false}, {backupVerifiedByHost:false},
+  ];
+  for (const override of cases) {
+    await fixture(async ({old,target,stage,preflight}) => {
+      const digest = (await preflight()).sourceSnapshotSha256;
+      let watchApprovals = 0;
+      await assert.rejects(stage({
+        authorizeReset: async request => {
+          assert.equal(request.sourceSnapshotSha256,digest);
+          assert.equal(request.watchCount,1);
+          assert.equal(request.historicalStateNotImported,true);
+          return override === null ? null : {
+            ...request,approvalId:'approval-id',
+            acceptsHistoricalLoss:true,acceptsDowntime:true,backupVerifiedByHost:true,
+            ...override,
+          };
+        },
+        authorize: async()=>{watchApprovals++;return {owner,actor};},
+      }), e => e?.code === 'EXPLICIT_RESET_DECISION_REQUIRED');
+      assert.equal(watchApprovals,0);
+      await assert.rejects(readdir(target),{code:'ENOENT'});
+      assert.equal((await preflight()).sourceSnapshotSha256,digest);
+    });
+  }
 });
