@@ -55,10 +55,12 @@ export async function stageLegacyWatchesPaused({
   sourceDir,
   targetDir,
   expectedSourceSnapshotSha256,
+  authorizeReset,
   authorizeWatch,
   declaredVersion,
 } = {}) {
-  if (!sourceDir || !targetDir || typeof authorizeWatch !== 'function') {
+  if (!sourceDir || !targetDir || typeof authorizeReset !== 'function' ||
+      typeof authorizeWatch !== 'function') {
     refuse('EXPLICIT_DESTINATION_AND_HOST_AUTHORIZATION_REQUIRED');
   }
   if (typeof expectedSourceSnapshotSha256 !== 'string' ||
@@ -87,6 +89,32 @@ export async function stageLegacyWatchesPaused({
       refuse('UNSAFE_LEGACY_WATCH_OR_RECEIPT_STATE');
     }
   }
+  // Approval of individual watch owners is not approval of historical loss.
+  // Ask the host for an explicit, snapshot-bound operator decision before
+  // any candidate is created. The host verifies real approval and backup;
+  // EI validates binding and records the decision, not its authenticity.
+  const decisionRequest = Object.freeze({
+    mode: 'reset-and-recreate-paused',
+    sourceVersion: declaredVersion,
+    sourceSnapshotSha256: expectedSourceSnapshotSha256,
+    watchCount: preflight.scopes.reduce((n, item) => n + item.counts.activeOrPausedWatches, 0),
+    deliveredReceiptCount: preflight.scopes.reduce((n, item) => n + item.counts.deliveredReceipts, 0),
+    historicalStateNotImported: true,
+    downtimeRequired: true,
+    separateBackupRequired: true,
+  });
+  const decision = await authorizeReset(decisionRequest);
+  if (!decision || decision.mode !== decisionRequest.mode ||
+      decision.sourceVersion !== decisionRequest.sourceVersion ||
+      decision.sourceSnapshotSha256 !== decisionRequest.sourceSnapshotSha256 ||
+      typeof decision.approvalId !== 'string' || !decision.approvalId.trim() ||
+      decision.approvalId.length > 240 ||
+      decision.acceptsHistoricalLoss !== true ||
+      decision.acceptsDowntime !== true ||
+      decision.backupVerifiedByHost !== true) {
+    refuse('EXPLICIT_RESET_DECISION_REQUIRED');
+  }
+  const approvalId = decision.approvalId;
   const plans = [];
   for (const item of preflight.scopes) {
     for (const watch of await activeDefinitions(source, item.scope)) {
@@ -94,6 +122,8 @@ export async function stageLegacyWatchesPaused({
       // old identity into v1 as an authorization by itself.
       const approval = await authorizeWatch({
         scopeId: item.scope,
+        resetApprovalId: approvalId,
+        sourceSnapshotSha256: expectedSourceSnapshotSha256,
         legacyOwner: structuredClone(watch.legacyOwner),
         definition: structuredClone(watch.definition),
       });
@@ -167,6 +197,11 @@ export async function stageLegacyWatchesPaused({
       schema: 'ei-v011-paused-recovery-candidate.v1',
       status: 'quarantined-paused-not-cutover-ready',
       sourceVersionDeclared: declaredVersion,
+      recoveryMode: decisionRequest.mode,
+      operatorApprovalId: approvalId,
+      historicalLossAcceptedByHost: true,
+      downtimeAcceptedByHost: true,
+      backupVerifiedByHost: true,
       sourceSnapshotSha256: expectedSourceSnapshotSha256,
       stagedWatches: plans.length,
       originalDeliveredReceipts: preflight.scopes.reduce(
