@@ -15,8 +15,8 @@ import {
   resolveMcpEventsCompatibilityProfile,
 } from '../scripts/lib/mcp-events-compatibility.mjs';
 
-// Snapshot reviewed 2026-11-22:
-// https://github.com/modelcontextprotocol/ext-events/blob/main/specification/beta/events/events.mdx
+// Snapshot reviewed 2026-11-22, verified again 2026-11-30:
+// https://github.com/modelcontextprotocol/ext-events/blob/c77b84395eff0ae32f53b0516c2214fe276ed050/specification/beta/events/events.mdx
 // These are LOCAL boundary regressions, not upstream conformance-suite results.
 const betaId = 'beta-extension-2026-11-22';
 const extensionId = 'io.modelcontextprotocol/events';
