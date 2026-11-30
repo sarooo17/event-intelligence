@@ -9,6 +9,7 @@ import {
   McpEventsClientManager,
   assertJsonSchemaValue,
   createHostMcpEventsConnection,
+  normalizeBetaMcpEventsWireCursor,
 } from '../scripts/lib/mcp-events-client.mjs';
 import { PersistentEventStore } from '../scripts/lib/persistent-event-store.mjs';
 import { TriggerControlPlane } from '../scripts/lib/trigger-control-plane.mjs';
@@ -451,12 +452,14 @@ for (const delivery of ['push', 'webhook']) {
       },
     };
 
+    let callbacks;
     const deliveryHook = async ({
       name,
       arguments: args,
       onActive,
       onEvent,
     }) => {
+      callbacks = { onActive, onEvent };
       assert.equal(name, 'deploy.completed');
       assert.deepEqual(args, { environment: 'staging' });
       await onActive({ cursor: 'delivery:0', truncated: false });
@@ -535,6 +538,31 @@ for (const delivery of ['push', 'webhook']) {
       assert.equal(state.cursor, 'delivery:1');
       assert.equal(state.sourceAvailability,'available',
         'push/webhook active event supersedes an earlier terminal NotFound');
+
+      // Existing host callback API: omission means no checkpoint patch.
+      // Native Beta frames: omission is equivalent to explicit null.
+      // Exercise both through the actual manager + persisted store, not
+      // just the normalization helper's return value.
+      const currentCursor = () => runtime.store.getMcpClientState(
+        `${delivery}-conn`, 'deploy.completed', { environment: 'staging' },
+      ).cursor;
+      await callbacks.onActive({ truncated: false });
+      assert.equal(currentCursor(), 'delivery:1');
+      await callbacks.onActive(normalizeBetaMcpEventsWireCursor({ truncated: false }));
+      assert.equal(currentCursor(), null);
+      await callbacks.onActive({ cursor: 'delivery:2', truncated: false });
+      const nativeEvent = {
+        eventId: `${delivery}-deploy-native`,
+        name: 'deploy.completed',
+        timestamp: '2026-09-25T10:06:00.000Z',
+        data: { environment: 'staging' },
+      };
+      await callbacks.onEvent({ ...nativeEvent, eventId: `${delivery}-deploy-internal` });
+      assert.equal(currentCursor(), 'delivery:2');
+      await callbacks.onEvent(normalizeBetaMcpEventsWireCursor(nativeEvent));
+      assert.equal(currentCursor(), null);
+      assert.equal('cursor' in nativeEvent, false);
+
       await runtime.manager.detachConnection(`${delivery}-conn`);
       assert.equal(closed, true);
     } finally {
