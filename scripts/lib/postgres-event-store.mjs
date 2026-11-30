@@ -1279,14 +1279,9 @@ export class PostgresEventStore {
       throw new Error('Wake delivery claim requires wakeId and workerId');
     }
     return this.tx(async (client) => {
-      // The dispatch callback holds the matching session lock from its
-      // final claim check until host/receipt/firing finish. Reclaim MUST NOT
-      // race a live callback even if its time lease has elapsed.
-      const active = await client.query(
-        'SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS acquired',
-        [this.tablePrefix + ':' + this.scopeId + ':wake-dispatch:' + wakeId],
-      );
-      if (active.rows[0]?.acquired !== true) return null;
+      // Lock the row and decide eligibility before taking the dispatch key.
+      // A loser observing an unexpired claim must not briefly own that key:
+      // it would make the rightful owner fail its final session-lock check.
       const current = await this.get('wake_delivery', wakeId, client, true);
       if (!current || ['delivered', 'dead_letter'].includes(current.status)) return null;
       const nowMs = Date.parse(now);
@@ -1296,6 +1291,15 @@ export class PostgresEventStore {
         (current.status === 'claimed' && current.leaseUntil &&
           Date.parse(current.leaseUntil) <= nowMs);
       if (!ready) return null;
+      // Only a genuinely eligible claimant tries the advisory key. A live
+      // callback holds the session lock until receipt/firing completes; never
+      // wait for it while holding the row lock (the callback may need this
+      // row). Nonblocking failure releases the row on transaction exit.
+      const active = await client.query(
+        'SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS acquired',
+        [this.tablePrefix + ':' + this.scopeId + ':wake-dispatch:' + wakeId],
+      );
+      if (active.rows[0]?.acquired !== true) return null;
       const record = {
         ...current,
         status: 'claimed',
