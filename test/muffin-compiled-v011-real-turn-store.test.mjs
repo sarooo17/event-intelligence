@@ -365,7 +365,7 @@ test('compiled Muffin 0.11 actual TurnStore receipt survives cold restart and v1
     assert.ok(inspect);
     const ownerInspect = await inspect.execute({trigger_id: watchId}, context(source.id));
     assert.equal(ownerInspect.ok, true, 'reauthorized owner can inspect recovered watch');
-    assert.equal(ownerInspect.data.triggerId, watchId);
+    assert.equal(ownerInspect.data.trigger.triggerId, watchId);
     const foreignInspect = await inspect.execute({trigger_id: watchId}, foreign);
     assert.equal(foreignInspect.ok, false, 'another owner cannot inspect recovered watch');
     const foreignTenantInspect = await inspect.execute({trigger_id: watchId}, {
