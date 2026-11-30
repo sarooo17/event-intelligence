@@ -160,10 +160,16 @@ database or decide when to resume an agent.
    allow original replay after checking the source can still serve it.
    Keep the sealed backup unchanged.
 4. Create another isolated host copy with a **new** EI directory.
-   Invoke the read-only preflight and stage reauthorized watches paused.
-   The candidate intentionally loses Pattern history, pending deadlines,
+   Invoke the read-only preflight. The host must verify a separate durable
+   operator reset approval through `authorizeReset(request)`: exact old
+   source version, snapshot digest and reset-and-recreate-paused mode,
+   approval identifier, acknowledged historical loss and downtime, verified
+   complete backup. This is separate from individual watch reauthorization.
+   No lossless conversion is supported. Stage reauthorized watches paused.
+   The candidate intentionally loses Pattern history, terminal deadline history,
    old EI match/receipt records and cursor; never label it lossless.
-   Denied ownership, in-flight or unaccounted-for receipts, changed
+   Missing reset approval, unresolved deadlines, denied ownership,
+   in-flight or unaccounted-for receipts, changed
    snapshot, unknown source completeness, or a partial journal mean stop.
 5. Independently reconcile the old receipts in the actual host ledger, prove
    provider replay completeness and exact source binding, then prepare
