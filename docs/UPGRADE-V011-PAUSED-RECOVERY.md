@@ -19,6 +19,8 @@ accepted owner and actor. Every staged watch is `paused` with an empty
 `safeToResumeOrDeploy: false` and counts historical delivered receipts,
 but DOES NOT import or convert any of them.
 
+It requires an explicit host-verified reset decision (not a lossless conversion) bound to the exact source version and preflight snapshot. The host must present the lost history and downtime to an authorized operator, verify a separate complete backup, and return a durable approval identifier. The tool records the declaration; it cannot itself authenticate that approval or verify the entire host backup.
+
 It requires a preflight snapshot digest, checks again after the potentially
 asynchronous host authorization callbacks and after writing to detect
 ordinary concurrent source changes. The complete existing source is
@@ -42,7 +44,16 @@ const quarantine = await stageLegacyWatchesPaused({
   targetDir: '/isolated/new-v1-quarantine-not-for-traffic',
   declaredVersion: '0.11.0',
   expectedSourceSnapshotSha256: preflight.sourceSnapshotSha256,
-  authorizeWatch: async ({ scopeId, legacyOwner, definition }) => {
+  authorizeReset: async request => {
+    // Look up a durable, operator-approved decision matching request.mode,
+    // request.sourceVersion and request.sourceSnapshotSha256. Verify the
+    // complete original host backup. Require explicit acceptance of loss
+    // and downtime. Return null if any proof is missing.
+    // Success shape: {...request, approvalId, acceptsHistoricalLoss:true,
+    //   acceptsDowntime:true, backupVerifiedByHost:true}.
+    return null;
+  },
+  authorizeWatch: async ({ scopeId, legacyOwner, definition, resetApprovalId }) => {
     // Example deliberately REFUSES every unverified owner. The host must
     // independently revalidate identity, tenant, policy and intended watch.
     return null;
