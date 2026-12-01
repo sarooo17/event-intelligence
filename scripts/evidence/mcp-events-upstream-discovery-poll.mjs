@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -160,17 +160,17 @@ async function findCheckFiles(dir) {
   return files;
 }
 
-async function findChecks(dir) {
+export async function findChecks(dir) {
   const files = await findCheckFiles(dir);
   if (files.length !== 1) return null;
   const [file] = files;
   return { path: file, checks: JSON.parse(await readFile(file, 'utf8')) };
 }
 
-/** Drop any earlier suite artifacts, then create an empty directory for this invocation. */
+/** Reserve a fresh output directory without deleting earlier or concurrent evidence. */
 export async function prepareScenarioDir(dir) {
-  await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
+  return mkdtemp(path.join(dir, 'run-'));
 }
 
 function summarize(checks) {
@@ -264,8 +264,7 @@ for (const profile of profiles) {
   const scenarios = [];
   try {
     for (const scenario of SCENARIOS) {
-      const outputDir = path.join(scratch, profile.id, scenario);
-      await prepareScenarioDir(outputDir);
+      const outputDir = await prepareScenarioDir(path.join(scratch, profile.id, scenario));
       const run = await runSuite(suiteDir, fixture.url, scenario, outputDir);
       const found = await findChecks(outputDir);
       scenarios.push({
