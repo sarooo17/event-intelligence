@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -316,6 +316,11 @@ for (const kind of ['queue', 'workflow']) {
       assert.equal(admitted.performed, true);
       assert.equal(admitted.additionalHostEffects, 1);
       assert.equal(admitted.arbitrarySideEffectsExactlyOnce, false);
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, {
+        eventId: 'another-occurrence', receiptId: 'different-receipt',
+        wakeId: 'new-wake', triggerId: 'other-watch', triggerVersion: '1',
+      })), code('NEW_WAKE_RECEIPT_CONFLICT'));
+      assert.equal((await adapter.effects()).length, 1);
       const secondWatch = await contract.dispatchScopedEffect(
         dispatchInput(rehearsal, adapter, otherWatch));
       assert.equal(secondWatch.additionalHostEffects, 1);
@@ -541,6 +546,7 @@ for (const kind of ['queue', 'workflow']) {
           sourceSnapshotSha256: rehearsal.sourceSnapshotSha256,
           sourceIdentitySha256: rehearsal.sourceIdentitySha256,
           legacyCursor: rehearsal.legacyCursor,
+          canonicalSourceDir: rehearsal.canonicalSourceDir,
         };
         const result = spawnSync(process.execPath, ['--input-type=module', '-e', crashChildSource(moduleUrl)], {
           env: {
@@ -652,6 +658,34 @@ test('a matching host observation is recorded and still not treated as certifica
     assert.equal(status.limitations.includes('INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE'), false);
     assert.throws(() => contract.assertIndependentProviderCertification(),
       code('INDEPENDENT_PROVIDER_CERTIFICATION_REFUSED'));
+  });
+});
+
+test('reset ledger refuses archive overlap, including symlinks and path aliases, before any write', async () => {
+  await scenario('workflow', async ({ root, old, resetDir, rehearsalFor }) => {
+    const rehearsal = await rehearsalFor('create');
+    const before = await digestDirectory(old);
+    await assert.rejects(seal(rehearsal, old), code('RESET_LEDGER_SOURCE_OVERLAP'));
+    await assert.rejects(seal(rehearsal, root), code('RESET_LEDGER_SOURCE_OVERLAP'));
+    const alias = path.join(root, 'archive-alias');
+    await symlink(old, alias);
+    await assert.rejects(seal(rehearsal, alias), code('RESET_LEDGER_SOURCE_OVERLAP'));
+    const nested = path.join(old, 'nested-ledger');
+    await mkdir(nested);
+    await assert.rejects(seal(rehearsal, nested), code('RESET_LEDGER_SOURCE_OVERLAP'));
+    await rm(nested, { recursive: true, force: true });
+    await assert.rejects(seal(rehearsal, path.join(old, '..', path.basename(old))),
+      code('RESET_LEDGER_SOURCE_OVERLAP'));
+    assert.equal(await digestDirectory(old), before);
+    const entries = await readdir(old);
+    assert.equal(entries.includes('host-legacy-offline-reset-reconciliation.json'), false);
+    assert.equal(entries.includes('host-legacy-offline-reset-reconciliation.json.transition-lock'), false);
+    const outside = path.join(root, 'reset-alias');
+    await symlink(resetDir, outside);
+    const contract = await seal(rehearsal, outside);
+    assert.equal(contract.safeToResumeOrDeploy, false);
+    assert.equal((await readdir(resetDir)).includes('host-legacy-offline-reset-reconciliation.json'), true);
+    assert.equal(await digestDirectory(old), before);
   });
 });
 

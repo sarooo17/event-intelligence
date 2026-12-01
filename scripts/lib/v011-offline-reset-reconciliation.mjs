@@ -29,6 +29,40 @@ const validEventId = value => typeof value === 'string' && value.length > 0 &&
 const validCursor = value => typeof value === 'string' && value.length > 0 &&
   value.length <= 4096;
 
+function pathsOverlap(left, right) {
+  return left === right ||
+    left.startsWith(right + path.sep) ||
+    right.startsWith(left + path.sep);
+}
+
+async function canonicalDirectory(input) {
+  if (typeof input !== 'string' || !input || input.includes('\0') || input.length > 4096) {
+    refuse('RESET_LEDGER_SOURCE_REQUIRED');
+  }
+  const resolved = path.resolve(input);
+  let listed;
+  try { listed = await lstat(resolved); }
+  catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+    const parent = await realpath(path.dirname(resolved));
+    return path.join(parent, path.basename(resolved));
+  }
+  if (!listed.isSymbolicLink() && !listed.isDirectory()) {
+    refuse('RESET_RECONCILIATION_DIRECTORY_INVALID');
+  }
+  const canonical = await realpath(resolved);
+  const followed = await lstat(canonical);
+  if (!followed.isDirectory()) refuse('RESET_RECONCILIATION_DIRECTORY_INVALID');
+  return canonical;
+}
+
+async function assertLedgerDisjoint(sourceInput, directoryInput) {
+  const source = await canonicalDirectory(sourceInput);
+  const dest = await canonicalDirectory(directoryInput);
+  if (!source || pathsOverlap(source, dest)) refuse('RESET_LEDGER_SOURCE_OVERLAP');
+  return { source, dest };
+}
+
 function wakeScope(row) {
   return JSON.stringify([row.eventId, row.triggerId, row.triggerVersion]);
 }
@@ -271,6 +305,9 @@ function validateRecord(record, expected) {
       record.legacyCursor !== expected.legacyCursor) {
     refuse('RESET_RECONCILIATION_BINDING_MISMATCH');
   }
+  if (record.canonicalSourceDir !== expected.canonicalSourceDir) {
+    refuse('RESET_LEDGER_SOURCE_MISMATCH');
+  }
   if (record.sourceVersion !== '0.11.0' ||
       record.recoveryMode !== 'reset-and-recreate-paused' ||
       !validId(record.approvalId) ||
@@ -496,18 +533,26 @@ function bindingFrom(input) {
  */
 export async function openLegacyOfflineResetContract({
   directory, mode, approval, historicalReceipts, archivedEventIds, evidence,
+  canonicalSourceDir,
   ...identity
 } = {}) {
   if (typeof directory !== 'string' || !directory || !['create', 'open'].includes(mode)) {
     refuse('RESET_RECONCILIATION_BINDING_REQUIRED');
   }
-  const binding = bindingFrom(identity);
+  // Resolve symlinks before any ledger file or lock is created.
+  const located = await assertLedgerDisjoint(canonicalSourceDir, directory);
+  const binding = { ...bindingFrom(identity), canonicalSourceDir: located.source };
   if (mode === 'open' && (approval !== undefined || historicalReceipts !== undefined ||
       archivedEventIds !== undefined || evidence !== undefined)) {
     refuse('RESET_RECONCILIATION_OPEN_IS_READ_BINDING');
   }
-  const dir = await realpath(directory);
-  const stat = await lstat(dir);
+  const dir = located.dest;
+  let stat;
+  try { stat = await lstat(dir); }
+  catch (error) {
+    if (error?.code === 'ENOENT') refuse('RESET_RECONCILIATION_DIRECTORY_INVALID');
+    throw error;
+  }
   if (!stat.isDirectory()) refuse('RESET_RECONCILIATION_DIRECTORY_INVALID');
   if (mode === 'create') {
     const receipts = uniqueReceipts(historicalReceipts, 'RESET_RECONCILIATION_BINDING_REQUIRED');

@@ -222,6 +222,9 @@ historical receipt and the archived event-id frontier.
   on restart. A crash after the durable receipt and before EI confirmation
   reconciles from lookup and does not perform again. A crash after
   confirmation does not perform again.
+- The ledger directory is resolved with `realpath` before any file is
+  created. A destination that is the old archive, a path inside it, a
+  parent that contains it, or a symlink to any of those is refused.
 - Before any pending, confirmed, or unknown row, `rollbackPreEffect`
   records a pre-effect rollback. The old archive is not modified.
 - After any of those rows, rollback throws `POST_EFFECT_ROLLBACK_REFUSED`.

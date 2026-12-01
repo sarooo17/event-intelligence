@@ -1,4 +1,5 @@
 export { openLegacyHostGapJournal } from './lib/v011-host-gap-journal.mjs';
+import { lstat, realpath } from 'node:fs/promises';
 import { prepareLegacyReceiptReplayFence } from './lib/v011-legacy-receipt-source-fence.mjs';
 import { openLegacyOfflineResetContract } from './lib/v011-offline-reset-reconciliation.mjs';
 import { LegacyJsonlPreflightError } from './lib/v011-jsonl-upgrade-preflight.mjs';
@@ -168,13 +169,17 @@ export async function prepareLegacyHostRecovery({
       typeof host.readCheckpoint !== 'function') {
     refuse('RECOVERY_HOST_JOURNAL_BINDING_MISMATCH');
   }
+  const canonicalSourceDir = await realpath(sourceDir);
+  const sourceStat = await lstat(canonicalSourceDir);
+  if (!sourceStat.isDirectory()) refuse('RECOVERY_HOST_JOURNAL_BINDING_MISMATCH');
   const binding = { expectedSourceSnapshotSha256, sourceIdentitySha256 };
   const epoch = await host.assertExclusive(binding);
   if (!journal.authorityEpoch || journal.authorityEpoch !== epoch) {
     refuse('RECOVERY_HOST_JOURNAL_EPOCH_MISMATCH');
   }
   const fence = await prepareLegacyReceiptReplayFence({
-    sourceDir, declaredVersion, expectedSourceSnapshotSha256,
+    sourceDir: canonicalSourceDir,
+    declaredVersion, expectedSourceSnapshotSha256,
     runtime: host.runtimeId, tenantId: host.tenantId,
     lookupHostReceipt: input => host.lookupReceipt(input),
     attestProviderSource: input => host.attestSource(input),
@@ -199,6 +204,7 @@ export async function prepareLegacyHostRecovery({
     legacyCursor: fence.legacyCursor,
     sourceSnapshotSha256: expectedSourceSnapshotSha256,
     sourceIdentitySha256: fence.sourceIdentitySha256,
+    canonicalSourceDir,
     wrapConnection(connection) {
       const wrapped = fence.wrapConnection(connection);
       return Object.freeze({
@@ -262,12 +268,14 @@ export async function sealLegacyOfflineResetContract({
       !Array.isArray(rehearsal.historicalReceipts) ||
       rehearsal.historicalReceipts.length !== rehearsal.historicalReceiptsReconciled ||
       !Array.isArray(rehearsal.archivedEventIds) ||
-      rehearsal.archivedEventIds.length !== rehearsal.archivedEventIdsCount) {
+      rehearsal.archivedEventIds.length !== rehearsal.archivedEventIdsCount ||
+      typeof rehearsal.canonicalSourceDir !== 'string' || !rehearsal.canonicalSourceDir) {
     refuse('OFFLINE_RESET_REHEARSAL_REQUIRED');
   }
   return openLegacyOfflineResetContract({
     directory,
     mode,
+    canonicalSourceDir: rehearsal.canonicalSourceDir,
     runtimeId: rehearsal.runtimeId,
     tenantId: rehearsal.tenantId,
     scopeId: 'default',

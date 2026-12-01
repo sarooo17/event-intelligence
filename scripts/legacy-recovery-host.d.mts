@@ -140,6 +140,7 @@ export interface LegacyRecoveryHostRehearsal {
   readonly legacyCursor: string;
   readonly sourceSnapshotSha256: string;
   readonly sourceIdentitySha256: string;
+  readonly canonicalSourceDir: string;
   wrapConnection<T extends { request(method: string, params?: unknown): Promise<unknown> }>(
     connection: T
   ): T;
@@ -295,6 +296,7 @@ export function openLegacyOfflineResetContract(options: {
   sourceSnapshotSha256: string;
   sourceIdentitySha256: string;
   legacyCursor: string;
+  canonicalSourceDir: string;
   approval?: LegacyOfflineResetApproval;
   historicalReceipts?: readonly LegacyRecoveryReceiptIdentity[];
   archivedEventIds?: readonly string[];

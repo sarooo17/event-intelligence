@@ -192,6 +192,20 @@ for (const kind of ['queue', 'workflow']) {
         connectionId: 'fixture-connection', eventName: 'another-event',
         cursor: 'v1-new-checkpoint',
       }), failure('RECOVERY_HOST_CHECKPOINT_SOURCE_MISMATCH'));
+      await writeFile(checkpointFile, JSON.stringify({
+        connectionId: 'another-source', eventName: 'other.event',
+        cursor: 'v1-new-checkpoint', committed: true,
+        truncated: false, gapUnresolved: false,
+      }));
+      await assert.rejects(rehearsal.acknowledgePersistedCheckpoint({
+        connectionId: 'fixture-connection', eventName: 'fixture.changed',
+        cursor: 'v1-new-checkpoint',
+      }), failure('HOST_CHECKPOINT_NOT_DURABLE'));
+      await assert.rejects(rehearsal.acknowledgePersistedCheckpoint({
+        connectionId: 'another-source', eventName: 'other.event',
+        cursor: 'v1-new-checkpoint',
+      }), failure('RECOVERY_HOST_CHECKPOINT_SOURCE_MISMATCH'));
+      assert.equal((await journal.status()).state, 'checkpoint-required');
       await assert.rejects(rehearsal.acknowledgePersistedCheckpoint({
         connectionId: 'fixture-connection', eventName: 'fixture.changed',
         cursor: 'v1-new-checkpoint',
@@ -263,6 +277,59 @@ test('portable host contract rejects absent capabilities, mismatched receipts an
     await assert.rejects(prepareLegacyHostRecovery({
       host: first, journal, sourceDir: old, ...bind,
     }), failure('RECOVERY_HOST_DURABLE_RECEIPT_MISMATCH'));
+  });
+});
+
+test('authority lease receives sourceSnapshotSha256 and foreign attestation authority is refused', async () => {
+  await fixture('queue', async ({ old, journalParams, bind }) => {
+    let seenLease;
+    let seenEvidence;
+    const bridge = createLegacyRecoveryHostBridge({
+      runtimeId: 'queue-runner', tenantId: 'tenant-q',
+      authority: {
+        async assertExclusive(input) {
+          seenLease = input;
+          return {
+            exclusive: true, epoch: 'exclusive-epoch-1',
+            runtimeId: input.runtimeId, tenantId: input.tenantId,
+            scopeId: input.scopeId,
+            sourceSnapshotSha256: input.sourceSnapshotSha256,
+            sourceIdentitySha256: input.sourceIdentitySha256,
+          };
+        },
+      },
+      receipts: {
+        async lookup(request) {
+          return {
+            receiptId: request.receiptId, wakeId: request.wakeId,
+            runtimeId: 'queue-runner', tenantId: 'tenant-q', scopeId: 'default',
+            state: 'durable', principalKind: 'system', principalSource: 'automation',
+          };
+        },
+      },
+      source: {
+        async attestContinuity(evidence) {
+          seenEvidence = evidence;
+          return { ...evidence, epoch: 'foreign-epoch',
+            stableEventIds: true, immutableEventIdMapping: true,
+            cursorPortableToTargetVersion: true,
+            completeReplayThroughLegacyCursor: true,
+            noUnreportedGaps: true, supportsPolling: true };
+        },
+      },
+      checkpoints: { async readDurable() { return null; } },
+    });
+    await bridge.assertExclusive(bind);
+    assert.equal(seenLease.sourceSnapshotSha256, bind.expectedSourceSnapshotSha256);
+    assert.equal(Object.hasOwn(seenLease, 'expectedSourceSnapshotSha256'), false);
+    const journal = await openLegacyHostGapJournal({ ...journalParams, mode: 'create' });
+    await assert.rejects(prepareLegacyHostRecovery({
+      host: bridge, journal, sourceDir: old, ...bind,
+    }), failure('RECOVERY_HOST_SOURCE_AUTHORITY_MISMATCH'));
+    assert.equal(seenEvidence.runtimeId, 'queue-runner');
+    assert.equal(seenEvidence.tenantId, 'tenant-q');
+    assert.equal(seenEvidence.epoch, 'exclusive-epoch-1');
+    assert.equal(seenEvidence.scopeId, 'default');
   });
 });
 
