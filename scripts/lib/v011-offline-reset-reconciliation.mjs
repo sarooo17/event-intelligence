@@ -4,10 +4,11 @@ import path from 'node:path';
 import { LegacyJsonlPreflightError } from './v011-jsonl-upgrade-preflight.mjs';
 
 // Host-owned ledger for an explicit offline reset/recreation.
-// One local writer. It reconciles old receipts and fences new host effects.
-// It does not activate a watch, rewrite an old archive, or certify a provider.
+// One local writer. It reconciles idempotent durable host receipts.
+// It does not activate a watch, rewrite an old archive, certify a provider,
+// or make arbitrary side effects exactly once.
 const refuse = code => { throw new LegacyJsonlPreflightError(code); };
-const SCHEMA = 'ei-host-legacy-offline-reset-reconciliation.v1';
+const SCHEMA = 'ei-host-legacy-offline-reset-reconciliation.v2';
 const FILE = 'host-legacy-offline-reset-reconciliation.json';
 const LOCK = FILE + '.transition-lock';
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -17,6 +18,7 @@ const LOSSY = 'RESET_IS_LOSSY_NOT_LOSSLESS';
 const FRONTIER = 'REPLAY_FRONTIER_IS_ARCHIVED_EVENT_ID_SET_NOT_PROVIDER_COMPLETENESS';
 const SYNTHETIC = 'INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE';
 const OBSERVATION = 'HOST_SUPPLIED_OBSERVATION_NOT_INDEPENDENT_CERTIFICATION';
+const EFFECT_LIMIT = 'IDEMPOTENT_HOST_RECEIPT_NOT_ARBITRARY_SIDE_EFFECT';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const validSha = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
@@ -26,6 +28,127 @@ const validEventId = value => typeof value === 'string' && value.length > 0 &&
   value.length <= 512 && value === value.trim();
 const validCursor = value => typeof value === 'string' && value.length > 0 &&
   value.length <= 4096;
+
+function wakeScope(row) {
+  return JSON.stringify([row.eventId, row.triggerId, row.triggerVersion]);
+}
+
+function canonicalNewReceipt(row) {
+  const receipt = canonicalReceipt(row);
+  if (!validEventId(row?.eventId) ||
+      !['pending', 'confirmed', 'unknown'].includes(row?.outcome)) {
+    refuse('RESET_RECONCILIATION_RECORD_TAMPERED');
+  }
+  return {
+    eventId: row.eventId,
+    receiptId: receipt.receiptId,
+    wakeId: receipt.wakeId,
+    triggerId: receipt.triggerId,
+    triggerVersion: receipt.triggerVersion,
+    outcome: row.outcome,
+  };
+}
+
+function sameWake(row, wake) {
+  return row.eventId === wake.eventId && row.receiptId === wake.receiptId &&
+    row.wakeId === wake.wakeId && row.triggerId === wake.triggerId &&
+    row.triggerVersion === wake.triggerVersion;
+}
+
+function scopedWake(actor) {
+  const receipt = canonicalReceipt(actor);
+  if (!validEventId(actor?.eventId)) refuse('RESET_RECONCILIATION_BINDING_REQUIRED');
+  return {
+    eventId: actor.eventId,
+    receiptId: receipt.receiptId,
+    wakeId: receipt.wakeId,
+    triggerId: receipt.triggerId,
+    triggerVersion: receipt.triggerVersion,
+  };
+}
+
+function assertWakeAvailable(current, wake) {
+  if (current.archivedEventIds.includes(wake.eventId)) {
+    refuse('HISTORICAL_REPLAY_EFFECT_REFUSED');
+  }
+  if (current.historicalReceipts.some(row =>
+      row.receiptId === wake.receiptId || row.wakeId === wake.wakeId)) {
+    refuse('HISTORICAL_RECEIPT_REUSE_REFUSED');
+  }
+  for (const row of current.newReceipts) {
+    const overlaps = wakeScope(row) === wakeScope(wake) ||
+      row.receiptId === wake.receiptId || row.wakeId === wake.wakeId;
+    if (overlaps && !sameWake(row, wake)) refuse('NEW_WAKE_RECEIPT_CONFLICT');
+  }
+}
+
+async function liveAuthority(actor) {
+  let proof;
+  try { proof = await actor.assertLiveAuthority(); }
+  catch (error) {
+    if (error instanceof LegacyJsonlPreflightError) throw error;
+    refuse('RECOVERY_HOST_CALLBACK_FAILED');
+  }
+  if (!proof || proof.exclusive !== true ||
+      proof.authorityEpoch !== actor.authorityEpoch ||
+      proof.runtimeId !== actor.runtimeId ||
+      proof.tenantId !== actor.tenantId ||
+      proof.ownerPrincipalId !== actor.ownerPrincipalId ||
+      proof.sourceSnapshotSha256 !== actor.sourceSnapshotSha256 ||
+      proof.sourceIdentitySha256 !== actor.sourceIdentitySha256 ||
+      (proof.scopeId !== undefined && proof.scopeId !== 'default')) {
+    refuse('RESET_RECONCILIATION_AUTHORITY_LOST');
+  }
+}
+
+async function readHostReceipt(actor, wake) {
+  let result;
+  try { result = await actor.lookupHostReceipt(Object.freeze({ ...wake })); }
+  catch (error) {
+    if (error instanceof LegacyJsonlPreflightError) throw error;
+    return { kind: 'unknown' };
+  }
+  if (result == null || result.outcome === 'absent') return { kind: 'absent' };
+  if (result?.outcome !== 'durable') return { kind: 'unknown' };
+  const matches = result.state === 'durable' &&
+    result.receiptId === wake.receiptId && result.wakeId === wake.wakeId &&
+    result.triggerId === wake.triggerId &&
+    result.triggerVersion === wake.triggerVersion &&
+    result.eventId === wake.eventId;
+  return matches ? { kind: 'durable' } : { kind: 'conflict' };
+}
+
+async function setOutcome(update, actor, wake, outcome) {
+  return update(current => {
+    assertActor(current, actor);
+    let found = false;
+    const newReceipts = current.newReceipts.map(row => {
+      if (wakeScope(row) !== wakeScope(wake)) return row;
+      found = true;
+      if (!sameWake(row, wake)) refuse('NEW_WAKE_RECEIPT_CONFLICT');
+      return { ...wake, outcome };
+    });
+    if (!found) refuse('RESET_EFFECT_OUTCOME_AMBIGUOUS');
+    return { newReceipts };
+  });
+}
+
+function effectDecision(wake, { performed, additionalHostEffects }) {
+  return Object.freeze({
+    outcome: 'confirmed',
+    performed,
+    additionalHostEffects,
+    eventId: wake.eventId,
+    triggerId: wake.triggerId,
+    triggerVersion: wake.triggerVersion,
+    wakeId: wake.wakeId,
+    receiptId: wake.receiptId,
+    effectGuarantee: 'idempotent-durable-receipt',
+    arbitrarySideEffectsExactlyOnce: false,
+    independentProviderCertified: false,
+    safeToResumeOrDeploy: false,
+  });
+}
 
 function canonicalReceipt(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row) ||
@@ -83,7 +206,7 @@ function classifyEvidence(evidence, legacyCursor, sourceIdentitySha256) {
       return {
         evidenceClass: 'synthetic-host-declared',
         observation: null,
-        limitations: [LOSSY, FRONTIER, SYNTHETIC],
+        limitations: [LOSSY, FRONTIER, SYNTHETIC, EFFECT_LIMIT],
       };
     case 'independently-observed':
       if (!validId(evidence.observationId) ||
@@ -99,7 +222,7 @@ function classifyEvidence(evidence, legacyCursor, sourceIdentitySha256) {
           observationDigest: sourceIdentitySha256,
         },
         // A host-supplied observation is not EI's independent certification.
-        limitations: [LOSSY, FRONTIER, OBSERVATION],
+        limitations: [LOSSY, FRONTIER, OBSERVATION, EFFECT_LIMIT],
       };
     default:
       refuse('PROVIDER_EVIDENCE_CLASS_REQUIRED');
@@ -125,9 +248,9 @@ function assertApproval(approval, binding) {
 
 function sameLimitations(actual, evidenceClass) {
   const expected = evidenceClass === 'synthetic-host-declared'
-    ? [LOSSY, FRONTIER, SYNTHETIC]
+    ? [LOSSY, FRONTIER, SYNTHETIC, EFFECT_LIMIT]
     : evidenceClass === 'independently-observed'
-      ? [LOSSY, FRONTIER, OBSERVATION]
+      ? [LOSSY, FRONTIER, OBSERVATION, EFFECT_LIMIT]
       : null;
   if (!expected || !Array.isArray(actual) || actual.length !== expected.length) return false;
   return expected.every((code, index) => actual[index] === code);
@@ -156,6 +279,8 @@ function validateRecord(record, expected) {
       record.backupVerifiedByHost !== true ||
       record.independentProviderCertified !== false ||
       record.safeToResumeOrDeploy !== false ||
+      record.effectGuarantee !== 'idempotent-durable-receipt' ||
+      record.arbitrarySideEffectsExactlyOnce !== false ||
       !sameLimitations(record.limitations, record.evidenceClass) ||
       !Number.isSafeInteger(record.revision) || record.revision < 0 ||
       !Number.isSafeInteger(record.historicalReplayCount) ||
@@ -185,21 +310,20 @@ function validateRecord(record, expected) {
   if (!Array.isArray(record.newReceipts) || record.newReceipts.length > MAX_RECEIPTS) {
     refuse('RESET_RECONCILIATION_RECORD_TAMPERED');
   }
-  const seenEvents = new Set();
-  const seenReceipts = new Set();
+  const seenScopes = new Set();
+  const seenReceipts = new Set(historical.map(row => row.receiptId));
+  const seenWakes = new Set(historical.map(row => row.wakeId));
   for (const row of record.newReceipts) {
-    const receipt = canonicalReceipt(row);
-    if (!validEventId(row.eventId) || seenEvents.has(row.eventId) ||
-        seenReceipts.has(receipt.receiptId) ||
-        archived.includes(row.eventId) ||
-        JSON.stringify(receipt) !== JSON.stringify({
-          receiptId: row.receiptId, wakeId: row.wakeId,
-          triggerId: row.triggerId, triggerVersion: row.triggerVersion,
-        })) {
+    const stored = canonicalNewReceipt(row);
+    const scope = wakeScope(stored);
+    if (seenScopes.has(scope) || seenReceipts.has(stored.receiptId) ||
+        seenWakes.has(stored.wakeId) || archived.includes(stored.eventId) ||
+        JSON.stringify(stored) !== JSON.stringify(row)) {
       refuse('RESET_RECONCILIATION_RECORD_TAMPERED');
     }
-    seenEvents.add(row.eventId);
-    seenReceipts.add(receipt.receiptId);
+    seenScopes.add(scope);
+    seenReceipts.add(stored.receiptId);
+    seenWakes.add(stored.wakeId);
   }
   if (record.evidenceClass === 'independently-observed') {
     const observation = record.observation;
@@ -222,6 +346,8 @@ function publicStatus(record) {
     disposition: record.disposition,
     safeToResumeOrDeploy: false,
     independentProviderCertified: false,
+    effectGuarantee: 'idempotent-durable-receipt',
+    arbitrarySideEffectsExactlyOnce: false,
     evidenceClass: record.evidenceClass,
     limitations: Object.freeze([...record.limitations]),
     approvalId: record.approvalId,
@@ -236,6 +362,7 @@ function publicStatus(record) {
       wakeId: row.wakeId,
       triggerId: row.triggerId,
       triggerVersion: row.triggerVersion,
+      outcome: row.outcome,
     }))),
   });
 }
@@ -410,6 +537,8 @@ export async function openLegacyOfflineResetContract({
         limitations: evidenceRecord.limitations,
         independentProviderCertified: false,
         safeToResumeOrDeploy: false,
+        effectGuarantee: 'idempotent-durable-receipt',
+        arbitrarySideEffectsExactlyOnce: false,
         historicalReceipts: receipts,
         historicalReceiptsSha256: sha(JSON.stringify(receipts)),
         archivedEventIds: ids,
@@ -426,6 +555,15 @@ export async function openLegacyOfflineResetContract({
   }
 
   let queue = Promise.resolve();
+  let gate = Promise.resolve();
+  // In-process dispatch is exclusive, including the host effect call.
+  // The file lock is released before that call so a crash cannot leave the
+  // ledger permanently locked. A second OS process must not dispatch.
+  const exclusive = fn => {
+    const task = gate.then(fn, fn);
+    gate = task.catch(() => {});
+    return task;
+  };
   const update = fn => {
     const task = queue.then(() => withTransitionLock(dir, async () => {
       const current = await readRecord(dir, binding);
@@ -472,44 +610,87 @@ export async function openLegacyOfflineResetContract({
         safeToResumeOrDeploy: false,
       }));
     },
-    async commitNewWake(actor) {
-      const receipt = canonicalReceipt(actor);
-      if (!validEventId(actor?.eventId)) refuse('RESET_RECONCILIATION_BINDING_REQUIRED');
-      let additionalHostEffects = 0;
-      const record = await update(current => {
-        assertActor(current, actor);
-        if (current.disposition !== 'open') refuse('RESET_ROLLED_BACK_BEFORE_EFFECT');
-        if (current.archivedEventIds.includes(actor.eventId)) {
-          refuse('HISTORICAL_REPLAY_EFFECT_REFUSED');
-        }
-        const existing = current.newReceipts.find(row => row.eventId === actor.eventId);
-        if (existing) {
-          if (existing.receiptId !== receipt.receiptId ||
-              existing.wakeId !== receipt.wakeId ||
-              existing.triggerId !== receipt.triggerId ||
-              existing.triggerVersion !== receipt.triggerVersion) {
-            refuse('NEW_WAKE_RECEIPT_CONFLICT');
+    async dispatchScopedEffect(actor) {
+      const wake = scopedWake(actor);
+      // Binding mismatches fail before any host callback or durable intent.
+      await assertNoTransitionLock(dir);
+      assertActor(await readRecord(dir, binding), actor);
+      if (actor.hostEffectContract !== 'idempotent-durable-receipt') {
+        refuse('HOST_EFFECT_CONTRACT_REQUIRED');
+      }
+      for (const method of ['assertLiveAuthority', 'lookupHostReceipt', 'performHostEffect']) {
+        if (typeof actor[method] !== 'function') refuse('HOST_EFFECT_BOUNDARY_REQUIRED');
+      }
+      return exclusive(async () => {
+        // Live authority is required before creating an intent and again
+        // before an effect or a confirmation write.
+        await liveAuthority(actor);
+        let phase = null;
+        await update(current => {
+          assertActor(current, actor);
+          if (current.disposition !== 'open') refuse('RESET_ROLLED_BACK_BEFORE_EFFECT');
+          assertWakeAvailable(current, wake);
+          const existing = current.newReceipts.find(row => wakeScope(row) === wakeScope(wake));
+          if (!existing) {
+            if (current.newReceipts.length >= MAX_RECEIPTS) {
+              refuse('NEW_WAKE_RECEIPT_CONFLICT');
+            }
+            phase = 'pending';
+            return {
+              newReceipts: [...current.newReceipts, { ...wake, outcome: 'pending' }],
+            };
           }
+          if (!sameWake(existing, wake)) refuse('NEW_WAKE_RECEIPT_CONFLICT');
+          if (existing.outcome === 'unknown') refuse('RESET_EFFECT_OUTCOME_AMBIGUOUS');
+          phase = existing.outcome;
           return null;
+        });
+        const looked = await readHostReceipt(actor, wake);
+        if (looked.kind === 'unknown' || looked.kind === 'conflict') {
+          await setOutcome(update, actor, wake, 'unknown');
+          refuse(looked.kind === 'conflict'
+            ? 'NEW_WAKE_RECEIPT_CONFLICT'
+            : 'RESET_EFFECT_OUTCOME_AMBIGUOUS');
         }
-        if (current.newReceipts.some(row => row.receiptId === receipt.receiptId) ||
-            current.newReceipts.length >= MAX_RECEIPTS) {
-          refuse('NEW_WAKE_RECEIPT_CONFLICT');
+        if (looked.kind === 'durable') {
+          await liveAuthority(actor);
+          if (phase !== 'confirmed') await setOutcome(update, actor, wake, 'confirmed');
+          return effectDecision(wake, { performed: false, additionalHostEffects: 0 });
         }
-        additionalHostEffects = 1;
-        return {
-          newReceipts: [...current.newReceipts, { eventId: actor.eventId, ...receipt }],
-        };
-      });
-      return Object.freeze({
-        additionalHostEffects,
-        duplicate: additionalHostEffects === 0,
-        eventId: actor.eventId,
-        receiptId: receipt.receiptId,
-        disposition: additionalHostEffects === 1 ? 'new-wake' : 'duplicate-new-wake',
-        newReceiptCount: record.newReceipts.length,
-        independentProviderCertified: false,
-        safeToResumeOrDeploy: false,
+        if (phase === 'confirmed') {
+          await setOutcome(update, actor, wake, 'unknown');
+          refuse('RESET_EFFECT_OUTCOME_AMBIGUOUS');
+        }
+        await liveAuthority(actor);
+        let performed = false;
+        try {
+          await actor.performHostEffect(Object.freeze({ ...wake }));
+          performed = true;
+        } catch (error) {
+          if (error instanceof LegacyJsonlPreflightError) throw error;
+          const afterError = await readHostReceipt(actor, wake);
+          if (afterError.kind === 'durable') {
+            await liveAuthority(actor);
+            await setOutcome(update, actor, wake, 'confirmed');
+            return effectDecision(wake, { performed: true, additionalHostEffects: 1 });
+          }
+          if (afterError.kind === 'absent') refuse('RECOVERY_HOST_CALLBACK_FAILED');
+          await setOutcome(update, actor, wake, 'unknown');
+          refuse('RESET_EFFECT_OUTCOME_AMBIGUOUS');
+        }
+        const after = await readHostReceipt(actor, wake);
+        if (after.kind !== 'durable') {
+          await setOutcome(update, actor, wake, 'unknown');
+          refuse(after.kind === 'conflict'
+            ? 'NEW_WAKE_RECEIPT_CONFLICT'
+            : 'RESET_EFFECT_OUTCOME_AMBIGUOUS');
+        }
+        await liveAuthority(actor);
+        await setOutcome(update, actor, wake, 'confirmed');
+        return effectDecision(wake, {
+          performed,
+          additionalHostEffects: performed ? 1 : 0,
+        });
       });
     },
     async rollbackPreEffect(actor) {

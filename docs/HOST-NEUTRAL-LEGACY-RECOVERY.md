@@ -203,16 +203,29 @@ historical loss, downtime, host-verified backup, owner and authority epoch),
 and a separate host directory. The ledger durably records every reconciled
 historical receipt and the archived event-id frontier.
 
-- A historical archived event id is a replay. The ledger returns
-  `additionalHostEffects: 0` and refuses a new receipt for that id.
-- A genuine new event id admits exactly one host receipt. A crash after
-  that durable commit, and a later retry, returns the same receipt with
-  `additionalHostEffects: 0`.
-- Before any new receipt, `rollbackPreEffect` records a pre-effect rollback.
-  The old archive is not modified. Further new receipts are refused.
-- After any new receipt, rollback throws `POST_EFFECT_ROLLBACK_REFUSED`
-  and leaves the receipt in place. Restoring old bytes cannot undo a host
-  effect the ledger has already admitted.
+- A historical archived event id is a replay. Dispatch refuses it, and
+  reusing a historical receipt or wake id is refused. A new occurrence may
+  match more than one watch: the idempotency key is the scoped wake
+  (`eventId`, `triggerId`, `triggerVersion`), not the event id alone.
+- `dispatchScopedEffect` is the host receipt boundary. It requires
+  `hostEffectContract: 'idempotent-durable-receipt'`. The host lookup
+  returns `absent`, `durable`, or `unknown`. EI writes `pending` before
+  calling the host effect, confirms only after a later lookup reads that
+  same durable receipt, and marks `unknown` when the lookup is ambiguous.
+  Unknown stays fail-closed. Live exclusive authority is checked again
+  before the effect and before confirmation.
+- This is not exactly-once for an arbitrary side effect. The host must
+  make its receipt durable before any external work, and that receipt
+  write must be idempotent. The ledger records
+  `IDEMPOTENT_HOST_RECEIPT_NOT_ARBITRARY_SIDE_EFFECT`.
+- A crash after `pending` and before the host receipt can dispatch once
+  on restart. A crash after the durable receipt and before EI confirmation
+  reconciles from lookup and does not perform again. A crash after
+  confirmation does not perform again.
+- Before any pending, confirmed, or unknown row, `rollbackPreEffect`
+  records a pre-effect rollback. The old archive is not modified.
+- After any of those rows, rollback throws `POST_EFFECT_ROLLBACK_REFUSED`.
+  Restoring old bytes cannot undo a host receipt.
 - Mismatched runtime, tenant, owner, epoch, source snapshot or source
   identity is refused. A held transition lock or an interrupted replace
   stays fail-closed across reopen.
@@ -264,10 +277,10 @@ any watch activation; retain the original backup.
 - Provider declaration callbacks are trust boundaries, not independent
   proof that any real MCP server retains a complete replay history.
 - The reported state is always `safeToResumeOrDeploy:false`. The offline
-  reset ledger records old/new receipt admission and refuses post-effect
-  rollback, but it does not authorize production cutover, execute external
-  effects, or certify an independent provider. Those #426 gates remain open
-  in [EI #426](https://github.com/sarooo17/event-intelligence/issues/426).
+  reset ledger reconciles idempotent host receipts and refuses post-effect
+  rollback. It does not authorize production cutover, make arbitrary side
+  effects exactly once, or certify an independent provider. Those #426
+  gates remain open in [EI #426](https://github.com/sarooo17/event-intelligence/issues/426).
 
 **Do not merge #962 or publish a new EI version solely because a host
 conformance test succeeds.**

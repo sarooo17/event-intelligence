@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -34,6 +34,19 @@ async function digestDirectory(dir) {
   return digest.digest('hex');
 }
 
+async function durableJson(file, value) {
+  const text = JSON.stringify(value);
+  const tmp = file + '.tmp';
+  const handle = await open(tmp, 'w', 0o600);
+  try {
+    await handle.writeFile(text);
+    await handle.sync();
+  } finally { await handle.close(); }
+  await rename(tmp, file);
+  const dir = await open(path.dirname(file), 'r');
+  try { await dir.sync(); } finally { await dir.close(); }
+}
+
 function queueContract(file, tenantId) {
   const read = async () => JSON.parse(await readFile(file, 'utf8'));
   return {
@@ -49,13 +62,24 @@ function queueContract(file, tenantId) {
         principalKind: 'system', principalSource: job.origin,
       };
     },
-    async recordEffect(receipt) {
+    async lookupEffect(identity) {
+      const job = (await read()).durableJobs.find(item => item.jobId === identity.receiptId);
+      if (!job || job.generation !== 'new') return { outcome: 'absent' };
+      return {
+        outcome: 'durable', state: 'durable', eventId: job.eventId,
+        receiptId: job.jobId, wakeId: job.wakeId, triggerId: job.triggerId,
+        triggerVersion: job.triggerVersion,
+      };
+    },
+    async perform(identity) {
       const raw = await read();
+      if (raw.durableJobs.some(job => job.jobId === identity.receiptId)) return;
       raw.durableJobs.push({
-        jobId: receipt.receiptId, wakeId: receipt.wakeId, tenant: tenantId,
-        origin: 'automation', generation: 'new',
+        jobId: identity.receiptId, wakeId: identity.wakeId, tenant: tenantId,
+        origin: 'automation', generation: 'new', eventId: identity.eventId,
+        triggerId: identity.triggerId, triggerVersion: identity.triggerVersion,
       });
-      await writeFile(file, JSON.stringify(raw));
+      await durableJson(file, raw);
     },
   };
 }
@@ -77,13 +101,25 @@ function workflowContract(file, tenantId) {
         principalSource: item.principal.split(':')[1],
       };
     },
-    async recordEffect(receipt) {
-      const raw = await read();
-      raw.checkpoints[receipt.receiptId] = {
-        taskWake: receipt.wakeId, namespace: tenantId,
-        principal: 'system:automation', generation: 'new',
+    async lookupEffect(identity) {
+      const item = (await read()).checkpoints[identity.receiptId];
+      if (!item || item.generation !== 'new') return { outcome: 'absent' };
+      return {
+        outcome: 'durable', state: 'durable', eventId: item.eventId,
+        receiptId: identity.receiptId, wakeId: item.taskWake,
+        triggerId: item.triggerId, triggerVersion: item.triggerVersion,
       };
-      await writeFile(file, JSON.stringify(raw));
+    },
+    async perform(identity) {
+      const raw = await read();
+      if (raw.checkpoints[identity.receiptId]) return;
+      raw.checkpoints[identity.receiptId] = {
+        taskWake: identity.wakeId, namespace: tenantId,
+        principal: 'system:automation', generation: 'new',
+        eventId: identity.eventId, triggerId: identity.triggerId,
+        triggerVersion: identity.triggerVersion,
+      };
+      await durableJson(file, raw);
     },
   };
 }
@@ -206,6 +242,31 @@ function actorOf(rehearsal, extra = {}) {
   };
 }
 
+function authorityProof(rehearsal, extra = {}) {
+  return {
+    exclusive: true,
+    authorityEpoch: rehearsal.authorityEpoch,
+    runtimeId: rehearsal.runtimeId,
+    tenantId: rehearsal.tenantId,
+    ownerPrincipalId: OWNER,
+    sourceSnapshotSha256: rehearsal.sourceSnapshotSha256,
+    sourceIdentitySha256: rehearsal.sourceIdentitySha256,
+    scopeId: 'default',
+    ...extra,
+  };
+}
+
+function dispatchInput(rehearsal, adapter, wake, overrides = {}) {
+  return actorOf(rehearsal, {
+    hostEffectContract: 'idempotent-durable-receipt',
+    assertLiveAuthority: async () => authorityProof(rehearsal),
+    lookupHostReceipt: identity => adapter.lookupEffect(identity),
+    performHostEffect: identity => adapter.perform(identity),
+    ...wake,
+    ...overrides,
+  });
+}
+
 async function seal(rehearsal, resetDir, mode = 'create', evidence = { class: 'synthetic-host-declared' }) {
   return sealLegacyOfflineResetContract({
     rehearsal, directory: resetDir, mode, ownerPrincipalId: OWNER,
@@ -228,48 +289,66 @@ for (const kind of ['queue', 'workflow']) {
       }));
       assert.equal(historical.additionalHostEffects, 0);
       assert.equal((await adapter.effects()).length, 0);
-      await assert.rejects(contract.commitNewWake(actorOf(rehearsal, {
+      const historicalWake = {
         eventId: historicEvent.eventId, receiptId: 'should-not-exist',
         wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
-      })), code('HISTORICAL_REPLAY_EFFECT_REFUSED'));
+      };
+      await assert.rejects(contract.dispatchScopedEffect(
+        dispatchInput(rehearsal, adapter, historicalWake)),
+        code('HISTORICAL_REPLAY_EFFECT_REFUSED'));
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, {
+        eventId: 'genuine-new-event', receiptId: kind === 'queue' ? 'queue-job-id-26' : 'workflow-checkpoint-id-17',
+        wakeId: 'fresh-wake', triggerId: 'old-watch', triggerVersion: '1',
+      })), code('HISTORICAL_RECEIPT_REUSE_REFUSED'));
       assert.equal((await adapter.effects()).length, 0);
 
-      const admitted = await contract.commitNewWake(actorOf(rehearsal, {
+      const wake = {
         eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
         wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
-      }));
-      assert.equal(admitted.additionalHostEffects, 1);
-      await adapter.recordEffect({ receiptId: 'new-receipt-1', wakeId: 'new-wake' });
-      const duplicate = await contract.commitNewWake(actorOf(rehearsal, {
-        eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
-        wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
-      }));
-      assert.equal(duplicate.additionalHostEffects, 0);
-      assert.equal(duplicate.duplicate, true);
-      assert.equal((await adapter.effects()).length, 1);
-      await assert.rejects(contract.commitNewWake(actorOf(rehearsal, {
+      };
+      const otherWatch = {
         eventId: 'genuine-new-event', receiptId: 'new-receipt-2',
-        wakeId: 'other-wake', triggerId: 'old-watch', triggerVersion: '1',
+        wakeId: 'second-watch-wake', triggerId: 'second-watch', triggerVersion: '1',
+      };
+      const admitted = await contract.dispatchScopedEffect(
+        dispatchInput(rehearsal, adapter, wake));
+      assert.equal(admitted.outcome, 'confirmed');
+      assert.equal(admitted.performed, true);
+      assert.equal(admitted.additionalHostEffects, 1);
+      assert.equal(admitted.arbitrarySideEffectsExactlyOnce, false);
+      const secondWatch = await contract.dispatchScopedEffect(
+        dispatchInput(rehearsal, adapter, otherWatch));
+      assert.equal(secondWatch.additionalHostEffects, 1);
+      assert.equal((await adapter.effects()).length, 2);
+      const duplicate = await contract.dispatchScopedEffect(
+        dispatchInput(rehearsal, adapter, wake));
+      assert.equal(duplicate.performed, false);
+      assert.equal(duplicate.additionalHostEffects, 0);
+      assert.equal((await adapter.effects()).length, 2);
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, {
+        ...wake, receiptId: 'conflicting-receipt', wakeId: 'conflicting-wake',
       })), code('NEW_WAKE_RECEIPT_CONFLICT'));
-      assert.equal((await adapter.effects()).length, 1);
+      assert.equal((await adapter.effects()).length, 2);
 
       const cold = await seal(await rehearsalFor('open'), resetDir, 'open');
       const replay = await cold.observeHistoricalReplay(actorOf(rehearsal, {
         eventId: historicEvent.eventId,
       }));
       assert.equal(replay.additionalHostEffects, 0);
-      const again = await cold.commitNewWake(actorOf(rehearsal, {
-        eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
-        wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
-      }));
+      const again = await cold.dispatchScopedEffect(dispatchInput(rehearsal, adapter, wake));
+      assert.equal(again.performed, false);
       assert.equal(again.additionalHostEffects, 0);
-      assert.equal((await adapter.effects()).length, 1);
+      const otherAgain = await cold.dispatchScopedEffect(
+        dispatchInput(rehearsal, adapter, otherWatch));
+      assert.equal(otherAgain.additionalHostEffects, 0);
+      assert.equal((await adapter.effects()).length, 2);
       const beforeRollback = await digestDirectory(resetDir);
       await assert.rejects(cold.rollbackPreEffect(actorOf(rehearsal, {
         approvalId: 'reset-approval-1',
       })), code('POST_EFFECT_ROLLBACK_REFUSED'));
       assert.equal(await digestDirectory(resetDir), beforeRollback);
-      assert.equal((await cold.status()).newReceiptCount, 1);
+      assert.equal((await cold.status()).newReceiptCount, 2);
+      assert.equal((await cold.status()).newReceipts.every(row => row.outcome === 'confirmed'), true);
       assert.equal((await cold.status()).disposition, 'open');
       assert.equal((await cold.status()).independentProviderCertified, false);
       assert.ok((await cold.status()).limitations.includes('INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE'));
@@ -291,7 +370,7 @@ for (const kind of ['queue', 'workflow']) {
       assert.equal(rolled.disposition, 'rolled-back-pre-effect');
       assert.equal(rolled.additionalHostEffects, 0);
       assert.equal((await adapter.effects()).length, 0);
-      await assert.rejects(contract.commitNewWake(actorOf(rehearsal, {
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, {
         eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
         wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
       })), code('RESET_ROLLED_BACK_BEFORE_EFFECT'));
@@ -306,12 +385,12 @@ for (const kind of ['queue', 'workflow']) {
     await scenario(kind, async ({ resetDir, rehearsalFor }) => {
       const rehearsal = await rehearsalFor('create');
       const contract = await seal(rehearsal, resetDir);
-      await assert.rejects(contract.commitNewWake(actorOf(rehearsal, {
+      await assert.rejects(contract.dispatchScopedEffect(actorOf(rehearsal, {
         ownerPrincipalId: 'other-owner',
         eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
         wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
       })), code('RESET_RECONCILIATION_OWNER_MISMATCH'));
-      await assert.rejects(contract.commitNewWake(actorOf(rehearsal, {
+      await assert.rejects(contract.dispatchScopedEffect(actorOf(rehearsal, {
         authorityEpoch: 'exclusive-epoch-2',
         eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
         wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
@@ -361,62 +440,199 @@ test('synthetic certification flag and incomplete independent observation fail c
   });
 });
 
-test('SIGKILL after a durable new-wake commit reopens exactly once', {
-  skip: process.platform === 'win32' ? 'SIGKILL unavailable' : false,
-}, async () => {
-  await scenario('workflow', async ({ resetDir, adapter, rehearsalFor }) => {
-    const rehearsal = await rehearsalFor('create');
-    await seal(rehearsal, resetDir);
-    const moduleUrl = pathToFileURL(fileURLToPath(new URL(
-      '../scripts/lib/v011-offline-reset-reconciliation.mjs', import.meta.url,
-    ))).href;
-    const source = `
-      import { openLegacyOfflineResetContract } from ${JSON.stringify(moduleUrl)};
-      const binding = JSON.parse(process.env.EI_RESET_BINDING);
-      const wake = JSON.parse(process.env.EI_RESET_WAKE);
-      const contract = await openLegacyOfflineResetContract({ ...binding, mode: 'open' });
-      const result = await contract.commitNewWake(wake);
-      if (result.additionalHostEffects !== 1) process.exit(2);
-      process.kill(process.pid, 'SIGKILL');
-    `;
-    const binding = {
-      directory: resetDir,
-      runtimeId: rehearsal.runtimeId,
-      tenantId: rehearsal.tenantId,
-      ownerPrincipalId: OWNER,
-      authorityEpoch: rehearsal.authorityEpoch,
-      sourceSnapshotSha256: rehearsal.sourceSnapshotSha256,
-      sourceIdentitySha256: rehearsal.sourceIdentitySha256,
-      legacyCursor: rehearsal.legacyCursor,
-    };
-    const wake = actorOf(rehearsal, {
-      eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
-      wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
+function crashChildSource(moduleUrl) {
+  return `
+    import { open, readFile, rename } from 'node:fs/promises';
+    import path from 'node:path';
+    import { openLegacyOfflineResetContract } from ${JSON.stringify(moduleUrl)};
+    const binding = JSON.parse(process.env.EI_RESET_BINDING);
+    const wake = JSON.parse(process.env.EI_RESET_WAKE);
+    const file = process.env.EI_LEDGER_FILE;
+    const kind = process.env.EI_HOST_KIND;
+    const phase = process.env.EI_CRASH_PHASE;
+    const read = async () => JSON.parse(await readFile(file, 'utf8'));
+    async function durableJson(value) {
+      const tmp = file + '.tmp';
+      const handle = await open(tmp, 'w', 0o600);
+      try { await handle.writeFile(JSON.stringify(value)); await handle.sync(); }
+      finally { await handle.close(); }
+      await rename(tmp, file);
+      const dir = await open(path.dirname(file), 'r');
+      try { await dir.sync(); } finally { await dir.close(); }
+    }
+    async function lookupHostReceipt(identity) {
+      const raw = await read();
+      const row = kind === 'queue'
+        ? raw.durableJobs.find(job => job.jobId === identity.receiptId && job.generation === 'new')
+        : raw.checkpoints[identity.receiptId];
+      if (!row || (kind !== 'queue' && row.generation !== 'new')) return { outcome: 'absent' };
+      return {
+        outcome: 'durable', state: 'durable',
+        eventId: row.eventId,
+        receiptId: identity.receiptId,
+        wakeId: kind === 'queue' ? row.wakeId : row.taskWake,
+        triggerId: row.triggerId, triggerVersion: row.triggerVersion,
+      };
+    }
+    async function performHostEffect(identity) {
+      if (phase === 'before-effect') process.kill(process.pid, 'SIGKILL');
+      const raw = await read();
+      if (kind === 'queue') {
+        if (!raw.durableJobs.some(job => job.jobId === identity.receiptId)) {
+          raw.durableJobs.push({
+            jobId: identity.receiptId, wakeId: identity.wakeId, tenant: binding.tenantId,
+            origin: 'automation', generation: 'new', eventId: identity.eventId,
+            triggerId: identity.triggerId, triggerVersion: identity.triggerVersion,
+          });
+        }
+      } else if (!raw.checkpoints[identity.receiptId]) {
+        raw.checkpoints[identity.receiptId] = {
+          taskWake: identity.wakeId, namespace: binding.tenantId,
+          principal: 'system:automation', generation: 'new',
+          eventId: identity.eventId, triggerId: identity.triggerId,
+          triggerVersion: identity.triggerVersion,
+        };
+      }
+      await durableJson(raw);
+      if (phase === 'after-effect') process.kill(process.pid, 'SIGKILL');
+    }
+    const contract = await openLegacyOfflineResetContract({ ...binding, mode: 'open' });
+    const result = await contract.dispatchScopedEffect({
+      ...wake,
+      hostEffectContract: 'idempotent-durable-receipt',
+      assertLiveAuthority: async () => ({
+        exclusive: true, authorityEpoch: binding.authorityEpoch,
+        runtimeId: binding.runtimeId, tenantId: binding.tenantId,
+        ownerPrincipalId: binding.ownerPrincipalId,
+        sourceSnapshotSha256: binding.sourceSnapshotSha256,
+        sourceIdentitySha256: binding.sourceIdentitySha256,
+        scopeId: 'default',
+      }),
+      lookupHostReceipt, performHostEffect,
     });
-    const result = spawnSync(process.execPath, ['--input-type=module', '-e', source], {
-      env: {
-        ...process.env,
-        EI_RESET_BINDING: JSON.stringify(binding),
-        EI_RESET_WAKE: JSON.stringify(wake),
-      },
-      timeout: 15000,
-      encoding: 'utf8',
+    if (result.outcome !== 'confirmed' || result.additionalHostEffects !== 1) process.exit(2);
+    if (phase === 'after-confirm') process.kill(process.pid, 'SIGKILL');
+    process.exit(3);
+  `;
+}
+
+for (const kind of ['queue', 'workflow']) {
+  for (const phase of ['before-effect', 'after-effect', 'after-confirm']) {
+    test(`${kind} OS crash ${phase} reconciles from the durable host receipt`, {
+      skip: process.platform === 'win32' ? 'SIGKILL unavailable' : false,
+    }, async () => {
+      await scenario(kind, async ({ root, resetDir, adapter, rehearsalFor }) => {
+        const rehearsal = await rehearsalFor('create');
+        await seal(rehearsal, resetDir);
+        const ledger = path.join(root, 'host-ledger.json');
+        const moduleUrl = pathToFileURL(fileURLToPath(new URL(
+          '../scripts/lib/v011-offline-reset-reconciliation.mjs', import.meta.url,
+        ))).href;
+        const wake = {
+          eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
+          wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
+        };
+        const binding = {
+          directory: resetDir,
+          runtimeId: rehearsal.runtimeId,
+          tenantId: rehearsal.tenantId,
+          ownerPrincipalId: OWNER,
+          authorityEpoch: rehearsal.authorityEpoch,
+          sourceSnapshotSha256: rehearsal.sourceSnapshotSha256,
+          sourceIdentitySha256: rehearsal.sourceIdentitySha256,
+          legacyCursor: rehearsal.legacyCursor,
+        };
+        const result = spawnSync(process.execPath, ['--input-type=module', '-e', crashChildSource(moduleUrl)], {
+          env: {
+            ...process.env,
+            EI_RESET_BINDING: JSON.stringify(binding),
+            EI_RESET_WAKE: JSON.stringify({ ...actorOf(rehearsal), ...wake }),
+            EI_LEDGER_FILE: ledger,
+            EI_HOST_KIND: kind,
+            EI_CRASH_PHASE: phase,
+          },
+          timeout: 15000,
+          encoding: 'utf8',
+        });
+        assert.equal(result.signal, 'SIGKILL', result.stderr);
+        const crashedEffects = (await adapter.effects()).length;
+        const reopened = await seal(await rehearsalFor('open'), resetDir, 'open');
+        const crashed = (await reopened.status()).newReceipts.find(row => row.wakeId === 'new-wake');
+        if (phase === 'before-effect') {
+          assert.equal(crashedEffects, 0);
+          assert.equal(crashed.outcome, 'pending');
+        } else if (phase === 'after-effect') {
+          assert.equal(crashedEffects, 1);
+          assert.equal(crashed.outcome, 'pending');
+        } else {
+          assert.equal(crashedEffects, 1);
+          assert.equal(crashed.outcome, 'confirmed');
+        }
+        const reconciled = await reopened.dispatchScopedEffect(
+          dispatchInput(rehearsal, adapter, wake));
+        assert.equal(reconciled.outcome, 'confirmed');
+        assert.equal((await adapter.effects()).length, 1);
+        if (phase === 'before-effect') assert.equal(reconciled.performed, true);
+        else assert.equal(reconciled.performed, false);
+        const replay = await reopened.dispatchScopedEffect(
+          dispatchInput(rehearsal, adapter, wake));
+        assert.equal(replay.performed, false);
+        assert.equal(replay.additionalHostEffects, 0);
+        assert.equal((await adapter.effects()).length, 1);
+        const lookedUp = await adapter.lookupEffect(wake);
+        assert.equal(lookedUp.outcome, 'durable');
+        assert.equal(lookedUp.wakeId, 'new-wake');
+      });
     });
-    assert.equal(result.signal, 'SIGKILL', result.stderr);
-    assert.equal((await adapter.effects()).length, 0);
-    const reopened = await seal(await rehearsalFor('open'), resetDir, 'open');
-    const status = await reopened.status();
-    assert.equal(status.newReceiptCount, 1);
-    assert.equal(status.newReceipts[0].receiptId, 'new-receipt-1');
-    const retry = await reopened.commitNewWake(wake);
-    assert.equal(retry.additionalHostEffects, 0);
-    await adapter.recordEffect({ receiptId: status.newReceipts[0].receiptId, wakeId: 'new-wake' });
-    assert.equal((await adapter.effects()).length, 1);
-    const third = await reopened.commitNewWake(wake);
-    assert.equal(third.additionalHostEffects, 0);
-    assert.equal((await adapter.effects()).length, 1);
+  }
+}
+
+for (const kind of ['queue', 'workflow']) {
+  test(`${kind} ambiguous host lookup and lost authority do not perform`, async () => {
+    await scenario(kind, async ({ resetDir, adapter, rehearsalFor }) => {
+      const rehearsal = await rehearsalFor('create');
+      const contract = await seal(rehearsal, resetDir);
+      const wake = {
+        eventId: 'genuine-new-event', receiptId: 'new-receipt-1',
+        wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
+      };
+      let performs = 0;
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, wake, {
+        lookupHostReceipt: async () => ({ outcome: 'unknown' }),
+        performHostEffect: async () => { performs += 1; },
+      })), code('RESET_EFFECT_OUTCOME_AMBIGUOUS'));
+      assert.equal(performs, 0);
+      assert.equal((await adapter.effects()).length, 0);
+      assert.equal((await contract.status()).newReceipts[0].outcome, 'unknown');
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, wake, {
+        performHostEffect: async () => { performs += 1; },
+      })), code('RESET_EFFECT_OUTCOME_AMBIGUOUS'));
+      assert.equal(performs, 0);
+      let authorityCalls = 0;
+      const blocked = {
+        eventId: 'another-new-event', receiptId: 'new-receipt-9',
+        wakeId: 'blocked-wake', triggerId: 'old-watch', triggerVersion: '1',
+      };
+      await assert.rejects(contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, blocked, {
+        assertLiveAuthority: async () => {
+          authorityCalls += 1;
+          if (authorityCalls >= 2) return { ...authorityProof(rehearsal), exclusive: false };
+          return authorityProof(rehearsal);
+        },
+        performHostEffect: async identity => {
+          performs += 1;
+          await adapter.perform(identity);
+        },
+      })), code('RESET_RECONCILIATION_AUTHORITY_LOST'));
+      assert.equal(performs, 0);
+      assert.equal((await contract.status()).newReceipts.find(row => row.wakeId === 'blocked-wake').outcome, 'pending');
+      const resumed = await contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, blocked));
+      assert.equal(resumed.performed, true);
+      assert.equal((await adapter.effects()).length, 1);
+      assert.equal((await adapter.lookupEffect(blocked)).outcome, 'durable');
+    });
   });
-});
+}
 
 test('a matching host observation is recorded and still not treated as certification', async () => {
   await scenario('workflow', async ({ resetDir, rehearsalFor }) => {

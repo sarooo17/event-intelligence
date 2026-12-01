@@ -202,6 +202,8 @@ export interface LegacyOfflineResetStatus {
   readonly disposition: 'open' | 'rolled-back-pre-effect';
   readonly safeToResumeOrDeploy: false;
   readonly independentProviderCertified: false;
+  readonly effectGuarantee: 'idempotent-durable-receipt';
+  readonly arbitrarySideEffectsExactlyOnce: false;
   readonly evidenceClass: 'synthetic-host-declared' | 'independently-observed';
   readonly limitations: readonly string[];
   readonly approvalId: string;
@@ -210,7 +212,35 @@ export interface LegacyOfflineResetStatus {
   readonly newReceiptCount: number;
   readonly historicalReplayCount: number;
   readonly archivedEventIdsSha256: string;
-  readonly newReceipts: readonly (LegacyRecoveryReceiptIdentity & { eventId: string })[];
+  readonly newReceipts: readonly (LegacyRecoveryReceiptIdentity & {
+    eventId: string;
+    outcome: 'pending' | 'confirmed' | 'unknown';
+  })[];
+}
+
+export interface LegacyScopedWakeIdentity extends LegacyRecoveryReceiptIdentity {
+  eventId: string;
+}
+
+export interface LegacyHostReceiptLookup {
+  outcome: 'absent' | 'durable' | 'unknown';
+  state?: 'durable';
+  eventId?: string;
+  receiptId?: string;
+  wakeId?: string;
+  triggerId?: string;
+  triggerVersion?: string;
+}
+
+export interface LegacyLiveAuthorityProof {
+  exclusive: true;
+  authorityEpoch: string;
+  runtimeId: string;
+  tenantId: string;
+  ownerPrincipalId: string;
+  sourceSnapshotSha256: string;
+  sourceIdentitySha256: string;
+  scopeId?: 'default';
 }
 
 export interface LegacyOfflineResetContract {
@@ -229,15 +259,22 @@ export interface LegacyOfflineResetContract {
     independentProviderCertified: false;
     safeToResumeOrDeploy: false;
   }>;
-  commitNewWake(actor: LegacyOfflineResetActor & LegacyRecoveryReceiptIdentity & {
-    eventId: string;
+  dispatchScopedEffect(actor: LegacyOfflineResetActor & LegacyScopedWakeIdentity & {
+    hostEffectContract: 'idempotent-durable-receipt';
+    assertLiveAuthority: () => Promise<LegacyLiveAuthorityProof>;
+    lookupHostReceipt: (wake: LegacyScopedWakeIdentity) => Promise<LegacyHostReceiptLookup | null>;
+    performHostEffect: (wake: LegacyScopedWakeIdentity) => Promise<void>;
   }): Promise<{
+    outcome: 'confirmed';
+    performed: boolean;
     additionalHostEffects: 0 | 1;
-    duplicate: boolean;
     eventId: string;
+    triggerId: string;
+    triggerVersion: string;
+    wakeId: string;
     receiptId: string;
-    disposition: 'new-wake' | 'duplicate-new-wake';
-    newReceiptCount: number;
+    effectGuarantee: 'idempotent-durable-receipt';
+    arbitrarySideEffectsExactlyOnce: false;
     independentProviderCertified: false;
     safeToResumeOrDeploy: false;
   }>;
