@@ -223,39 +223,65 @@ if (!applicabilityReport.specBlobMatchesPin) {
 }
 
 const eiHead = await git(process.cwd(), ['rev-parse', 'HEAD']);
+const parentBase = await git(process.cwd(), [
+  'rev-parse',
+  'origin/fix/mcp-events-beta-alignment-424',
+]);
 const providerBytes = await readFile('src/mcpEvents/provider.ts');
 const serverBytes = await readFile('src/mcpEvents/server.ts');
-const fixture = await startMcpEventsBetaHttpFixture();
-const scenarios = [];
-try {
-  for (const scenario of SCENARIOS) {
-    const outputDir = path.join(scratch, scenario);
-    await mkdir(outputDir, { recursive: true });
-    const run = await runSuite(suiteDir, fixture.url, scenario, outputDir);
-    const found = await findChecks(outputDir);
-    scenarios.push({
-      scenario,
-      command: [
-        'node',
-        'dist/index.js',
-        'server',
-        '--url',
-        '<fixture-url>',
-        '--scenario',
+const profiles = [
+  {
+    id: 'unshimmed',
+    mcpNameAdapter: false,
+    note: 'SDK 2.0.0 does not apply Mcp-Name to events/*. No host adapter.',
+  },
+  {
+    id: 'mcp-name-adapter',
+    mcpNameAdapter: true,
+    note: 'Host transport rejects a missing or mismatched Mcp-Name on named events methods before the SDK. EI core is unchanged.',
+  },
+];
+const profileResults = [];
+for (const profile of profiles) {
+  const fixture = await startMcpEventsBetaHttpFixture({
+    mcpNameAdapter: profile.mcpNameAdapter,
+  });
+  const scenarios = [];
+  try {
+    for (const scenario of SCENARIOS) {
+      const outputDir = path.join(scratch, profile.id, scenario);
+      await mkdir(outputDir, { recursive: true });
+      const run = await runSuite(suiteDir, fixture.url, scenario, outputDir);
+      const found = await findChecks(outputDir);
+      scenarios.push({
         scenario,
-        '--spec-version',
-        '2026-07-28',
-        '--force',
-        '--timeout',
-        '60000',
-      ].join(' '),
-      exitCode: run.exitCode,
-      summary: found ? summarize(found.checks) : null,
-      checks: found?.checks ?? null,
-    });
+        command: [
+          'node',
+          'dist/index.js',
+          'server',
+          '--url',
+          '<fixture-url>',
+          '--scenario',
+          scenario,
+          '--spec-version',
+          '2026-07-28',
+          '--force',
+          '--timeout',
+          '60000',
+        ].join(' '),
+        exitCode: run.exitCode,
+        summary: found ? summarize(found.checks) : null,
+        checks: found?.checks ?? null,
+      });
+    }
+  } finally {
+    await fixture.close();
   }
-} finally {
-  await fixture.close();
+  profileResults.push({
+    ...profile,
+    boundUrl: fixture.url,
+    scenarios,
+  });
 }
 
 const report = {
@@ -265,6 +291,7 @@ const report = {
   generatedAt: new Date().toISOString(),
   ei: {
     gitHead: eiHead,
+    parentBase,
     providerSha256: sha256(providerBytes),
     referenceServerSha256: sha256(serverBytes),
     mcpSdk: `${sdkPackage.name}@${sdkPackage.version}`,
@@ -296,14 +323,17 @@ const report = {
   },
   fixture: {
     urlShape: 'http://127.0.0.1:<ephemeral>/',
-    boundUrl: fixture.url,
     catalog: ['fixture.sample', 'fixture.other'],
-    occurrenceLog: 'empty',
+    occurrenceLog:
+      'empty until the first null-cursor poll; then one stale and three live fixture.sample occurrences are appended after that cursor',
     listPageSize: 1,
-    mcpNameForEventsMethods:
-      'not enforced; @modelcontextprotocol/server 2.0.0 MCP_NAME_HEADER_SOURCE omits events/*',
+    profiles: profileResults.map((profile) => ({
+      id: profile.id,
+      mcpNameAdapter: profile.mcpNameAdapter,
+      note: profile.note,
+    })),
   },
-  scenarios,
+  profiles: profileResults,
 };
 
 await mkdir(path.dirname(outPath), { recursive: true });
@@ -314,6 +344,8 @@ const isMain =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const blocked = scenarios.some((scenario) => scenario.summary === null);
+  const blocked = profileResults.some((profile) =>
+    profile.scenarios.some((scenario) => scenario.summary === null),
+  );
   if (blocked) process.exitCode = 2;
 }

@@ -87,6 +87,40 @@ test('localhost fixture serves EI list and poll over the SDK 2026-07-28 HTTP hos
     assert.equal(polled.body.result.resultType, 'complete');
     assert.equal(polled.body.result.hasMore, false);
     assert.equal(polled.body.result.truncated, false);
+    const bootstrap = polled.body.result.cursor;
+
+    const capped = await post(
+      fixture.url,
+      'events/poll',
+      { name: 'fixture.sample', arguments: {}, cursor: bootstrap, maxEvents: 1 },
+      'fixture.sample',
+    );
+    assert.equal(capped.body.result.events.length, 1);
+    assert.equal(capped.body.result.events[0].eventId, 'upstream-evt-stale');
+    assert.equal(capped.body.result.events[0].name, 'fixture.sample');
+    assert.equal(typeof capped.body.result.events[0].timestamp, 'string');
+    assert.equal(typeof capped.body.result.events[0].data, 'object');
+    assert.equal(capped.body.result.hasMore, true);
+    assert.equal(capped.body.result.truncated, false);
+
+    const aged = await post(
+      fixture.url,
+      'events/poll',
+      {
+        name: 'fixture.sample',
+        arguments: {},
+        cursor: bootstrap,
+        maxAgeMs: 300000,
+        maxEvents: 1,
+      },
+      'fixture.sample',
+    );
+    assert.equal(aged.body.result.truncated, true);
+    assert.equal(aged.body.result.hasMore, true);
+    assert.equal(aged.body.result.events.length, 1);
+    assert.equal(aged.body.result.events[0].eventId, 'upstream-evt-1');
+    assert.equal(typeof aged.body.result.cursor, 'string');
+    assert.notEqual(aged.body.result.cursor, null);
 
     const unknown = await post(
       fixture.url,
@@ -138,6 +172,52 @@ test('localhost fixture serves EI list and poll over the SDK 2026-07-28 HTTP hos
     const missingNameBody = await missingName.json();
     assert.equal(missingName.status, 200);
     assert.equal(missingNameBody.result.events.length, 0);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('host Mcp-Name adapter rejects missing and mismatched poll headers', async () => {
+  const fixture = await startMcpEventsBetaHttpFixture({ mcpNameAdapter: true });
+  try {
+    const missing = await fetch(fixture.url, {
+      method: 'POST',
+      headers: headers('events/poll'),
+      body: JSON.stringify(requestBody('events/poll', {
+        name: 'fixture.sample',
+        arguments: {},
+        cursor: null,
+      })),
+    });
+    const missingBody = await missing.json();
+    assert.equal(missing.status, 400);
+    assert.equal(missingBody.error.code, -32020);
+
+    const mismatch = await fetch(fixture.url, {
+      method: 'POST',
+      headers: headers('events/poll', 'fixture.sample-mismatch'),
+      body: JSON.stringify(requestBody('events/poll', {
+        name: 'fixture.sample',
+        arguments: {},
+        cursor: null,
+      })),
+    });
+    const mismatchBody = await mismatch.json();
+    assert.equal(mismatch.status, 400);
+    assert.equal(mismatchBody.error.code, -32020);
+
+    const listed = await post(fixture.url, 'events/list');
+    assert.equal(listed.status, 200);
+    assert.equal(listed.body.result.events[0].name, 'fixture.sample');
+
+    const accepted = await post(
+      fixture.url,
+      'events/poll',
+      { name: 'fixture.sample', arguments: {}, cursor: null },
+      'fixture.sample',
+    );
+    assert.equal(accepted.status, 200);
+    assert.deepEqual(accepted.body.result.events, []);
   } finally {
     await fixture.close();
   }

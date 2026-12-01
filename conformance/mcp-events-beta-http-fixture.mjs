@@ -1,19 +1,19 @@
 /**
  * Localhost MCP HTTP host for upstream Events discovery/poll evidence.
  *
- * This process is the host transport. It does not reimplement Event
- * Intelligence's events/list or events/poll answers. Those methods are
- * dispatched to createMcpEventsProvider, and the provider's poll callback
- * reads cursors from ExperimentalMcpEventsServer over an empty in-memory
- * log. The log stays empty on purpose: seeding occurrences, a replay
- * ceiling, or a non-poll descriptor would manufacture suite rows the
- * public provider does not serve.
+ * events/list and events/poll are dispatched to createMcpEventsProvider.
+ * Cursor, maxEvents, hasMore, and truncated replay come from
+ * ExperimentalMcpEventsServer reading an in-memory occurrence store.
+ * The store stays empty until the first null-cursor poll has taken its
+ * bootstrap cursor. Occurrences are then appended after that sequence,
+ * so a null cursor still means "now" and later polls see a real backlog.
  *
  * Protocol 2026-07-28, server/discover, MCP-Protocol-Version, Mcp-Method,
  * and subscriptions/listen come from @modelcontextprotocol/server 2.0.0.
- * That SDK validates Mcp-Name only for tools/call, prompts/get, and
- * resources/read. This fixture does not add an Events-only Mcp-Name
- * rejector. Push, webhook, and native events/stream are not registered.
+ * That SDK validates Mcp-Name for tools/call, prompts/get, and
+ * resources/read only. mcpNameAdapter adds the Beta check for the four
+ * named events methods at this host boundary. It is off unless requested.
+ * Push, webhook, and native events/stream are not registered.
  */
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -28,6 +28,8 @@ import {
   MCP_EVENTS_EXTENSION_ID,
   ExperimentalMcpEventsServer,
   createMcpEventsProvider,
+  decodeMcpEventCursor,
+  encodeMcpEventCursor,
 } from '../dist/src/mcpEvents/provider.js';
 
 const FIXTURE_NAME = 'ei-mcp-events-localhost-fixture';
@@ -47,7 +49,7 @@ const unchangedParams = {
 const primaryDescriptor = {
   name: 'fixture.sample',
   description:
-    'Quiet poll type used so the upstream suite can read a real EI descriptor. No occurrence is appended during a run.',
+    'Poll type whose backlog is appended only after the first null-cursor bootstrap.',
   delivery: ['poll'],
   inputSchema: {
     type: 'object',
@@ -68,19 +70,66 @@ const secondaryDescriptor = {
   payloadSchema: { type: 'object' },
 };
 
-function emptyOccurrenceStore() {
+const NAMED_EVENT_METHODS = new Set([
+  'events/poll',
+  'events/stream',
+  'events/subscribe',
+  'events/unsubscribe',
+]);
+const HEADER_MISMATCH = -32020;
+const STALE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function createOccurrenceStore() {
+  const records = [];
   return {
     latestMcpEventSequence() {
-      return 0;
+      return records.at(-1)?.sequence ?? 0;
     },
-    listMcpOccurrencesAfter() {
-      return [];
+    listMcpOccurrencesAfter(sequence) {
+      return records.filter((record) => record.sequence > sequence);
+    },
+    appendBacklogAfter(sequence, nowMs) {
+      const additions = [
+        occurrence(sequence + 1, new Date(nowMs - STALE_AGE_MS).toISOString(), {
+          eventId: 'upstream-evt-stale',
+          data: { kind: 'stale' },
+        }),
+        occurrence(sequence + 2, new Date(nowMs - 1000).toISOString(), {
+          eventId: 'upstream-evt-1',
+          data: { kind: 'live', n: 1 },
+        }),
+        occurrence(sequence + 3, new Date(nowMs - 500).toISOString(), {
+          eventId: 'upstream-evt-2',
+          data: { kind: 'live', n: 2 },
+        }),
+        occurrence(sequence + 4, new Date(nowMs).toISOString(), {
+          eventId: 'upstream-evt-3',
+          data: { kind: 'live', n: 3 },
+        }),
+      ];
+      records.push(...additions);
     },
   };
 }
 
-export function createQuietMcpEventsProvider() {
-  const reference = new ExperimentalMcpEventsServer(emptyOccurrenceStore());
+function occurrence(sequence, timestamp, fields) {
+  return {
+    sequence,
+    serverId: 'localhost-fixture',
+    event: {
+      eventId: fields.eventId,
+      name: primaryDescriptor.name,
+      timestamp,
+      data: fields.data,
+      cursor: encodeMcpEventCursor(sequence),
+    },
+  };
+}
+
+export function createMcpEventsFixtureProvider() {
+  const store = createOccurrenceStore();
+  const reference = new ExperimentalMcpEventsServer(store);
+  let primed = false;
   for (const descriptor of [primaryDescriptor, secondaryDescriptor]) {
     reference.registerEvent({
       descriptor,
@@ -91,16 +140,83 @@ export function createQuietMcpEventsProvider() {
     listPageSize: 1,
     events: [primaryDescriptor, secondaryDescriptor].map((descriptor) => ({
       descriptor,
-      poll: (request) =>
-        reference.poll({
+      poll: async (request) => {
+        const result = await reference.poll({
           name: request.name,
           arguments: request.arguments,
           cursor: request.cursor,
           ...(request.maxAgeMs === undefined ? {} : { maxAgeMs: request.maxAgeMs }),
           maxEvents: request.maxEvents,
-        }),
+        });
+        if (
+          !primed &&
+          request.cursor === null &&
+          request.name === primaryDescriptor.name &&
+          typeof result.cursor === 'string'
+        ) {
+          primed = true;
+          store.appendBacklogAfter(decodeMcpEventCursor(result.cursor), Date.now());
+        }
+        return result;
+      },
     })),
   });
+}
+
+function decodeMcpNameHeader(value) {
+  const trimmed = value.trim();
+  if (!(trimmed.startsWith('=?base64?') && trimmed.endsWith('?='))) return trimmed;
+  const encoded = trimmed.slice('=?base64?'.length, -'?='.length);
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+    return undefined;
+  }
+  try {
+    return Buffer.from(encoded, 'base64').toString('utf8');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Host transport check for Beta Mcp-Name on named events methods.
+ * Returns a JSON-RPC error body when the header is missing, undecodable,
+ * or different from params.name. Returns null when this request should
+ * continue into the SDK and EI.
+ */
+export function rejectMcpNameIfRequired(body, headerValue) {
+  let message;
+  try {
+    message = JSON.parse(body.toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!message || typeof message !== 'object' || Array.isArray(message)) return null;
+  if (!NAMED_EVENT_METHODS.has(message.method)) return null;
+  const params = message.params;
+  const name = params && typeof params === 'object' && !Array.isArray(params)
+    ? params.name
+    : undefined;
+  const decoded = headerValue === undefined || headerValue === null
+    ? undefined
+    : decodeMcpNameHeader(String(headerValue));
+  const missing = headerValue === undefined || headerValue === null || headerValue === '';
+  const mismatch = typeof name === 'string' && decoded !== name;
+  const undecodable = !missing && decoded === undefined;
+  if (!missing && !mismatch && !undecodable) return null;
+  return {
+    jsonrpc: '2.0',
+    id: Object.prototype.hasOwnProperty.call(message, 'id') ? message.id : null,
+    error: {
+      code: HEADER_MISMATCH,
+      message: 'HeaderMismatch: Mcp-Name is missing or does not match params.name',
+      data: {
+        mismatch: {
+          header: missing ? '(missing)' : String(headerValue),
+          body: typeof name === 'string' ? name : null,
+        },
+      },
+    },
+  };
 }
 
 async function dispatch(provider, method, params) {
@@ -146,12 +262,22 @@ function createFixtureServer(provider) {
   return server;
 }
 
-function bridgeHttp(handler) {
+function bridgeHttp(handler, options) {
   return createServer(async (req, res) => {
     try {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = Buffer.concat(chunks);
+      if (options.mcpNameAdapter) {
+        const header = req.headers['mcp-name'];
+        const headerValue = Array.isArray(header) ? header[0] : header;
+        const rejected = rejectMcpNameIfRequired(body, headerValue);
+        if (rejected) {
+          res.writeHead(400, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(rejected));
+          return;
+        }
+      }
       const host = req.headers.host ?? '127.0.0.1';
       const url = new URL(req.url ?? '/', `http://${host}`);
       const headers = new Headers();
@@ -211,12 +337,14 @@ function bridgeHttp(handler) {
 }
 
 export async function startMcpEventsBetaHttpFixture(options = {}) {
-  const provider = options.provider ?? createQuietMcpEventsProvider();
+  const provider = options.provider ?? createMcpEventsFixtureProvider();
   const handler = createMcpHandler(
     () => createFixtureServer(provider),
     { legacy: 'reject', responseMode: 'auto' },
   );
-  const httpServer = bridgeHttp(handler);
+  const httpServer = bridgeHttp(handler, {
+    mcpNameAdapter: options.mcpNameAdapter === true,
+  });
   const hostname = options.hostname ?? '127.0.0.1';
   await new Promise((resolve, reject) => {
     httpServer.once('error', reject);
@@ -245,7 +373,9 @@ const isMain =
   import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
-  const fixture = await startMcpEventsBetaHttpFixture();
+  const fixture = await startMcpEventsBetaHttpFixture({
+    mcpNameAdapter: process.env.MCP_EVENTS_MCP_NAME_ADAPTER === '1',
+  });
   process.stdout.write(`${fixture.url}\n`);
   const shutdown = async () => {
     await fixture.close();
