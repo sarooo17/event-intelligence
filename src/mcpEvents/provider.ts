@@ -304,8 +304,10 @@ function normalizePollParams(
     paramsInput ?? {},
     'events/poll params must be an object',
   );
-  const name = String(params.name ?? '').trim();
-  if (!name) invalidParams('events/poll requires name');
+  if (typeof params.name !== 'string' || !params.name.trim()) {
+    invalidParams('events/poll requires a non-empty string name');
+  }
+  const name = params.name.trim();
 
   const cursor = params.cursor ?? null;
   if (cursor !== null && typeof cursor !== 'string') {
@@ -321,7 +323,7 @@ function normalizePollParams(
         );
 
   const maxAgeMs = optionalNonNegativeInteger(params.maxAgeMs, 'maxAgeMs');
-  const maxEventsRaw = params.maxEvents ?? 50;
+  const maxEventsRaw = params.maxEvents === undefined ? 50 : params.maxEvents;
   if (
     typeof maxEventsRaw !== 'number' ||
     !Number.isInteger(maxEventsRaw) ||

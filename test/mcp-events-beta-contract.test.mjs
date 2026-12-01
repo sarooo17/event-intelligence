@@ -174,3 +174,38 @@ test('host explicitly normalizes native Beta cursor omission without mutating in
     assert.throws(() => normalizeBetaMcpEventsWireCursor(invalid), /wire payload must be an object/);
   }
 });
+
+// Optional fields are not implicitly nullable: only cursor has the explicit
+// absent/null equivalence. Malformed RPC names/caps must not reach host code.
+test('Beta poll rejects non-string names and explicit null caps in both providers', async () => {
+  let calls = 0;
+  const provider = createMcpEventsProvider({ events: [{ descriptor,
+    poll: async () => { calls += 1; return { events: [], cursor: null }; },
+  }] });
+  const reference = new ExperimentalMcpEventsServer({
+    latestMcpEventSequence: () => { calls += 1; return 0; },
+    listMcpOccurrencesAfter: () => [],
+  });
+  reference.registerEvent({ descriptor, matcher: () => true });
+  for (const server of [provider, reference]) {
+    for (const malformed of [
+      { name: 7 }, { name: true }, { name: [name] }, { name: {} },
+      { name: null }, { name: ' ' },
+      { name, maxEvents: null }, { name, maxEvents: '1' },
+      { name, maxEvents: 1.5 }, { name, maxEvents: 0 },
+    ]) {
+      const result = await server.handleRequest(request(6, 'events/poll', {
+        cursor: null, ...malformed,
+      }));
+      assert.equal(result.error?.code, -32602, JSON.stringify(malformed));
+      assert.equal(calls, 0, 'malformed request reached provider/store');
+    }
+  }
+  for (const server of [provider, reference]) {
+    const omitted = await server.handleRequest(request(7, 'events/poll', { name }));
+    assert.equal(omitted.result?.resultType, 'complete');
+    const one = await server.handleRequest(request(8, 'events/poll', { name, maxEvents: 1 }));
+    assert.equal(one.result?.resultType, 'complete');
+  }
+  assert.equal(calls, 4);
+});

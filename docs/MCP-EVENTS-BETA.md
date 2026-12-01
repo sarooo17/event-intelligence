@@ -83,3 +83,9 @@ The normative Beta specification treats absent `cursor` as equivalent to `null` 
 4. Keep npm, MCP Registry, release tag, deployed services and downstream Muffin/Artemis dependencies unchanged by this PR.
 
 Related: [#166](https://github.com/sarooo17/event-intelligence/issues/166) (draft SEP A/B/C corrections, already closed), [#317](https://github.com/sarooo17/event-intelligence/issues/317) and [#376](https://github.com/sarooo17/event-intelligence/issues/376) (optional external production evidence).
+
+### Upstream suite status (2026-12-01)
+
+The Events server conformance scenarios are still under review in [upstream PR #521](https://github.com/modelcontextprotocol/conformance/pull/521), observed head [`94f080b82311be8e777692c71651f2315d43498e`](https://github.com/panyam/mcpconformance/tree/94f080b82311be8e777692c71651f2315d43498e). Treat any run of that revision as **upstream draft-suite evidence**, not a released conformance certification. Report exact scenario results and distinguish actual EI provider/client behavior from the host transport fixture; do not score unimplemented push/webhook server features as supported. Current external execution status: **NOT TESTED**.
+
+The poll boundary also rejects non-string event names and explicit `maxEvents:null` before provider/store invocation; valid omitted caps and explicit integer caps remain supported. Native cursor omission/null equivalence is unchanged.
