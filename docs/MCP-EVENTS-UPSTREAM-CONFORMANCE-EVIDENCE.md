@@ -13,7 +13,7 @@ Raw checks for both host profiles: [mcp-events-upstream-discovery-poll.json](evi
 | Parent branch | `fix/mcp-events-beta-alignment-424` at `0000e0c966c7171a0c4badb36a54cd615ac2e385` |
 | EI provider and reference server | unchanged. SHA-256 `812b02fe31b6fb4228f1b4d254ac4061bf48a015aa8aef7aecd16f27abe7d3b7` (`src/mcpEvents/provider.ts`), `fa9ac2312a5ae702eac69c3a33c9bc7d3318e3c2bbb913b42d7912a7e0c0f62a` (`src/mcpEvents/server.ts`) |
 | Host HTTP stack | `@modelcontextprotocol/server@2.0.0`, Node.js v22.23.4 |
-| Run time | `2026-12-01T19:34:34Z` |
+| Run time | `2026-12-01T19:35:20Z`, evidence git HEAD `0ef4a60a20f085e1381b5212249c387312e9e126` |
 
 Of 134 declared requirement quotes, 112 are exact spans of the pinned Beta file. Forty YAML rows are excluded and have no check id. The other 22 quotes are SEP table rows flattened into one sentence, plus the code-allocation sentence. Beta says the extension "uses" the next five codes where the suite quote says the SEP "requests" them. The Beta error table still lists `-32602` and `-32023` through `-32027`. The suite was not edited.
 
