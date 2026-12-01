@@ -44,6 +44,27 @@ aliases and leading-zero versions. The present nine-gate dossier only
 covers the initial **exact `1.0.0`** stable publication: future stable
 `1.0.1`/`1.1.0`/`2.0.0` are explicitly blocked until a separate revised
 release-readiness policy is reviewed, rather than inheriting v1.0 approval.
+`Publish npm` runs the version-scoped `--strict` ledger for **every**
+version. A blocked development candidate, a missing ledger, an unknown
+version, or a development tree whose `package.json` still says `1.0.0`
+fails before `npm publish`.
+
+## Development candidate 1.1.0-next.0 (not a release)
+
+`1.1.0-next.0` is the unpublished package identity of post-v1 development.
+It is a SemVer prerelease, so it does not satisfy `^1.0.0` and
+`safe-release-channel` would select npm `next` only after `--strict`
+passes. It does not pass today: `docs/releases/1.1.0-next.0-readiness.json`
+has every required row `blocked`, with no transferred 1.0.0 signoff.
+Stable `1.1.0` remains rejected until a reviewed policy exists. The final
+version is not chosen here.
+
+The MCP Registry publisher rejects prerelease versions in `server.json`.
+The manifest still repeats `1.1.0-next.0` so a mismatched identity fails
+closed. That parity is not a Registry publication. `Release` does not tag
+or register a prerelease. Integration CI may record the blocked candidate
+and must still run package, compatibility, security, clean-room, packed
+export, PostgreSQL and container checks. Only publication stays blocked.
 
 The separate `Release` workflow now starts exclusively after a successful
 `Publish npm` workflow on `main` (no push-based release of workflow edits).

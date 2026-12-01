@@ -61,14 +61,14 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
-          # The channel was already validated from canonical SemVer.
-          # Only 1.0.0 is eligible for the current nine-row signoff.
-          # A future stable version fails in safe-release-channel until
-          # a NEW reviewed policy is introduced.
-          if [ "$VERSION" = "1.0.0" ]; then
-            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
-            EI_RELEASE_SOURCE_SHA="$EXPECTED_SOURCE_SHA" node scripts/evidence/v1-release-readiness.mjs --strict
-          fi
+          # Stable channel only. Prereleases never reach this step.
+          # 1.0.0 uses the historical ledger. Any other stable version,
+          # including an attempt to republish drifted source as 1.0.0,
+          # fails closed inside the version-scoped checker. Future stables
+          # also fail in safe-release-channel before a reviewed policy exists.
+          test -n "$VERSION"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          EI_RELEASE_SOURCE_SHA="$EXPECTED_SOURCE_SHA" node scripts/evidence/v1-release-readiness.mjs --strict
       - name: Resolve and verify version
         if: ${{ steps.channel.outputs.mcp_release == 'true' }}
         id: version
