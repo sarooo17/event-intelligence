@@ -1094,3 +1094,76 @@ integrationTest('PostgreSQL rejects shared-memory source identity before durable
     await db.end();
   }
 });
+
+
+// Deterministic reproduction of a short-lived loser transaction holding
+// the wake-dispatch advisory key after it has already found an unexpired
+// claim. Such a transaction must not prevent the rightful generation
+// from entering its host callback.
+integrationTest('ineligible claimant cannot fence out the rightful unexpired wake owner', {
+  timeout: 30000,
+}, async () => {
+  const poolA = pool();
+  const poolB = pool();
+  const scope = 'ineligible-claim-race';
+  const triggerId = 'ineligible-claim-trigger';
+  const wakeId = 'ineligible-claim-wake';
+  const now = new Date().toISOString();
+  let releaseLoser, arrived, loser;
+  const release = new Promise(resolve => { releaseLoser = resolve; });
+  const held = new Promise(resolve => { arrived = resolve; });
+  try {
+    const a = store(poolA, scope);
+    const b = store(poolB, scope);
+    await a.init();
+    await b.init();
+    await a.putTrigger(triggerDefinition(triggerId));
+    await a.ensureWakeDelivery({
+      wakeId, matchId: 'ineligible-claim-match', triggerId,
+      triggerVersion: '1', runtime: 'ha-test', now,
+    });
+    const first = await a.claimWakeDelivery(wakeId, {
+      workerId: 'rightful-owner', now, leaseMs: 30000,
+    });
+    assert.equal(first.attemptCount, 1);
+
+    // Keep the *actual* independent PG claim transaction open after its
+    // eligibility decision. No fake store or timing-based sleeps.
+    const realTx = b.tx.bind(b);
+    b.tx = fn => realTx(async client => {
+      const result = await fn(client);
+      arrived(result);
+      await release;
+      return result;
+    });
+    loser = b.claimWakeDelivery(wakeId, {
+      workerId: 'losing-owner', now, leaseMs: 30000,
+    });
+    const rejected = await Promise.race([
+      held,
+      loser.then(() => { throw new Error('loser transaction exited before barrier'); }),
+    ]);
+    assert.equal(rejected, null, 'unexpired ownership cannot be reclaimed');
+    let hostCalls = 0;
+    const guarded = await a.withTriggerDispatchFence(
+      triggerId, '1', now, async () => { hostCalls++; return 'admitted'; },
+      {wakeId, workerId:'rightful-owner', attemptCount:first.attemptCount},
+    );
+    assert.equal(guarded.authorized, true, 'an ineligible claimant must not block current owner');
+    assert.equal(guarded.value, 'admitted');
+    assert.equal(hostCalls, 1);
+    releaseLoser();
+    assert.equal(await loser, null);
+    const delivery = await a.completeWakeDelivery(wakeId, {
+      workerId:'rightful-owner', attemptCount:first.attemptCount,
+      runtimeReceiptId:'ineligible-claim-regression-receipt', now,
+    });
+    assert.equal(delivery.status, 'delivered');
+    assert.equal(delivery.attemptCount, 1);
+  } finally {
+    releaseLoser();
+    await loser?.catch(() => {});
+    await dropTables(poolA);
+    await Promise.all([poolA.end(),poolB.end()]);
+  }
+});
