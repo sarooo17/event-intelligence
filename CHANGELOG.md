@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0-next.0] — unpublished development candidate (not a release)
+
+- Package identity on this development line is `1.1.0-next.0` so the tree is not the immutable published `1.0.0` artifact. No API, protocol, schema, or recovery compatibility decision is made here; those contracts remain the published 1.0.0 matrix until a later review chooses a final version.
+- `1.1.0-next.0` does not satisfy `^1.0.0`, is not npm `latest`, and is not an MCP Registry version. The candidate readiness ledger is blocked. This entry does not authorize npm, Registry, or a tag.
+
 ## [1.0.0] — 2026-11-11 (published stable SDK)
 
 - **Published** `mcp-event-intelligence@1.0.0` to npm `latest` with signed provenance ([successful `Publish npm` run](https://github.com/sarooo17/event-intelligence/actions/runs/43035988681)); registered `io.github.sarooo17/event-intelligence@1.0.0` in the official MCP Registry and created immutable GitHub tag/release `v1.0.0` ([successful `Release` run](https://github.com/sarooo17/event-intelligence/actions/runs/43036379159)).
