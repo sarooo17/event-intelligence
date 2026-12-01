@@ -53,10 +53,11 @@ jobs:
           test -n "$OPERATOR_VERSION"
           test "$(node -p "require('./package.json').version")" = "$OPERATOR_VERSION"
 
-      # Stable v1 (and later stable majors) cannot publish from manual intent
-      # alone. Require all nine SDK gates and independent exact-commit signoffs
-      # before any registry write. Prereleases remain on npm next.
-      - name: Enforce stable v1 readiness against exact checked-out commit
+      # No version publishes from manual intent alone. Exact 1.0.0 uses the
+      # historical ledger. A development candidate uses its own ledger and
+      # stays blocked until real signoffs. Unknown versions fail closed.
+      # Prereleases that do pass a future strict review still use npm next.
+      - name: Enforce version-scoped readiness against exact checked-out commit
         shell: bash
         env:
           EXPECTED_SOURCE_SHA: ${{ github.sha }}
@@ -67,10 +68,8 @@ jobs:
           # registry operation; npm strips SemVer build metadata and may
           # otherwise normalize a deceptive version into stable 1.0.0.
           node scripts/evidence/safe-release-channel.mjs "$VERSION"
-          if [ "$VERSION" = "1.0.0" ]; then
-            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
-            EI_RELEASE_SOURCE_SHA="$EXPECTED_SOURCE_SHA" node scripts/evidence/v1-release-readiness.mjs --strict
-          fi
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          EI_RELEASE_SOURCE_SHA="$EXPECTED_SOURCE_SHA" node scripts/evidence/v1-release-readiness.mjs --strict
       - name: Use npm with Trusted Publishing support
         run: npm install --global "npm@^11.15.0"
 
