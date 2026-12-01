@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -162,9 +162,15 @@ async function findCheckFiles(dir) {
 
 async function findChecks(dir) {
   const files = await findCheckFiles(dir);
-  if (files.length === 0) return null;
-  const latest = files.sort().at(-1);
-  return { path: latest, checks: JSON.parse(await readFile(latest, 'utf8')) };
+  if (files.length !== 1) return null;
+  const [file] = files;
+  return { path: file, checks: JSON.parse(await readFile(file, 'utf8')) };
+}
+
+/** Drop any earlier suite artifacts, then create an empty directory for this invocation. */
+export async function prepareScenarioDir(dir) {
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
 }
 
 function summarize(checks) {
@@ -187,6 +193,15 @@ function summarize(checks) {
   };
 }
 
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectRun) {
+  await runEvidence();
+}
+
+async function runEvidence() {
 const suiteDir = process.env.MCP_CONFORMANCE_DIR;
 const specDir = process.env.MCP_EVENTS_SPEC_DIR;
 if (!suiteDir || !specDir) {
@@ -250,7 +265,7 @@ for (const profile of profiles) {
   try {
     for (const scenario of SCENARIOS) {
       const outputDir = path.join(scratch, profile.id, scenario);
-      await mkdir(outputDir, { recursive: true });
+      await prepareScenarioDir(outputDir);
       const run = await runSuite(suiteDir, fixture.url, scenario, outputDir);
       const found = await findChecks(outputDir);
       scenarios.push({
@@ -340,12 +355,8 @@ await mkdir(path.dirname(outPath), { recursive: true });
 await writeFile(outPath, `${JSON.stringify(report, null, 2)}\n`);
 process.stdout.write(`wrote ${outPath}\n`);
 
-const isMain =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isMain) {
-  const blocked = profileResults.some((profile) =>
-    profile.scenarios.some((scenario) => scenario.summary === null),
-  );
-  if (blocked) process.exitCode = 2;
+const blocked = profileResults.some((profile) =>
+  profile.scenarios.some((scenario) => scenario.summary === null),
+);
+if (blocked) process.exitCode = 2;
 }
