@@ -253,7 +253,9 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
     }
     // The signed ledger cannot name the same commit it is checked out as.
     // Reviewers pin a prior commit; equality is a self-attestation.
-    if(reviewedSha===headSha || reviewedSha===trustedMainSha) {
+    // A ledger-only PR may legitimately attest the current protected main
+    // tip: it is a prior commit of PR HEAD, not self-attestation.
+    if(reviewedSha===headSha) {
       errors.push('Reviewed release source must be a prior commit, not the attestation tip: '+reviewedSha);
       continue;
     }

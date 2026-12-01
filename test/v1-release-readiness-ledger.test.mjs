@@ -686,3 +686,30 @@ test('live history keeps published v1 provenance intact without authorizing this
   assert.equal(historical.json.autoPublish,false);
   assert.notEqual(historical.json.status,'eligible-for-manual-review');
 });
+
+
+test('ledger-only PR can attest the current protected main source tip without self-signing',()=>{
+  const main='a'.repeat(40),head='b'.repeat(40);
+  const signed=clone(candidateLedger);
+  const row=signed.criteria.find(r=>r.id==='host-contract-and-package');
+  row.status='verified';
+  row.evidence=['https://github.com/sarooo17/event-intelligence/issues/42'];
+  row.verification={reviewer:'independent reviewer',date:'2026-11-04',
+    procedure:'Review frozen candidate source',sourceCommitSha:main};
+  const git=args=>{
+    if(args[0]==='rev-parse')return head;
+    if(args[0]==='merge-base'||args[0]==='diff')return '';
+    throw Error('Unexpected git command');
+  };
+  assert.deepEqual(verifyV1ReviewedSource(signed,head,git,main),[]);
+  const drift=verifyV1ReviewedSource(signed,head,args=>{
+    if(args[0]==='diff'&&args[3]===head)throw Error('non-ledger source change');
+    return git(args);
+  },main);
+  assert.ok(drift.some(e=>e.includes('outside readiness ledger')));
+  const self=verifyV1ReviewedSource(signed,main,args=>{
+    if(args[0]==='rev-parse')return main;
+    throw Error('self-attestation must fail before ancestry');
+  },main);
+  assert.ok(self.some(e=>e.includes('prior commit')));
+});
