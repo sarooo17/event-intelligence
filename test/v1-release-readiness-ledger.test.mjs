@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import {
-  evaluateV1Readiness, readV1Readiness,
+  evaluateV1Readiness, readV1Readiness, releaseContract,
+  PUBLISHED_V1_RELEASE, verifyPublishedV1Provenance,
   V1_REQUIRED_CRITERIA,V1_OPTIONAL_CRITERIA,verifyV1ReviewedSource,
 } from '../scripts/evidence/v1-release-readiness.mjs';
 import {classifySafeReleaseVersion} from '../scripts/evidence/safe-release-channel.mjs';
@@ -12,7 +17,9 @@ const ledger=JSON.parse(readFileSync(
 const clone=x=>structuredClone(x);
 
 test('stable-v1 candidate reports exactly the release rows still unsigned, with no auto-publish',()=>{
-  const report=readV1Readiness();
+  // Published 1.0.0 ledger, evaluated as 1.0.0. The development package
+  // identity is a separate blocked candidate and must not change this result.
+  const report=evaluateV1Readiness(ledger,'1.0.0');
   const outstanding=V1_REQUIRED_CRITERIA.filter(id=>
     ledger.criteria.find(row=>row.id===id)?.status!=='verified');
   assert.deepEqual(report.errors,[]);
@@ -418,7 +425,9 @@ test('npm and MCP stable release workflows fail closed on unsigned 1.0 readiness
       text.indexOf(finalAction),workflow);
     assert.ok(text.includes('test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"'),workflow);
     assert.ok(text.includes('node scripts/evidence/safe-release-channel.mjs "$VERSION"'),workflow);
-    assert.ok(text.includes('if [ "$VERSION" = "1.0.0" ]; then'),workflow);
+    // A version equality guard here used to skip the ledger for every
+    // version other than 1.0.0, including a blocked development candidate.
+    assert.equal(text.includes('if [ "$VERSION" = "1.0.0" ]; then'),false,workflow);
   }
   assert.ok(publish.includes('fetch-depth: 0'));
   assert.ok(publish.includes('Stable npm version already exists; refusing no-op publish'));
@@ -429,7 +438,13 @@ test('npm and MCP stable release workflows fail closed on unsigned 1.0 readiness
   assert.ok(publicCheck.includes('git rev-parse --verify refs/remotes/origin/main'));
   assert.ok(publicCheck.includes('EI_RELEASE_REVIEWED_MAIN_SHA="$MAIN_REF"'));
   assert.ok(publicCheck.includes('node scripts/evidence/v1-release-readiness.mjs --review-attestations'));
+  assert.ok(publicCheck.includes('node scripts/evidence/v1-release-readiness.mjs --historical'));
+  assert.equal(publicCheck.includes('v1-release-readiness.mjs --strict'),false);
   assert.ok(publicCheck.includes('fetch-depth: 0'));
+  assert.ok(publicCheck.includes('package-and-container:'));
+  assert.ok(publicCheck.includes('npm run pack:check'));
+  assert.ok(publicCheck.includes('postgres-security-evidence:'));
+  assert.ok(publicCheck.includes('docker build -t mcp-event-intelligence:release-check'));
 
 });
 
@@ -437,6 +452,8 @@ test('canonical npm release classifier blocks build-metadata downgrade and unrev
   assert.deepEqual(classifySafeReleaseVersion('0.12.0-next.1'),
     {tag:'next',stableV1:false});
   assert.deepEqual(classifySafeReleaseVersion('1.0.0-rc.1'),
+    {tag:'next',stableV1:false});
+  assert.deepEqual(classifySafeReleaseVersion('1.1.0-next.0'),
     {tag:'next',stableV1:false});
   assert.deepEqual(classifySafeReleaseVersion('0.11.0'),
     {tag:'latest',stableV1:false});
@@ -451,4 +468,248 @@ test('canonical npm release classifier blocks build-metadata downgrade and unrev
     assert.throws(()=>classifySafeReleaseVersion(invalid),
       e=>['EI_RELEASE_VERSION_NOT_CANONICAL','EI_FUTURE_STABLE_POLICY_REQUIRED'].includes(e?.code),invalid);
   }
+});
+
+const candidateLedger=JSON.parse(readFileSync(
+  new URL('../docs/releases/1.1.0-next.0-readiness.json',import.meta.url)));
+
+test('development candidate ledger is blocked and cannot reuse the published 1.0.0 ledger',()=>{
+  const report=readV1Readiness();
+  assert.equal(report.candidateVersion,'1.1.0-next.0');
+  assert.equal(report.targetVersion,'1.1.0-next.0');
+  assert.deepEqual(report.errors,[]);
+  assert.equal(report.status,'blocked');
+  assert.equal(report.autoPublish,false);
+  assert.equal(report.publicationAuthorization,false);
+  assert.deepEqual(report.blocked,[...V1_REQUIRED_CRITERIA]);
+  assert.equal(candidateLedger.criteria.length,15);
+  assert.equal(candidateLedger.criteria.every(row=>row.status==='blocked'),true);
+  assert.equal(candidateLedger.criteria.some(row=>row.verification),false);
+  const reused=evaluateV1Readiness(ledger,'1.1.0-next.0');
+  assert.equal(reused.status,'blocked');
+  assert.ok(reused.blocked.includes('package-version-not-1.0.0'));
+  assert.ok(reused.errors.some(error=>error.includes('shape/version/policy')));
+  assert.notEqual(reused.status,'eligible-for-manual-review');
+});
+
+test('unknown versions and a missing candidate ledger fail closed',()=>{
+  const unknown=evaluateV1Readiness(ledger,'9.9.9');
+  assert.equal(unknown.status,'blocked');
+  assert.ok(unknown.errors.some(error=>error.includes('Unknown release version')));
+  assert.ok(unknown.blocked.includes('unknown-release-version'));
+  assert.equal(releaseContract('1.1.0'),null);
+  assert.equal(releaseContract('1.0.0').ledgerPath,'docs/releases/v1-readiness.json');
+  assert.equal(releaseContract('1.1.0-next.0').ledgerPath,
+    'docs/releases/1.1.0-next.0-readiness.json');
+  const dir=mkdtempSync(join(tmpdir(),'ei-release-'));
+  try {
+    writeFileSync(join(dir,'package.json'),JSON.stringify({version:'1.1.0-next.0'}));
+    const missing=readV1Readiness(dir);
+    assert.equal(missing.status,'blocked');
+    assert.ok(missing.errors.some(error=>error.includes('Missing readiness ledger')));
+    assert.equal(missing.autoPublish,false);
+  } finally {
+    rmSync(dir,{recursive:true,force:true});
+  }
+});
+
+test('forged, self-signed and legacy v1 attestations cannot authorize the candidate',()=>{
+  const forged=clone(candidateLedger);
+  forged.criteria.find(row=>row.id==='full-explainability').status='verified';
+  const rejected=evaluateV1Readiness(forged,'1.1.0-next.0');
+  assert.equal(rejected.status,'blocked');
+  assert.ok(rejected.errors.some(error=>error.includes('full-explainability')));
+
+  const head='b'.repeat(40);
+  const selfSigned=clone(ledger);
+  for(const row of selfSigned.criteria) if(row.verification) {
+    row.verification={...row.verification,sourceCommitSha:head};
+  }
+  const selfErrors=verifyV1ReviewedSource(selfSigned,head,args=>{
+    if(args[0]==='rev-parse') return head;
+    throw new Error('self-attestation must fail before ancestry');
+  });
+  assert.ok(selfErrors.some(error=>error.includes('prior commit')));
+
+  const stolen=clone(ledger);
+  stolen.targetVersion='1.1.0-next.0';
+  const legacy=verifyV1ReviewedSource(stolen,head,args=>{
+    if(args[0]==='rev-parse') return head;
+    throw new Error('legacy v1 source must fail before diff');
+  });
+  assert.ok(legacy.some(error=>error.includes('reuses published v1.0.0 source identity')));
+  assert.equal(evaluateV1Readiness(stolen,'1.1.0-next.0',
+    {expectedSourceSha:head}).publicationAuthorization,false);
+});
+
+test('candidate signoff excludes only the candidate ledger and still blocks partial approval',()=>{
+  const reviewed='a'.repeat(40),head='b'.repeat(40),main='c'.repeat(40);
+  const signed=clone(candidateLedger);
+  const row=signed.criteria.find(item=>item.id==='semantic-triage');
+  row.status='verified';
+  row.evidence=['https://github.com/sarooo17/event-intelligence/pull/410'];
+  row.verification={reviewer:'independently-attributed reviewer',date:'2026-11-03',
+    procedure:'Inspect the candidate source before any publication',
+    sourceCommitSha:reviewed};
+  const seen=[];
+  const git=args=>{
+    seen.push(args);
+    if(args[0]==='rev-parse') return head;
+    return '';
+  };
+  assert.deepEqual(verifyV1ReviewedSource(signed,head,git,main),[]);
+  assert.ok(seen.some(args=>args.includes(
+    ':(exclude)docs/releases/1.1.0-next.0-readiness.json')));
+  assert.equal(seen.some(args=>args.includes(
+    ':(exclude)docs/releases/v1-readiness.json')),false);
+  const partial=evaluateV1Readiness(signed,'1.1.0-next.0',{expectedSourceSha:head});
+  assert.equal(partial.status,'blocked');
+  assert.equal(partial.autoPublish,false);
+  assert.ok(partial.blocked.includes('host-contract-and-package'));
+});
+
+test('published v1 provenance is pinned to immutable commits and ignores candidate HEAD',()=>{
+  assert.equal(PUBLISHED_V1_RELEASE.version,'1.0.0');
+  assert.equal(PUBLISHED_V1_RELEASE.tag,'v1.0.0');
+  assert.equal(PUBLISHED_V1_RELEASE.releaseCommitSha,
+    'f15c8c5e6ffab55d5a3fddefee2c64d3738be68d');
+  assert.equal(PUBLISHED_V1_RELEASE.reviewedSourceSha,
+    '2964c2c0d0b0ff8a7a1a2ea20461c6deaee7fee2');
+  assert.equal(PUBLISHED_V1_RELEASE.ledgerCommitSha,
+    '3bd380e60b5ab54e392861241088045981428367');
+  const calls=[];
+  const git=args=>{
+    calls.push(args.join(' '));
+    if(args.join(' ').includes('HEAD')) throw new Error('candidate HEAD is not v1 proof');
+    if(args[0]==='rev-parse') return PUBLISHED_V1_RELEASE.releaseCommitSha;
+    if(args[0]==='show') return JSON.stringify({version:'1.0.0'});
+    return '';
+  };
+  assert.deepEqual(verifyPublishedV1Provenance(ledger,git),[]);
+  assert.equal(calls.some(call=>call.includes('HEAD')),false);
+
+  const moved=verifyPublishedV1Provenance(ledger,args=>{
+    if(args[0]==='rev-parse') return 'd'.repeat(40);
+    if(args[0]==='show') return JSON.stringify({version:'1.0.0'});
+    return '';
+  });
+  assert.ok(moved.some(error=>error.includes('tag does not match')));
+
+  const edited=verifyPublishedV1Provenance(ledger,args=>{
+    if(args[0]==='rev-parse') return PUBLISHED_V1_RELEASE.releaseCommitSha;
+    if(args[0]==='diff' && args[2]===PUBLISHED_V1_RELEASE.ledgerCommitSha &&
+       args[3]==='--') throw new Error('ledger bytes changed');
+    if(args[0]==='show') return JSON.stringify({version:'1.0.0'});
+    return '';
+  });
+  assert.ok(edited.some(error=>error.includes('Historical v1.0.0 readiness ledger differs')));
+
+  const tampered=clone(ledger);
+  tampered.criteria.find(row=>row.id==='full-explainability')
+    .verification.sourceCommitSha='c'.repeat(40);
+  const forged=verifyPublishedV1Provenance(tampered,git);
+  assert.ok(forged.some(error=>error.includes('does not match immutable v1.0.0 attestation')));
+
+  const relabeled=verifyPublishedV1Provenance(ledger,args=>{
+    if(args[0]==='rev-parse') return PUBLISHED_V1_RELEASE.releaseCommitSha;
+    if(args[0]==='show') return JSON.stringify({version:'1.1.0-next.0'});
+    return '';
+  });
+  assert.ok(relabeled.some(error=>error.includes('package version mismatch')));
+});
+
+test('drifted source cannot be republished as 1.0.0',()=>{
+  const head='b'.repeat(40);
+  const reviewed=ledger.criteria.find(row=>row.required && row.status==='verified')
+    .verification.sourceCommitSha;
+  assert.equal(reviewed,PUBLISHED_V1_RELEASE.reviewedSourceSha);
+  const errors=verifyV1ReviewedSource(ledger,head,args=>{
+    if(args[0]==='rev-parse') return head;
+    if(args[0]==='diff') throw new Error('development tree changed');
+    return '';
+  });
+  assert.ok(errors.some(error=>error.includes('outside readiness ledger')));
+  const report=evaluateV1Readiness(ledger,'1.1.0-next.0');
+  assert.equal(report.status,'blocked');
+  assert.ok(report.blocked.includes('package-version-not-1.0.0'));
+});
+
+function runReleaseCli(args,env={}){
+  const root=fileURLToPath(new URL('..',import.meta.url));
+  try {
+    const stdout=execFileSync(process.execPath,
+      ['scripts/evidence/v1-release-readiness.mjs',...args],
+      {encoding:'utf8',cwd:root,env:{...process.env,...env}});
+    return {code:0,json:JSON.parse(stdout)};
+  } catch(error) {
+    return {code:error.status??1,json:JSON.parse(String(error.stdout??'{}'))};
+  }
+}
+
+test('integration preflight accepts a blocked candidate and strict publication does not',()=>{
+  const report=runReleaseCli(['--report']);
+  assert.equal(report.code,0);
+  assert.equal(report.json.status,'blocked');
+  assert.equal(report.json.candidateVersion,'1.1.0-next.0');
+  assert.equal(report.json.autoPublish,false);
+  assert.equal(report.json.publicationAuthorization,false);
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const preflight=runReleaseCli(['--review-attestations'],{
+    EI_RELEASE_SOURCE_SHA:head,
+    EI_RELEASE_REVIEWED_MAIN_SHA:head,
+  });
+  assert.equal(preflight.code,0,JSON.stringify(preflight.json));
+  assert.equal(preflight.json.status,'blocked');
+  assert.notEqual(preflight.json.status,'eligible-for-manual-review');
+  const strict=runReleaseCli(['--strict'],{EI_RELEASE_SOURCE_SHA:head});
+  assert.equal(strict.code,1);
+  assert.equal(strict.json.status,'blocked');
+  assert.equal(strict.json.publicationAuthorization,false);
+  assert.equal(strict.json.autoPublish,false);
+});
+
+test('live history keeps published v1 provenance intact without authorizing this tree',()=>{
+  let tag='';
+  try {
+    tag=execFileSync('git',['rev-parse','v1.0.0^{commit}'],{encoding:'utf8'}).trim();
+  } catch {
+    return;
+  }
+  if(tag!==PUBLISHED_V1_RELEASE.releaseCommitSha) {
+    assert.fail('v1.0.0 tag moved: '+tag);
+  }
+  assert.deepEqual(verifyPublishedV1Provenance(ledger),[]);
+  const historical=runReleaseCli(['--historical']);
+  assert.equal(historical.code,0,JSON.stringify(historical.json));
+  assert.equal(historical.json.status,'historical-provenance-intact');
+  assert.equal(historical.json.publicationAuthorization,false);
+  assert.equal(historical.json.autoPublish,false);
+  assert.notEqual(historical.json.status,'eligible-for-manual-review');
+});
+
+
+test('ledger-only PR can attest the current protected main source tip without self-signing',()=>{
+  const main='a'.repeat(40),head='b'.repeat(40);
+  const signed=clone(candidateLedger);
+  const row=signed.criteria.find(r=>r.id==='host-contract-and-package');
+  row.status='verified';
+  row.evidence=['https://github.com/sarooo17/event-intelligence/issues/42'];
+  row.verification={reviewer:'independent reviewer',date:'2026-11-04',
+    procedure:'Review frozen candidate source',sourceCommitSha:main};
+  const git=args=>{
+    if(args[0]==='rev-parse')return head;
+    if(args[0]==='merge-base'||args[0]==='diff')return '';
+    throw Error('Unexpected git command');
+  };
+  assert.deepEqual(verifyV1ReviewedSource(signed,head,git,main),[]);
+  const drift=verifyV1ReviewedSource(signed,head,args=>{
+    if(args[0]==='diff'&&args[3]===head)throw Error('non-ledger source change');
+    return git(args);
+  },main);
+  assert.ok(drift.some(e=>e.includes('outside readiness ledger')));
+  const self=verifyV1ReviewedSource(signed,main,args=>{
+    if(args[0]==='rev-parse')return main;
+    throw Error('self-attestation must fail before ancestry');
+  },main);
+  assert.ok(self.some(e=>e.includes('prior commit')));
 });

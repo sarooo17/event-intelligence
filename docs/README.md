@@ -18,6 +18,7 @@ Documentation for **published Event Intelligence SDK `1.0.0`** (npm stable `late
 - [Release-gate example](examples/release-gate.md)
 - [Published v1.0.0 release notes](releases/v1.0.0.md)
 - [Current stable v1.0.0 compatibility / operator migration](releases/1.0.0-compatibility.md)
+- [Unpublished 1.1.0-next.0 development identity (not an install target)](releases/1.1.0-next.0-compatibility.md)
 - [Historical `0.12.0-next.1` preview](releases/v0.12.0-next.1.md)
 - [Earlier `0.11.0` release](releases/v0.11.0.md)
 - [Release history](releases/)

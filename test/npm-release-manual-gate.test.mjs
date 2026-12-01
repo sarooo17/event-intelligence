@@ -31,12 +31,14 @@ test('release packaging verification remains mandatory before npm publish',()=>{
   ])assert.ok(file.includes(step),step);
 });
 
-test('every canonical prerelease is published to next and stable v1 is source-gated',()=>{
+test('every canonical prerelease is published to next and every version is source-gated',()=>{
   assert.ok(file.includes(
     'TAG="$(node scripts/evidence/safe-release-channel.mjs "$VERSION")"'));
   assert.ok(file.includes('node scripts/evidence/safe-release-channel.mjs "$VERSION"'));
-  assert.ok(file.includes('if [ "$VERSION" = "1.0.0" ]; then'));
+  assert.equal(file.includes('if [ "$VERSION" = "1.0.0" ]; then'),false);
   assert.ok(file.includes('EI_RELEASE_SOURCE_SHA="$EXPECTED_SOURCE_SHA" node scripts/evidence/v1-release-readiness.mjs --strict'));
+  assert.ok(file.indexOf('v1-release-readiness.mjs --strict') <
+    file.indexOf('npm publish --access public --tag "$TAG"'));
   assert.match(file,/npm publish --access public --tag "\$TAG"/);
 });
 
