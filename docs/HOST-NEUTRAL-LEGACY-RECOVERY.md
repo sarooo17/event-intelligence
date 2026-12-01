@@ -194,6 +194,38 @@ a v1 restart, using a controlled source. A Turn receipt proves durable
 enqueue, not execution of external tools or delivery of a user-visible
 message. The general host contract remains unchanged.
 
+## Explicit offline reset ledger
+
+`sealLegacyOfflineResetContract()` is the supported **option B** record:
+an operator-authorized, lossy reset and paused recreation. It requires the
+rehearsal above, a snapshot-bound approval (`reset-and-recreate-paused`,
+historical loss, downtime, host-verified backup, owner and authority epoch),
+and a separate host directory. The ledger durably records every reconciled
+historical receipt and the archived event-id frontier.
+
+- A historical archived event id is a replay. The ledger returns
+  `additionalHostEffects: 0` and refuses a new receipt for that id.
+- A genuine new event id admits exactly one host receipt. A crash after
+  that durable commit, and a later retry, returns the same receipt with
+  `additionalHostEffects: 0`.
+- Before any new receipt, `rollbackPreEffect` records a pre-effect rollback.
+  The old archive is not modified. Further new receipts are refused.
+- After any new receipt, rollback throws `POST_EFFECT_ROLLBACK_REFUSED`
+  and leaves the receipt in place. Restoring old bytes cannot undo a host
+  effect the ledger has already admitted.
+- Mismatched runtime, tenant, owner, epoch, source snapshot or source
+  identity is refused. A held transition lock or an interrupted replace
+  stays fail-closed across reopen.
+
+Provider evidence is a separate field. `synthetic-host-declared` records
+`INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE`. A host-supplied
+`independently-observed` binding is stored only when its cursor and digest
+match this frontier, and is still labeled
+`HOST_SUPPLIED_OBSERVATION_NOT_INDEPENDENT_CERTIFICATION`.
+`assertIndependentProviderCertification()` always refuses. The archived
+event-id set is not a provider completeness proof. `safeToResumeOrDeploy`
+stays `false`. This ledger does not activate watches or write the old Home.
+
 ## Fault-matrix and explicit deadline disposition
 
 The preflight now inventories the latest legacy deadline state by
@@ -231,9 +263,10 @@ any watch activation; retain the original backup.
   lossless old Home migration. It is an explicit, narrow recovery option.
 - Provider declaration callbacks are trust boundaries, not independent
   proof that any real MCP server retains a complete replay history.
-- The reported state is always `safeToResumeOrDeploy:false`. Production
-  cutover authorization, user consent, complete host receipt/continuation
-  reconciliation, rollback and real provider certification are still open
+- The reported state is always `safeToResumeOrDeploy:false`. The offline
+  reset ledger records old/new receipt admission and refuses post-effect
+  rollback, but it does not authorize production cutover, execute external
+  effects, or certify an independent provider. Those #426 gates remain open
   in [EI #426](https://github.com/sarooo17/event-intelligence/issues/426).
 
 **Do not merge #962 or publish a new EI version solely because a host

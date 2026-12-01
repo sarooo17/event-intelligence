@@ -458,13 +458,27 @@ export async function prepareLegacyReceiptReplayFence({
       },
     });
   };
+  const historicalReceipts = Object.freeze(receipts.map(row => Object.freeze({
+    receiptId: row.runtimeReceiptId,
+    wakeId: row.wakeId,
+    triggerId: row.triggerId,
+    triggerVersion: row.triggerVersion,
+  })));
+  const archivedEventIds = Object.freeze([...oldIds].sort());
   return Object.freeze({
     status: 'host-declared-synthetic-source-replay-fence',
     migrationPerformed: false,
     productionProviderIndependentlyCertified: false,
+    // The attest callback is a host trust boundary. EI did not observe an
+    // external provider, so this fence must not be read as certification.
+    independentProviderCertified: false,
+    providerEvidenceLimitation: 'INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE',
     safeToResumeOrDeploy: false,
     historicalReceiptsReconciled: receipts.length,
+    historicalReceipts,
     archivedEventIdsCount: oldIds.size,
+    archivedEventIds,
+    legacyCursor: source.cursor,
     sourceSnapshotSha256: before.sourceSnapshotSha256,
     sourceIdentitySha256: idDigest,
     sourceConnectionId: source.connectionId,

@@ -1,6 +1,9 @@
 export { openLegacyHostGapJournal } from './lib/v011-host-gap-journal.mjs';
 import { prepareLegacyReceiptReplayFence } from './lib/v011-legacy-receipt-source-fence.mjs';
+import { openLegacyOfflineResetContract } from './lib/v011-offline-reset-reconciliation.mjs';
 import { LegacyJsonlPreflightError } from './lib/v011-jsonl-upgrade-preflight.mjs';
+
+export { openLegacyOfflineResetContract };
 
 // Experimental, runtime-neutral, offline v0.11 recovery host bridge.
 // Does NOT add an EI agent, scheduler, MCP transport, authorization store,
@@ -185,9 +188,17 @@ export async function prepareLegacyHostRecovery({
   return Object.freeze({
     status: 'runtime-neutral-offline-replay-rehearsal',
     runtimeId: host.runtimeId, tenantId: host.tenantId,
+    authorityEpoch: epoch,
     safeToResumeOrDeploy: false,
+    independentProviderCertified: false,
+    providerEvidenceLimitation: 'INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE',
     historicalReceiptsReconciled: fence.historicalReceiptsReconciled,
+    historicalReceipts: fence.historicalReceipts,
     archivedEventIdsCount: fence.archivedEventIdsCount,
+    archivedEventIds: fence.archivedEventIds,
+    legacyCursor: fence.legacyCursor,
+    sourceSnapshotSha256: expectedSourceSnapshotSha256,
+    sourceIdentitySha256: fence.sourceIdentitySha256,
     wrapConnection(connection) {
       const wrapped = fence.wrapConnection(connection);
       return Object.freeze({
@@ -232,5 +243,42 @@ export async function prepareLegacyHostRecovery({
       });
     },
     journalStatus: () => journal.status(),
+  });
+}
+
+/**
+ * Seal an explicit operator-authorized offline reset ledger.
+ * Requires a rehearsal that is already fail-closed
+ * (`safeToResumeOrDeploy: false`) and not independently certified.
+ * Does not activate watches, write the old archive, or certify a provider.
+ */
+export async function sealLegacyOfflineResetContract({
+  rehearsal, directory, mode = 'create', ownerPrincipalId, approval, evidence,
+} = {}) {
+  if (!rehearsal || rehearsal.status !== 'runtime-neutral-offline-replay-rehearsal' ||
+      rehearsal.safeToResumeOrDeploy !== false ||
+      rehearsal.independentProviderCertified !== false ||
+      rehearsal.providerEvidenceLimitation !== 'INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE' ||
+      !Array.isArray(rehearsal.historicalReceipts) ||
+      rehearsal.historicalReceipts.length !== rehearsal.historicalReceiptsReconciled ||
+      !Array.isArray(rehearsal.archivedEventIds) ||
+      rehearsal.archivedEventIds.length !== rehearsal.archivedEventIdsCount) {
+    refuse('OFFLINE_RESET_REHEARSAL_REQUIRED');
+  }
+  return openLegacyOfflineResetContract({
+    directory,
+    mode,
+    runtimeId: rehearsal.runtimeId,
+    tenantId: rehearsal.tenantId,
+    scopeId: 'default',
+    ownerPrincipalId,
+    authorityEpoch: rehearsal.authorityEpoch,
+    sourceSnapshotSha256: rehearsal.sourceSnapshotSha256,
+    sourceIdentitySha256: rehearsal.sourceIdentitySha256,
+    legacyCursor: rehearsal.legacyCursor,
+    historicalReceipts: mode === 'create' ? rehearsal.historicalReceipts : undefined,
+    archivedEventIds: mode === 'create' ? rehearsal.archivedEventIds : undefined,
+    approval: mode === 'create' ? approval : undefined,
+    evidence: mode === 'create' ? evidence : undefined,
   });
 }

@@ -156,6 +156,8 @@ a clone of the old EI Home unmodified.
   isolated test, not an operator command or public API that could
   accidentally enable old watches.
 
-**Muffin PR #962 stays Draft.** Upstream maintainer review and a concrete
-host-owned replay frontier / receipt-reconciliation implementation remain
-necessary before advising real owners to upgrade their populated Home.
+**Muffin PR #962 stays Draft.** The repository-local offline reset ledger
+can record a lossy receipt frontier for a rehearsal. It does not certify
+an independent provider, activate a paused candidate, or authorize an
+owner upgrade. Upstream maintainer review remains necessary before
+advising real owners to upgrade their populated Home.

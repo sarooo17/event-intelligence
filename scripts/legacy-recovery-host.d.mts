@@ -118,13 +118,28 @@ export function openLegacyHostGapJournal(options: {
   authorityEpoch?: string | null;
 }): Promise<LegacyHostGapJournal>;
 
+export interface LegacyRecoveryReceiptIdentity {
+  receiptId: string;
+  wakeId: string;
+  triggerId: string;
+  triggerVersion: string;
+}
+
 export interface LegacyRecoveryHostRehearsal {
   readonly status: 'runtime-neutral-offline-replay-rehearsal';
   readonly runtimeId: string;
   readonly tenantId: string;
+  readonly authorityEpoch: string;
   readonly safeToResumeOrDeploy: false;
+  readonly independentProviderCertified: false;
+  readonly providerEvidenceLimitation: 'INDEPENDENT_PROVIDER_EVIDENCE_UNAVAILABLE';
   readonly historicalReceiptsReconciled: number;
+  readonly historicalReceipts: readonly LegacyRecoveryReceiptIdentity[];
   readonly archivedEventIdsCount: number;
+  readonly archivedEventIds: readonly string[];
+  readonly legacyCursor: string;
+  readonly sourceSnapshotSha256: string;
+  readonly sourceIdentitySha256: string;
   wrapConnection<T extends { request(method: string, params?: unknown): Promise<unknown> }>(
     connection: T
   ): T;
@@ -144,3 +159,116 @@ export function prepareLegacyHostRecovery(options: {
   expectedSourceSnapshotSha256: string;
   sourceIdentitySha256: string;
 }): Promise<LegacyRecoveryHostRehearsal>;
+
+export interface LegacyOfflineResetActor {
+  runtimeId: string;
+  tenantId: string;
+  scopeId?: 'default';
+  ownerPrincipalId: string;
+  authorityEpoch: string;
+  sourceSnapshotSha256: string;
+  sourceIdentitySha256: string;
+}
+
+export interface LegacyOfflineResetApproval {
+  mode: 'reset-and-recreate-paused';
+  sourceVersion: '0.11.0';
+  sourceSnapshotSha256: string;
+  sourceIdentitySha256: string;
+  ownerPrincipalId: string;
+  authorityEpoch: string;
+  approvalId: string;
+  acceptsHistoricalLoss: true;
+  acceptsDowntime: true;
+  backupVerifiedByHost: true;
+}
+
+export type LegacyOfflineResetEvidence =
+  | {
+      class: 'synthetic-host-declared';
+      independentProviderCertified?: false;
+    }
+  | {
+      class: 'independently-observed';
+      observationId: string;
+      observedLegacyCursor: string;
+      observationDigest: string;
+      independentProviderCertified?: false;
+    };
+
+export interface LegacyOfflineResetStatus {
+  readonly schema: string;
+  readonly revision: number;
+  readonly disposition: 'open' | 'rolled-back-pre-effect';
+  readonly safeToResumeOrDeploy: false;
+  readonly independentProviderCertified: false;
+  readonly evidenceClass: 'synthetic-host-declared' | 'independently-observed';
+  readonly limitations: readonly string[];
+  readonly approvalId: string;
+  readonly legacyCursor: string;
+  readonly historicalReceiptsReconciled: number;
+  readonly newReceiptCount: number;
+  readonly historicalReplayCount: number;
+  readonly archivedEventIdsSha256: string;
+  readonly newReceipts: readonly (LegacyRecoveryReceiptIdentity & { eventId: string })[];
+}
+
+export interface LegacyOfflineResetContract {
+  readonly runtimeId: string;
+  readonly tenantId: string;
+  readonly scopeId: 'default';
+  readonly ownerPrincipalId: string;
+  readonly authorityEpoch: string;
+  readonly safeToResumeOrDeploy: false;
+  readonly independentProviderCertified: false;
+  status(): Promise<LegacyOfflineResetStatus>;
+  observeHistoricalReplay(actor: LegacyOfflineResetActor & { eventId: string }): Promise<{
+    additionalHostEffects: 0;
+    disposition: string;
+    eventId: string;
+    independentProviderCertified: false;
+    safeToResumeOrDeploy: false;
+  }>;
+  commitNewWake(actor: LegacyOfflineResetActor & LegacyRecoveryReceiptIdentity & {
+    eventId: string;
+  }): Promise<{
+    additionalHostEffects: 0 | 1;
+    duplicate: boolean;
+    eventId: string;
+    receiptId: string;
+    disposition: 'new-wake' | 'duplicate-new-wake';
+    newReceiptCount: number;
+    independentProviderCertified: false;
+    safeToResumeOrDeploy: false;
+  }>;
+  rollbackPreEffect(actor: LegacyOfflineResetActor & { approvalId: string }): Promise<
+    LegacyOfflineResetStatus & { additionalHostEffects: 0 }
+  >;
+  assertIndependentProviderCertification(): never;
+}
+
+export function openLegacyOfflineResetContract(options: {
+  directory: string;
+  mode: 'create' | 'open';
+  runtimeId: string;
+  tenantId: string;
+  scopeId?: 'default';
+  ownerPrincipalId: string;
+  authorityEpoch: string;
+  sourceSnapshotSha256: string;
+  sourceIdentitySha256: string;
+  legacyCursor: string;
+  approval?: LegacyOfflineResetApproval;
+  historicalReceipts?: readonly LegacyRecoveryReceiptIdentity[];
+  archivedEventIds?: readonly string[];
+  evidence?: LegacyOfflineResetEvidence;
+}): Promise<LegacyOfflineResetContract>;
+
+export function sealLegacyOfflineResetContract(options: {
+  rehearsal: LegacyRecoveryHostRehearsal;
+  directory: string;
+  mode?: 'create' | 'open';
+  ownerPrincipalId: string;
+  approval?: LegacyOfflineResetApproval;
+  evidence?: LegacyOfflineResetEvidence;
+}): Promise<LegacyOfflineResetContract>;
