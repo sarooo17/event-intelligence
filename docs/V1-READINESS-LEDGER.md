@@ -20,18 +20,25 @@ marked completed never auto-verifies a ledger row.
 
 The immutable tagged release preserved **9/9 source-pinned required bounded SDK attestations** from [PR #421](https://github.com/sarooo17/event-intelligence/pull/421), which followed the documentation refresh in [PR #420](https://github.com/sarooo17/event-intelligence/pull/420). Evidence reviewers were **owner-delegated GPT-6 technical/evidence reviewers, NOT independent human host-security auditors**. The six **optional production/enterprise** criteria remain `blocked`; [#317](https://github.com/sarooo17/event-intelligence/issues/317) and [#376](https://github.com/sarooo17/event-intelligence/issues/376) track those separate assurances.
 
-**Post-release `main` is a different source identity from the immutable v1.0.0 artifact.** If documentation or code changes after this release, temporarily block the nine source-bound attestations, merge and review the updated source, then reattest in a **separate ledger-only PR** before any future `--strict` release-gate use. This **does not revoke the historical 9/9 reviewed, already-published `v1.0.0` release**. Do not weaken `--review-attestations`, manufacture human certification or attempt to republish the same immutable npm version.
+**Post-release `main` is a different source identity from the immutable v1.0.0 artifact.** Do not edit `docs/releases/v1-readiness.json` or re-label its signoffs onto later source. Historical provenance is checked with `--historical` against immutable tag `v1.0.0` (`f15c8c5e6ffab55d5a3fddefee2c64d3738be68d`) and the ledger attestation commit `3bd380e60b5ab54e392861241088045981428367`, not against a future candidate tree. This **does not revoke the historical 9/9 reviewed, already-published `v1.0.0` release**.
+
+The development line uses package identity `1.1.0-next.0` and a separate blocked ledger, `docs/releases/1.1.0-next.0-readiness.json`. That version is **not** a release decision: wire and recovery compatibility stay the published 1.0.0 contract until a later review chooses a final version. `1.1.0-next.0` does not satisfy `^1.0.0`, is not npm `latest`, and is not an MCP Registry version (the Registry publisher rejects prerelease `server.json` versions). No required row is verified. Published 1.0.0 signoffs do not transfer. `--review-attestations` may pass while the candidate is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, or attempt to republish `1.0.0`.
 
 The 2026-11-02 npm screenshot of `0.11.0` (`latest`) / `0.12.0-next.1` (`next`) is historical and superseded by the 2026-11-11 release. Use the [current published v1.0.0 compatibility matrix](releases/1.0.0-compatibility.md) for installation and operator migration.
 
 ```sh
-# Read-only report: expected 9/9 -> eligible-for-manual-review only
-# after the source-pinned attestations have been revalidated on main.
+# Read-only report for the package.json version. On the development line
+# this is the blocked 1.1.0-next.0 candidate, not a 1.0.0 authorization.
 node scripts/evidence/v1-release-readiness.mjs --report
 
-# Source-pinned strict preflight (NOT a publish command). Requires all
-# nine signed gates, reviewed main ancestor, zero post-review source drift,
-# exact checked-out HEAD and canonical 1.0.0 version.
+# Published 1.0.0 tag and ledger provenance. Does not authorize this tree.
+node scripts/evidence/v1-release-readiness.mjs --historical
+
+# Source-pinned strict preflight (NOT a publish command). Requires every
+# mandatory row of the version-scoped ledger, a prior reviewed main
+# ancestor, zero post-review drift outside that ledger, and exact HEAD.
+# The blocked 1.1.0-next.0 candidate fails here. Exact 1.0.0 still uses
+# docs/releases/v1-readiness.json and cannot be rebuilt from drifted source.
 EI_RELEASE_SOURCE_SHA="$(git rev-parse HEAD)" \
   node scripts/evidence/v1-release-readiness.mjs --strict
 ```
@@ -48,21 +55,23 @@ subject to human/reviewer verification, and `autoPublish` is always false.
 
 Before changing a row to `verified`, the release owner must attach evidence
 links, named reviewer, date and explicit verification procedure; PR review
-must verify both completeness and truth of those artifacts. For stable v1, a
-verified row must also contain an immutable 40-character
-`verification.sourceCommitSha` pointing to a **previously reviewed, frozen
-main-branch source commit**. The strict publish/release check verifies that
-this commit is an ancestor of the actual release HEAD and that the entire
-repo, except this readiness ledger, has no changes since the reviewed source.
-It is impossible for a committed file to contain its own commit hash; do not
-ask the ledger to sign itself. `--strict` also requires
-`EI_RELEASE_SOURCE_SHA` set to the actual checked-out HEAD and is blocked
-until package identity is exactly `1.0.0`. Workflow runs derive this from
-GitHub and recheck the Git commit; neither `--report` nor a user-written
-reviewer string is independent evidence. A green
-`eligible-for-manual-review` means only all checked-in prerequisites are
-declared, not that an npm publish is safe or authorized. Existing exact
-Muffin/Artemis dependency pins are never touched by this workflow.
+must verify both completeness and truth of those artifacts. A verified row
+must also contain an immutable 40-character `verification.sourceCommitSha`
+pointing to a **previously reviewed, frozen main-branch source commit**,
+not the attestation tip itself and not a published 1.0.0 commit reused for
+a later candidate. The strict publish/release check verifies that this
+commit is an ancestor of the actual release HEAD and that the entire repo,
+except that version's readiness ledger, has no changes since the reviewed
+source. It is impossible for a committed file to contain its own commit
+hash; do not ask the ledger to sign itself. `--strict` also requires
+`EI_RELEASE_SOURCE_SHA` set to the actual checked-out HEAD. Exact `1.0.0`
+still uses the historical ledger. Any other known version uses its own
+ledger and stays blocked while required rows are unsigned. Unknown versions
+fail closed. Workflow runs derive the SHA from GitHub and recheck the Git
+commit; neither `--report` nor a user-written reviewer string is independent
+evidence. A green `eligible-for-manual-review` means only all checked-in
+prerequisites are declared, not that an npm publish is safe or authorized.
+Existing exact Muffin/Artemis dependency pins are never touched by this workflow.
 
 Compatibility: this ledger checker is an internal operator tool, not a runtime/API change, database migration or publication action. Its source/CI report does not itself publish or attest any npm version.
 Published 1k/10k/100k isolated PostgreSQL16 benchmarks and crash recovery

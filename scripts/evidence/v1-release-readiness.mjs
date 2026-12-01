@@ -48,6 +48,58 @@ export const V1_CRITERION_ISSUES = Object.freeze({
   'production-host-ha-slo':376,
 });
 
+// Immutable published 1.0.0 identity. Later main commits are a different
+// candidate and must not be folded into these signoffs. ledgerCommitSha is
+// the protected-main commit that holds the post-publication ledger
+// reattestation (ledger-only delta from reviewedSourceSha).
+export const PUBLISHED_V1_RELEASE = Object.freeze({
+  version:'1.0.0',
+  tag:'v1.0.0',
+  releaseCommitSha:'f15c8c5e6ffab55d5a3fddefee2c64d3738be68d',
+  reviewedSourceSha:'2964c2c0d0b0ff8a7a1a2ea20461c6deaee7fee2',
+  ledgerCommitSha:'3bd380e60b5ab54e392861241088045981428367',
+  ledgerPath:'docs/releases/v1-readiness.json',
+});
+
+const PUBLISHED_V1_SOURCE_SHAS = new Set([
+  PUBLISHED_V1_RELEASE.releaseCommitSha,
+  PUBLISHED_V1_RELEASE.reviewedSourceSha,
+  PUBLISHED_V1_RELEASE.ledgerCommitSha,
+]);
+
+// Version-scoped release contracts. Adding a version here does not authorize
+// publication; unknown versions fail closed. 1.1.0-next.0 is an unpublished
+// development candidate, not a chosen stable release.
+const RELEASE_CONTRACTS = Object.freeze({
+  '1.0.0':Object.freeze({
+    kind:'published',
+    ledgerPath:'docs/releases/v1-readiness.json',
+  }),
+  '1.1.0-next.0':Object.freeze({
+    kind:'candidate',
+    ledgerPath:'docs/releases/1.1.0-next.0-readiness.json',
+  }),
+});
+
+export function releaseContract(version) {
+  if(version!=='1.0.0' && version!=='1.1.0-next.0') return null;
+  switch(version) {
+    case '1.0.0':
+      return RELEASE_CONTRACTS['1.0.0'];
+    case '1.1.0-next.0':
+      return RELEASE_CONTRACTS['1.1.0-next.0'];
+    default: {
+      const unreachable=version;
+      throw new Error('Unhandled release version '+unreachable);
+    }
+  }
+}
+
+function ledgerDiffExclude(ledger) {
+  const contract=releaseContract(ledger?.targetVersion);
+  return contract?.ledgerPath ?? PUBLISHED_V1_RELEASE.ledgerPath;
+}
+
 function validSignoffDate(date) {
   if(typeof date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const timestamp=Date.parse(date+'T00:00:00.000Z');
@@ -75,8 +127,14 @@ export function evaluateV1Readiness(ledger, packageVersion, { expectedSourceSha 
        !/^[0-9a-f]{40}$/.test(expectedSourceSha))) {
     errors.push('Invalid exact release source SHA');
   }
+  const known=releaseContract(packageVersion)!==null;
+  if(!known) errors.push('Unknown release version');
+  // The ledger target must be the package version under evaluation.
+  // A published 1.0.0 ledger cannot authorize any other version, and an
+  // unknown version cannot inherit either contract.
   if (ledger?.schema !== 'event-intelligence.v1-readiness.v1' ||
-      ledger?.targetVersion !== '1.0.0' ||
+      !known ||
+      ledger?.targetVersion !== packageVersion ||
       ledger?.policy !== 'fail-closed-no-automatic-merge-or-publish' ||
       !Array.isArray(ledger?.criteria)) {
     errors.push('Invalid v1 readiness manifest shape/version/policy');
@@ -122,16 +180,22 @@ export function evaluateV1Readiness(ledger, packageVersion, { expectedSourceSha 
     row && typeof row.id==='string' && expected.has(row.id)): [];
   const blocked=rows.filter(row=>row.required && row.status!=='verified')
     .map(row=>row.id);
-  if(packageVersion!=='1.0.0')blocked.push('package-version-not-1.0.0');
+  // Developing or publishing any non-1.0.0 tree under the published ledger
+  // stays an explicit 1.0.0 failure, in addition to the version mismatch.
+  if(ledger?.targetVersion==='1.0.0' && packageVersion!=='1.0.0') {
+    blocked.push('package-version-not-1.0.0');
+  }
+  if(!known) blocked.push('unknown-release-version');
   if(errors.length) blocked.push('malformed-evidence-ledger');
 
   return Object.freeze({
     schema:'event-intelligence.v1-readiness-report.v1',
-    targetVersion:'1.0.0',
+    targetVersion:typeof packageVersion==='string'?packageVersion:null,
     candidateVersion:packageVersion,
     status:blocked.length ? 'blocked':'eligible-for-manual-review',
     // "eligible" is NOT proof of a safe release, nor an instruction to publish.
     autoPublish:false,
+    publicationAuthorization:false,
     requiredCount:V1_REQUIRED_CRITERIA.length,
     optionalCount:V1_OPTIONAL_CRITERIA.length,
     blocked:Object.freeze(blocked),
@@ -182,6 +246,19 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
       errors.push('Verified release row lacks immutable source SHA');
       continue;
     }
+    if(ledger?.targetVersion==='1.1.0-next.0' &&
+       PUBLISHED_V1_SOURCE_SHAS.has(reviewedSha)) {
+      errors.push('Candidate attestation reuses published v1.0.0 source identity: '+reviewedSha);
+      continue;
+    }
+    // The signed ledger cannot name the same commit it is checked out as.
+    // Reviewers pin a prior commit; equality is a self-attestation.
+    // A ledger-only PR may legitimately attest the current protected main
+    // tip: it is a prior commit of PR HEAD, not self-attestation.
+    if(reviewedSha===headSha) {
+      errors.push('Reviewed release source must be a prior commit, not the attestation tip: '+reviewedSha);
+      continue;
+    }
     try {
       runGit(['merge-base','--is-ancestor',reviewedSha,trustedMainSha]);
     } catch {
@@ -199,10 +276,11 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
     // Only this ledger can differ from the reviewed source. Check both
     // PR HEAD and trusted *current* main: if main advanced with new code
     // after review, fail now rather than minting a stale approval on merge.
+    const exclude=ledgerDiffExclude(ledger);
     for(const target of new Set([headSha,trustedMainSha])){
       try {
         runGit(['diff','--quiet',reviewedSha,target,'--','.',
-          ':(exclude)docs/releases/v1-readiness.json']);
+          ':(exclude)'+exclude]);
       } catch {
         errors.push('Release source differs from reviewed source outside readiness ledger: '+reviewedSha);
         break;
@@ -212,33 +290,162 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
   return errors;
 }
 
+/**
+ * Prove the published 1.0.0 ledger and tag against their immutable commits.
+ * This does not inspect the candidate HEAD. A later development tree may
+ * change any other path; editing the historical ledger or moving v1.0.0 fails.
+ * No tag is created and nothing is published.
+ */
+export function verifyPublishedV1Provenance(ledger, runGit = args =>
+  execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()) {
+  const errors=[];
+  const release=PUBLISHED_V1_RELEASE;
+  let tagSha='';
+  try {
+    tagSha=runGit(['rev-parse',release.tag+'^{commit}']);
+  } catch {
+    return ['Published v1.0.0 tag is not available'];
+  }
+  if(tagSha!==release.releaseCommitSha) {
+    errors.push('Published v1.0.0 tag does not match immutable release commit');
+  }
+  try {
+    runGit(['diff','--quiet',release.ledgerCommitSha,'--',release.ledgerPath]);
+  } catch {
+    errors.push('Historical v1.0.0 readiness ledger differs from immutable attestation commit');
+  }
+  const verifiedRequired=(Array.isArray(ledger?.criteria)?ledger.criteria:[])
+    .filter(row=>row?.required===true && row?.status==='verified');
+  if(!verifiedRequired.length) {
+    errors.push('Published v1.0.0 ledger has no required signoffs to preserve');
+  }
+  for(const row of verifiedRequired) {
+    const sha=row.verification?.sourceCommitSha;
+    if(sha!==release.reviewedSourceSha) {
+      errors.push('Historical signoff source SHA does not match immutable v1.0.0 attestation: '+(row.id??''));
+    }
+  }
+  const reviewed=release.reviewedSourceSha;
+  try {
+    runGit(['merge-base','--is-ancestor',reviewed,release.ledgerCommitSha]);
+  } catch {
+    errors.push('Reviewed v1.0.0 source is not contained in immutable attestation: '+reviewed);
+  }
+  try {
+    runGit(['merge-base','--is-ancestor',release.releaseCommitSha,reviewed]);
+  } catch {
+    errors.push('Immutable v1.0.0 release is not an ancestor of reviewed source: '+reviewed);
+  }
+  try {
+    runGit(['diff','--quiet',reviewed,release.ledgerCommitSha,'--','.',
+      ':(exclude)'+release.ledgerPath]);
+  } catch {
+    errors.push('Immutable v1.0.0 attestation differs outside readiness ledger: '+reviewed);
+  }
+  try {
+    const raw=runGit(['show',release.releaseCommitSha+':package.json']);
+    const version=JSON.parse(raw).version;
+    if(version!==release.version) {
+      errors.push('Immutable v1.0.0 tag package version mismatch');
+    }
+  } catch {
+    errors.push('Cannot read package version from immutable v1.0.0 release');
+  }
+  return errors;
+}
+
+function blockedReleaseReport(version, error, blockedId) {
+  return Object.freeze({
+    schema:'event-intelligence.v1-readiness-report.v1',
+    targetVersion:version,
+    candidateVersion:version,
+    status:'blocked',
+    autoPublish:false,
+    publicationAuthorization:false,
+    requiredCount:V1_REQUIRED_CRITERIA.length,
+    optionalCount:V1_OPTIONAL_CRITERIA.length,
+    blocked:Object.freeze([blockedId]),
+    errors:Object.freeze([error]),
+  });
+}
+
 export function readV1Readiness(cwd = new URL('../../',import.meta.url), options = {}) {
   const root=typeof cwd==='string'?new URL('file://'+resolve(cwd)+'/'):cwd;
-  const ledger=JSON.parse(readFileSync(new URL('docs/releases/v1-readiness.json',root)));
   const pkg=JSON.parse(readFileSync(new URL('package.json',root)));
-  return evaluateV1Readiness(ledger,pkg.version,options);
+  const version=options.version??pkg.version;
+  const contract=releaseContract(version);
+  if(!contract) {
+    return evaluateV1Readiness({
+      schema:'event-intelligence.v1-readiness.v1',
+      targetVersion:version,
+      policy:'fail-closed-no-automatic-merge-or-publish',
+      criteria:[],
+    }, version, options);
+  }
+  let ledger;
+  try {
+    ledger=JSON.parse(readFileSync(new URL(contract.ledgerPath,root)));
+  } catch {
+    return blockedReleaseReport(version,
+      'Missing readiness ledger for version','missing-readiness-ledger');
+  }
+  return evaluateV1Readiness(ledger,version,options);
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const mode=process.argv[2]??'--report';
-  if(!['--report','--strict','--review-attestations'].includes(mode) ||
+  if(!['--report','--strict','--review-attestations','--historical'].includes(mode) ||
       process.argv.length>3) {
-    console.error('Usage: node scripts/evidence/v1-release-readiness.mjs [--report|--strict|--review-attestations]');
+    console.error('Usage: node scripts/evidence/v1-release-readiness.mjs [--report|--strict|--review-attestations|--historical]');
     process.exitCode=2;
+  } else if(mode==='--historical') {
+    // Published 1.0.0 provenance is independent of the candidate package
+    // version and of candidate HEAD. Intact history is not authorization
+    // to publish the tree under evaluation.
+    let ledger=null;
+    try {
+      ledger=JSON.parse(readFileSync(new URL(
+        '../../docs/releases/v1-readiness.json',import.meta.url)));
+    } catch { /* missing ledger fails closed below */ }
+    const shapeErrors=ledger
+      ? evaluateV1Readiness(ledger,'1.0.0').errors
+      : ['Missing published v1.0.0 readiness ledger'];
+    const provenance=ledger
+      ? verifyPublishedV1Provenance(ledger)
+      : ['Missing published v1.0.0 readiness ledger'];
+    const errors=[...shapeErrors,...provenance];
+    const released={
+      schema:'event-intelligence.v1-readiness-report.v1',
+      role:'published-v1-historical-provenance',
+      targetVersion:'1.0.0',
+      candidateVersion:'1.0.0',
+      status:errors.length?'blocked':'historical-provenance-intact',
+      autoPublish:false,
+      publicationAuthorization:false,
+      blocked:errors.length?['historical-provenance-failed']:[],
+      errors,
+    };
+    console.log(JSON.stringify(released,null,2));
+    if(errors.length) process.exitCode=1;
   } else {
     // --review-attestations is a source-provenance-only preflight for an
     // incremental ledger (e.g. 5/9 gates). It NEVER converts a blocked
-    // release into an eligible one. --strict additionally requires 9/9.
+    // release into an eligible one. --strict additionally requires every
+    // mandatory row of the version-scoped ledger. A blocked development
+    // candidate therefore fails publication and still passes this
+    // preflight when its unsigned ledger is well formed.
     const reviewSource=mode!=='--report';
     const expectedSha=process.env.EI_RELEASE_SOURCE_SHA??'';
-    const report=readV1Readiness(new URL('../../',import.meta.url),
+    const root=new URL('../../',import.meta.url);
+    const report=readV1Readiness(root,
       reviewSource ? {expectedSourceSha:expectedSha} : {});
     let released=report;
     if(reviewSource && !report.errors.length &&
        (mode==='--review-attestations' ||
         report.status==='eligible-for-manual-review')){
-      const ledger=JSON.parse(readFileSync(new URL(
-        '../../docs/releases/v1-readiness.json',import.meta.url)));
+      const pkg=JSON.parse(readFileSync(new URL('package.json',root)));
+      const contract=releaseContract(pkg.version);
+      const ledger=JSON.parse(readFileSync(new URL(contract.ledgerPath,root)));
       // On PRs GitHub supplies a trusted BASE SHA; this value is not
       // derived from the untrusted PR or ledger contents.
       // --strict runs on source-frozen main; its trusted baseline is HEAD.
@@ -249,6 +456,7 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
         ledger,expectedSha,undefined,trustedMain);
       if(provenanceErrors.length){
         released={...report,status:'blocked',autoPublish:false,
+          publicationAuthorization:false,
           blocked:[...report.blocked,'reviewed-source-code-drift'],
           errors:[...report.errors,...provenanceErrors]};
       }
