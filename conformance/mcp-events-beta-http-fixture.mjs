@@ -179,9 +179,11 @@ function decodeMcpNameHeader(value) {
 
 /**
  * Host transport check for Beta Mcp-Name on named events methods.
- * Returns a JSON-RPC error body when the header is missing, undecodable,
- * or different from params.name. Returns null when this request should
- * continue into the SDK and EI.
+ * Returns a JSON-RPC error body when params.name is a string and the
+ * header is missing, undecodable, or different. A request with no string
+ * params.name is not rejected for a missing header: there is no name to
+ * mirror, and EI answers -32602. Returns null when the SDK and EI should
+ * see the request.
  */
 export function rejectMcpNameIfRequired(body, headerValue) {
   let message;
@@ -196,13 +198,11 @@ export function rejectMcpNameIfRequired(body, headerValue) {
   const name = params && typeof params === 'object' && !Array.isArray(params)
     ? params.name
     : undefined;
-  const decoded = headerValue === undefined || headerValue === null
-    ? undefined
-    : decodeMcpNameHeader(String(headerValue));
   const missing = headerValue === undefined || headerValue === null || headerValue === '';
-  const mismatch = typeof name === 'string' && decoded !== name;
+  const decoded = missing ? undefined : decodeMcpNameHeader(String(headerValue));
   const undecodable = !missing && decoded === undefined;
-  if (!missing && !mismatch && !undecodable) return null;
+  const nameMissingOrDifferent = typeof name === 'string' && (missing || decoded !== name);
+  if (!undecodable && !nameMissingOrDifferent) return null;
   return {
     jsonrpc: '2.0',
     id: Object.prototype.hasOwnProperty.call(message, 'id') ? message.id : null,

@@ -218,6 +218,13 @@ test('host Mcp-Name adapter rejects missing and mismatched poll headers', async 
     );
     assert.equal(accepted.status, 200);
     assert.deepEqual(accepted.body.result.events, []);
+
+    const nameless = await post(fixture.url, 'events/poll', {
+      arguments: {},
+      cursor: null,
+    });
+    assert.equal(nameless.status, 200);
+    assert.equal(nameless.body.error.code, -32602);
   } finally {
     await fixture.close();
   }

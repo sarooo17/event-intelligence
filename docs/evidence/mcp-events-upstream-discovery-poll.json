@@ -2,9 +2,9 @@
   "kind": "mcp-events-upstream-draft-suite-evidence",
   "certification": false,
   "nativePushWebhookServer": false,
-  "generatedAt": "2026-12-01T19:35:20.503Z",
+  "generatedAt": "2026-12-01T19:41:55.899Z",
   "ei": {
-    "gitHead": "0ef4a60a20f085e1381b5212249c387312e9e126",
+    "gitHead": "502dea70cc2ab6f800a742ed5c81bb8f3e431c9c",
     "parentBase": "ee80fe00d47937ddc9e39fdd3f478643a7643fad",
     "providerSha256": "812b02fe31b6fb4228f1b4d254ac4061bf48a015aa8aef7aecd16f27abe7d3b7",
     "referenceServerSha256": "fa9ac2312a5ae702eac69c3a33c9bc7d3318e3c2bbb913b42d7912a7e0c0f62a",
@@ -89,7 +89,7 @@
       "id": "unshimmed",
       "mcpNameAdapter": false,
       "note": "SDK 2.0.0 does not apply Mcp-Name to events/*. No host adapter.",
-      "boundUrl": "http://127.0.0.1:42825/",
+      "boundUrl": "http://127.0.0.1:34993/",
       "scenarios": [
         {
           "scenario": "events-discovery",
@@ -218,7 +218,7 @@
               "name": "sep-3415-capability-events-object",
               "description": "Events is declared through Extension Negotiation: the identifier appears as a key in the `extensions` field of capabilities, mapped to the extension's settings object.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.009Z",
+              "timestamp": "2026-12-01T19:41:50.469Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -231,7 +231,7 @@
               "name": "sep-3415-capability-list-changed-flag",
               "description": "The `listChanged` flag advertises that the server sends `notifications/events/list_changed`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.009Z",
+              "timestamp": "2026-12-01T19:41:50.469Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -247,7 +247,7 @@
               "name": "sep-3415-capability-empty-settings",
               "description": "An empty settings object declares event support with no list-change notifications.",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:15.009Z",
+              "timestamp": "2026-12-01T19:41:50.469Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -261,7 +261,7 @@
               "name": "sep-3415-fallback-method-not-found",
               "description": "A server that does not offer the extension answers any `events/*` request with `-32601 MethodNotFound` (standard JSON-RPC).",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:15.009Z",
+              "timestamp": "2026-12-01T19:41:50.469Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -275,7 +275,7 @@
               "name": "sep-3415-list-implemented",
               "description": "`events/list` returns `{events: [...], nextCursor}`, where each entry describes one event type.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.016Z",
+              "timestamp": "2026-12-01T19:41:50.475Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -291,7 +291,7 @@
               "name": "sep-3415-result-type-complete",
               "description": "Every result this extension defines is a standard `Result` and carries `resultType: \"complete\"`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.016Z",
+              "timestamp": "2026-12-01T19:41:50.475Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -309,7 +309,7 @@
               "name": "sep-3415-list-pagination",
               "description": "`nextCursor` is present when more pages are available; same semantics as tools/list.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.021Z",
+              "timestamp": "2026-12-01T19:41:50.479Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -325,7 +325,7 @@
               "name": "sep-3415-descriptor-name",
               "description": "Each event descriptor carries a `name` identifying the event type.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.029Z",
+              "timestamp": "2026-12-01T19:41:50.486Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -341,7 +341,7 @@
               "name": "sep-3415-descriptor-delivery-subset",
               "description": "`delivery` lists the delivery modes this event type supports — any non-empty subset of `poll`, `push`, `webhook`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.030Z",
+              "timestamp": "2026-12-01T19:41:50.486Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -357,7 +357,7 @@
               "name": "sep-3415-descriptor-input-schema",
               "description": "`inputSchema` is a JSON Schema describing valid subscription arguments.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.030Z",
+              "timestamp": "2026-12-01T19:41:50.486Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -373,7 +373,7 @@
               "name": "sep-3415-descriptor-payload-schema",
               "description": "`payloadSchema` describes the shape of `data` in delivered events.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.030Z",
+              "timestamp": "2026-12-01T19:41:50.486Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -389,7 +389,7 @@
               "name": "sep-3415-descriptor-meta",
               "description": "`_meta` on an event descriptor is optional; same semantics as on Tool/Resource/Prompt.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.030Z",
+              "timestamp": "2026-12-01T19:41:50.486Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -405,7 +405,7 @@
               "name": "sep-3415-error-not-found",
               "description": "`-32023 NotFound` — a referenced entity does not exist, such as an unknown event name.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.036Z",
+              "timestamp": "2026-12-01T19:41:50.492Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -414,11 +414,11 @@
               ],
               "details": {
                 "code": -32023,
-                "message": "Unknown event: conformance.nonexistent.r6pmk79g",
+                "message": "Unknown event: conformance.nonexistent.liym75bs",
                 "data": {
                   "kind": "event"
                 },
-                "probedName": "conformance.nonexistent.r6pmk79g"
+                "probedName": "conformance.nonexistent.liym75bs"
               }
             },
             {
@@ -426,7 +426,7 @@
               "name": "sep-3415-error-server-range",
               "description": "The core specification partitions the JSON-RPC implementation-defined range: `-32000` to `-32019` is left to implementations, and `-32020` to `-32099` is allocated sequentially by the specification. This SEP requests the next five codes in the allocated range.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.036Z",
+              "timestamp": "2026-12-01T19:41:50.492Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -435,11 +435,11 @@
               ],
               "details": {
                 "code": -32023,
-                "message": "Unknown event: conformance.nonexistent.r6pmk79g",
+                "message": "Unknown event: conformance.nonexistent.liym75bs",
                 "data": {
                   "kind": "event"
                 },
-                "probedName": "conformance.nonexistent.r6pmk79g"
+                "probedName": "conformance.nonexistent.liym75bs"
               }
             },
             {
@@ -447,7 +447,7 @@
               "name": "sep-3415-capability-list-changed-gated",
               "description": "A server that did not declare `listChanged: true` omits `eventsListChanged` from the acknowledged filter.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.140Z",
+              "timestamp": "2026-12-01T19:41:50.596Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -464,7 +464,7 @@
               "name": "sep-3415-list-changed-notification",
               "description": "A change to the set of event types sends `notifications/events/list_changed`, on a `subscriptions/listen` stream whose client opted in with `eventsListChanged`.",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:15.140Z",
+              "timestamp": "2026-12-01T19:41:50.596Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -478,7 +478,7 @@
               "name": "sep-3415-mcp-name-list-exempt",
               "description": "`events/list` has no `params.name` and carries no `Mcp-Name` header.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.146Z",
+              "timestamp": "2026-12-01T19:41:50.602Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -494,7 +494,7 @@
               "name": "WireSchemaValid",
               "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.146Z",
+              "timestamp": "2026-12-01T19:41:50.602Z",
               "specReferences": [
                 {
                   "id": "MCP-Schema",
@@ -761,7 +761,7 @@
               "name": "sep-3415-result-type-complete",
               "description": "Every result this extension defines is a standard `Result` and carries `resultType: \"complete\"`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.016Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -779,7 +779,7 @@
               "name": "sep-3415-poll-implemented",
               "description": "`events/poll` is request/response: client sends `{name, arguments, cursor}`, gets back `{events[], cursor, nextPollMs}`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.016Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -792,7 +792,7 @@
               "name": "sep-3415-poll-bootstraps-subscription",
               "description": "No separate subscribe step needed — the first poll with a null cursor bootstraps the subscription.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.016Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -808,7 +808,7 @@
               "name": "sep-3415-poll-events-array",
               "description": "The poll response carries an `events` array. An empty array means nothing happened.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -824,7 +824,7 @@
               "name": "sep-3415-poll-response-cursor",
               "description": "The poll response carries `cursor` at the response level, the subscription position after this batch.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -840,7 +840,7 @@
               "name": "sep-3415-poll-next-poll-ms",
               "description": "`nextPollMs` allows the server to dynamically adjust polling frequency.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -856,7 +856,7 @@
               "name": "sep-3415-poll-has-more",
               "description": "`hasMore` indicates whether additional events are available beyond the returned batch.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -872,7 +872,7 @@
               "name": "sep-3415-poll-next-poll-ms-ignored-when-has-more",
               "description": "`nextPollMs` is ignored when `hasMore` is `true`.",
               "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "errorMessage": "Not testable: Server has no backlog, so no response set `hasMore: true` and the interaction between the two fields could not be observed.",
               "specReferences": [
                 {
@@ -890,7 +890,7 @@
               "name": "sep-3415-cursor-null-starts-from-now",
               "description": "Passing `cursor: null` means \"start from now.\" No historical events are replayed.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -906,7 +906,7 @@
               "name": "sep-3415-cursor-opaque",
               "description": "Cursors are opaque strings managed by the server, representing a position in the event stream.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.498Z",
+              "timestamp": "2026-12-01T19:41:51.017Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -922,7 +922,7 @@
               "name": "sep-3415-poll-stateless-request",
               "description": "Each poll request is self-contained: the server does not need to remember previous poll requests to answer them.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.503Z",
+              "timestamp": "2026-12-01T19:41:51.022Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -938,7 +938,7 @@
               "name": "sep-3415-cursor-advances-when-quiet",
               "description": "Every poll response carries `cursor`, including when `events: []`, so the client's persisted cursor advances during quiet periods.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.503Z",
+              "timestamp": "2026-12-01T19:41:51.022Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -956,7 +956,7 @@
               "name": "sep-3415-cursor-consistency",
               "description": "An event type that ever returns a non-null cursor SHOULD always do so, and one that returns `null` SHOULD always return `null`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.503Z",
+              "timestamp": "2026-12-01T19:41:51.022Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -972,7 +972,7 @@
               "name": "sep-3415-cursor-absent-equals-null",
               "description": "An absent `cursor` field MUST be treated identically to an explicit `cursor: null`; a receiver MUST NOT fail because it is missing.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.505Z",
+              "timestamp": "2026-12-01T19:41:51.025Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -988,7 +988,7 @@
               "name": "sep-3415-poll-max-events-cap",
               "description": "`maxEvents` is an optional cap on the number of events returned. If more are available, the server returns a partial batch with an intermediate cursor and sets `hasMore: true`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.508Z",
+              "timestamp": "2026-12-01T19:41:51.027Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1005,7 +1005,7 @@
               "name": "sep-3415-max-age-ms-floor",
               "description": "All three modes accept an optional `maxAgeMs` alongside `cursor`; the server begins replay from whichever is later, the cursor or `now − maxAgeMs`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.510Z",
+              "timestamp": "2026-12-01T19:41:51.030Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1021,7 +1021,7 @@
               "name": "sep-3415-truncated-poll-never-an-error",
               "description": "For poll, `truncated` appears in the result body. Never a JSON-RPC error.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.510Z",
+              "timestamp": "2026-12-01T19:41:51.030Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1037,7 +1037,7 @@
               "name": "sep-3415-truncated-returns-fresh-cursor",
               "description": "The server resets to a position it can serve from and returns that position as the fresh `cursor` alongside `truncated: true`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.510Z",
+              "timestamp": "2026-12-01T19:41:51.030Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1053,7 +1053,7 @@
               "name": "sep-3415-max-age-ms-sets-truncated",
               "description": "sep-3415-max-age-ms-sets-truncated",
               "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:15.510Z",
+              "timestamp": "2026-12-01T19:41:51.030Z",
               "errorMessage": "Not testable: Requires a cursor older than the `maxAgeMs` floor or the server's replay ceiling. Cursors are opaque, so the harness cannot mint a stale one, and a quiet fixture has no history to fall out of.",
               "specReferences": [
                 {
@@ -1071,7 +1071,7 @@
               "name": "sep-3415-replay-ceiling-sets-truncated",
               "description": "sep-3415-replay-ceiling-sets-truncated",
               "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:15.510Z",
+              "timestamp": "2026-12-01T19:41:51.030Z",
               "errorMessage": "Not testable: Requires a cursor older than the `maxAgeMs` floor or the server's replay ceiling. Cursors are opaque, so the harness cannot mint a stale one, and a quiet fixture has no history to fall out of.",
               "specReferences": [
                 {
@@ -1089,7 +1089,7 @@
               "name": "sep-3415-truncated-false-when-no-replay",
               "description": "For event types that do not support replay (`cursor` is always `null`), `truncated` SHOULD be `false`.",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:15.510Z",
+              "timestamp": "2026-12-01T19:41:51.030Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1103,7 +1103,7 @@
               "name": "sep-3415-max-age-ms-ignored-when-cursor-null",
               "description": "`maxAgeMs` is ignored when `cursor` is `null` (null already means \"now\").",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:15.514Z",
+              "timestamp": "2026-12-01T19:41:51.033Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1119,7 +1119,7 @@
               "name": "sep-3415-occurrence-event-id",
               "description": "`eventId` (string) is required on every `EventOccurrence`: a stable identifier for deduplication.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1135,7 +1135,7 @@
               "name": "sep-3415-occurrence-name",
               "description": "`name` (string) is required on every `EventOccurrence`: the event type name.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1151,7 +1151,7 @@
               "name": "sep-3415-occurrence-timestamp",
               "description": "`timestamp` (string, ISO 8601) is required on every `EventOccurrence`: when the event occurred.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1167,7 +1167,7 @@
               "name": "sep-3415-occurrence-data",
               "description": "`data` (object) is required on every `EventOccurrence`: payload conforming to the event type's `payloadSchema`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1183,7 +1183,7 @@
               "name": "sep-3415-occurrence-cursor-optional",
               "description": "`cursor` on an `EventOccurrence` is optional; poll carries the cursor at the response level.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1199,7 +1199,7 @@
               "name": "sep-3415-occurrence-meta-ungoverned",
               "description": "`_meta` is reserved for protocol/extension metadata and is not governed by `payloadSchema`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1215,7 +1215,7 @@
               "name": "sep-3415-occurrence-event-id-from-upstream",
               "description": "The server SHOULD use the upstream's stable event identifier as `eventId` so the same upstream event carries the same id across delivery paths.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.521Z",
+              "timestamp": "2026-12-01T19:41:53.040Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1232,7 +1232,7 @@
               "name": "sep-3415-poll-errors-are-jsonrpc",
               "description": "Errors are returned as a standard JSON-RPC error response for the request; there is no partial-success model.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.526Z",
+              "timestamp": "2026-12-01T19:41:53.044Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1248,7 +1248,7 @@
               "name": "sep-3415-removal-poll-not-found",
               "description": "A poll against a name the server does not serve returns `-32023 NotFound`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.526Z",
+              "timestamp": "2026-12-01T19:41:53.044Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1257,7 +1257,7 @@
               ],
               "details": {
                 "code": -32023,
-                "probedName": "conformance.nonexistent.szkmzg5b"
+                "probedName": "conformance.nonexistent.3m3i73hj"
               }
             },
             {
@@ -1265,7 +1265,7 @@
               "name": "sep-3415-poll-one-subscription-per-request",
               "description": "Each `events/poll` request carries one subscription, identified by `name`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.528Z",
+              "timestamp": "2026-12-01T19:41:53.047Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1281,7 +1281,7 @@
               "name": "sep-3415-poll-invalid-arguments",
               "description": "A poll whose `arguments` do not match the event's `inputSchema` returns `-32602 InvalidParams`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.530Z",
+              "timestamp": "2026-12-01T19:41:53.049Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1298,7 +1298,7 @@
               "name": "sep-3415-error-invalid-params",
               "description": "`-32602 InvalidParams` — request is statically invalid: arguments don't match the event's inputSchema, the callback `delivery.url` is malformed or non-`https`, or `delivery.secret` is not a valid `whsec_` value.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.530Z",
+              "timestamp": "2026-12-01T19:41:53.049Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1314,7 +1314,7 @@
               "name": "sep-3415-poll-mode-unsupported",
               "description": "A poll against an event type whose `delivery` does not list `poll` returns `-32026 Unsupported`.",
               "status": "FAILURE",
-              "timestamp": "2026-12-01T19:35:17.531Z",
+              "timestamp": "2026-12-01T19:41:53.049Z",
               "errorMessage": "Not testable: Every event type the server offers advertises `poll` delivery, so there is no event type to probe the unsupported-mode path with.",
               "specReferences": [
                 {
@@ -1332,7 +1332,7 @@
               "name": "sep-3415-mcp-name-missing-rejected",
               "description": "A request whose `Mcp-Name` header is missing, or does not match `params.name`, is rejected with HTTP status `400 Bad Request` and `HeaderMismatch` (`-32020`).",
               "status": "FAILURE",
-              "timestamp": "2026-12-01T19:35:17.533Z",
+              "timestamp": "2026-12-01T19:41:53.051Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1349,7 +1349,7 @@
               "name": "sep-3415-mcp-name-mismatch-rejected",
               "description": "A request whose `Mcp-Name` header is missing, or does not match `params.name`, is rejected with HTTP status `400 Bad Request` and `HeaderMismatch` (`-32020`).",
               "status": "FAILURE",
-              "timestamp": "2026-12-01T19:35:17.535Z",
+              "timestamp": "2026-12-01T19:41:53.054Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1366,7 +1366,7 @@
               "name": "sep-3415-mcp-method-mismatch-rejected",
               "description": "The `Mcp-Method` header is set to the JSON-RPC method name, as for every request.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.537Z",
+              "timestamp": "2026-12-01T19:41:53.056Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1382,7 +1382,7 @@
               "name": "WireSchemaValid",
               "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.537Z",
+              "timestamp": "2026-12-01T19:41:53.056Z",
               "specReferences": [
                 {
                   "id": "MCP-Schema",
@@ -1402,7 +1402,7 @@
       "id": "mcp-name-adapter",
       "mcpNameAdapter": true,
       "note": "Host transport rejects a missing or mismatched Mcp-Name on named events methods before the SDK. EI core is unchanged.",
-      "boundUrl": "http://127.0.0.1:36861/",
+      "boundUrl": "http://127.0.0.1:44843/",
       "scenarios": [
         {
           "scenario": "events-discovery",
@@ -1531,7 +1531,7 @@
               "name": "sep-3415-capability-events-object",
               "description": "Events is declared through Extension Negotiation: the identifier appears as a key in the `extensions` field of capabilities, mapped to the extension's settings object.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.930Z",
+              "timestamp": "2026-12-01T19:41:53.388Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1544,7 +1544,7 @@
               "name": "sep-3415-capability-list-changed-flag",
               "description": "The `listChanged` flag advertises that the server sends `notifications/events/list_changed`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.930Z",
+              "timestamp": "2026-12-01T19:41:53.388Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1560,7 +1560,7 @@
               "name": "sep-3415-capability-empty-settings",
               "description": "An empty settings object declares event support with no list-change notifications.",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:17.930Z",
+              "timestamp": "2026-12-01T19:41:53.388Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1574,7 +1574,7 @@
               "name": "sep-3415-fallback-method-not-found",
               "description": "A server that does not offer the extension answers any `events/*` request with `-32601 MethodNotFound` (standard JSON-RPC).",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:17.930Z",
+              "timestamp": "2026-12-01T19:41:53.389Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1588,7 +1588,7 @@
               "name": "sep-3415-list-implemented",
               "description": "`events/list` returns `{events: [...], nextCursor}`, where each entry describes one event type.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.935Z",
+              "timestamp": "2026-12-01T19:41:53.393Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1604,7 +1604,7 @@
               "name": "sep-3415-result-type-complete",
               "description": "Every result this extension defines is a standard `Result` and carries `resultType: \"complete\"`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.935Z",
+              "timestamp": "2026-12-01T19:41:53.393Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1622,7 +1622,7 @@
               "name": "sep-3415-list-pagination",
               "description": "`nextCursor` is present when more pages are available; same semantics as tools/list.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.938Z",
+              "timestamp": "2026-12-01T19:41:53.396Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1638,7 +1638,7 @@
               "name": "sep-3415-descriptor-name",
               "description": "Each event descriptor carries a `name` identifying the event type.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.943Z",
+              "timestamp": "2026-12-01T19:41:53.401Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1654,7 +1654,7 @@
               "name": "sep-3415-descriptor-delivery-subset",
               "description": "`delivery` lists the delivery modes this event type supports — any non-empty subset of `poll`, `push`, `webhook`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.943Z",
+              "timestamp": "2026-12-01T19:41:53.401Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1670,7 +1670,7 @@
               "name": "sep-3415-descriptor-input-schema",
               "description": "`inputSchema` is a JSON Schema describing valid subscription arguments.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.944Z",
+              "timestamp": "2026-12-01T19:41:53.401Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1686,7 +1686,7 @@
               "name": "sep-3415-descriptor-payload-schema",
               "description": "`payloadSchema` describes the shape of `data` in delivered events.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.944Z",
+              "timestamp": "2026-12-01T19:41:53.401Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1702,7 +1702,7 @@
               "name": "sep-3415-descriptor-meta",
               "description": "`_meta` on an event descriptor is optional; same semantics as on Tool/Resource/Prompt.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.944Z",
+              "timestamp": "2026-12-01T19:41:53.401Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1718,7 +1718,7 @@
               "name": "sep-3415-error-not-found",
               "description": "`-32023 NotFound` — a referenced entity does not exist, such as an unknown event name.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.951Z",
+              "timestamp": "2026-12-01T19:41:53.407Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1727,11 +1727,11 @@
               ],
               "details": {
                 "code": -32023,
-                "message": "Unknown event: conformance.nonexistent.ufpvbsge",
+                "message": "Unknown event: conformance.nonexistent.aed3pt6k",
                 "data": {
                   "kind": "event"
                 },
-                "probedName": "conformance.nonexistent.ufpvbsge"
+                "probedName": "conformance.nonexistent.aed3pt6k"
               }
             },
             {
@@ -1739,7 +1739,7 @@
               "name": "sep-3415-error-server-range",
               "description": "The core specification partitions the JSON-RPC implementation-defined range: `-32000` to `-32019` is left to implementations, and `-32020` to `-32099` is allocated sequentially by the specification. This SEP requests the next five codes in the allocated range.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:17.951Z",
+              "timestamp": "2026-12-01T19:41:53.407Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1748,11 +1748,11 @@
               ],
               "details": {
                 "code": -32023,
-                "message": "Unknown event: conformance.nonexistent.ufpvbsge",
+                "message": "Unknown event: conformance.nonexistent.aed3pt6k",
                 "data": {
                   "kind": "event"
                 },
-                "probedName": "conformance.nonexistent.ufpvbsge"
+                "probedName": "conformance.nonexistent.aed3pt6k"
               }
             },
             {
@@ -1760,7 +1760,7 @@
               "name": "sep-3415-capability-list-changed-gated",
               "description": "A server that did not declare `listChanged: true` omits `eventsListChanged` from the acknowledged filter.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.054Z",
+              "timestamp": "2026-12-01T19:41:53.510Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1777,7 +1777,7 @@
               "name": "sep-3415-list-changed-notification",
               "description": "A change to the set of event types sends `notifications/events/list_changed`, on a `subscriptions/listen` stream whose client opted in with `eventsListChanged`.",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:18.054Z",
+              "timestamp": "2026-12-01T19:41:53.510Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1791,7 +1791,7 @@
               "name": "sep-3415-mcp-name-list-exempt",
               "description": "`events/list` has no `params.name` and carries no `Mcp-Name` header.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.060Z",
+              "timestamp": "2026-12-01T19:41:53.515Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -1807,7 +1807,7 @@
               "name": "WireSchemaValid",
               "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.060Z",
+              "timestamp": "2026-12-01T19:41:53.515Z",
               "specReferences": [
                 {
                   "id": "MCP-Schema",
@@ -1826,9 +1826,9 @@
           "command": "node dist/index.js server --url <fixture-url> --scenario events-poll --spec-version 2026-07-28 --force --timeout 60000",
           "exitCode": 1,
           "summary": {
-            "passed": 33,
+            "passed": 34,
             "failed": 1,
-            "warnings": 4,
+            "warnings": 3,
             "skipped": 1,
             "unverified": 4,
             "rows": [
@@ -2020,9 +2020,9 @@
               },
               {
                 "id": "sep-3415-poll-one-subscription-per-request",
-                "status": "WARNING",
+                "status": "SUCCESS",
                 "unverified": false,
-                "errorMessage": "A poll omitting `name` answered -32020, expected -32602 InvalidParams."
+                "errorMessage": null
               },
               {
                 "id": "sep-3415-poll-invalid-arguments",
@@ -2074,7 +2074,7 @@
               "name": "sep-3415-result-type-complete",
               "description": "Every result this extension defines is a standard `Result` and carries `resultType: \"complete\"`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.450Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2092,7 +2092,7 @@
               "name": "sep-3415-poll-implemented",
               "description": "`events/poll` is request/response: client sends `{name, arguments, cursor}`, gets back `{events[], cursor, nextPollMs}`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.450Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2105,7 +2105,7 @@
               "name": "sep-3415-poll-bootstraps-subscription",
               "description": "No separate subscribe step needed — the first poll with a null cursor bootstraps the subscription.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.450Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2121,7 +2121,7 @@
               "name": "sep-3415-poll-events-array",
               "description": "The poll response carries an `events` array. An empty array means nothing happened.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2137,7 +2137,7 @@
               "name": "sep-3415-poll-response-cursor",
               "description": "The poll response carries `cursor` at the response level, the subscription position after this batch.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2153,7 +2153,7 @@
               "name": "sep-3415-poll-next-poll-ms",
               "description": "`nextPollMs` allows the server to dynamically adjust polling frequency.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2169,7 +2169,7 @@
               "name": "sep-3415-poll-has-more",
               "description": "`hasMore` indicates whether additional events are available beyond the returned batch.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2185,7 +2185,7 @@
               "name": "sep-3415-poll-next-poll-ms-ignored-when-has-more",
               "description": "`nextPollMs` is ignored when `hasMore` is `true`.",
               "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "errorMessage": "Not testable: Server has no backlog, so no response set `hasMore: true` and the interaction between the two fields could not be observed.",
               "specReferences": [
                 {
@@ -2203,7 +2203,7 @@
               "name": "sep-3415-cursor-null-starts-from-now",
               "description": "Passing `cursor: null` means \"start from now.\" No historical events are replayed.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2219,7 +2219,7 @@
               "name": "sep-3415-cursor-opaque",
               "description": "Cursors are opaque strings managed by the server, representing a position in the event stream.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.451Z",
+              "timestamp": "2026-12-01T19:41:53.855Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2235,7 +2235,7 @@
               "name": "sep-3415-poll-stateless-request",
               "description": "Each poll request is self-contained: the server does not need to remember previous poll requests to answer them.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.454Z",
+              "timestamp": "2026-12-01T19:41:53.859Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2251,7 +2251,7 @@
               "name": "sep-3415-cursor-advances-when-quiet",
               "description": "Every poll response carries `cursor`, including when `events: []`, so the client's persisted cursor advances during quiet periods.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.454Z",
+              "timestamp": "2026-12-01T19:41:53.859Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2269,7 +2269,7 @@
               "name": "sep-3415-cursor-consistency",
               "description": "An event type that ever returns a non-null cursor SHOULD always do so, and one that returns `null` SHOULD always return `null`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.454Z",
+              "timestamp": "2026-12-01T19:41:53.859Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2285,7 +2285,7 @@
               "name": "sep-3415-cursor-absent-equals-null",
               "description": "An absent `cursor` field MUST be treated identically to an explicit `cursor: null`; a receiver MUST NOT fail because it is missing.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.457Z",
+              "timestamp": "2026-12-01T19:41:53.861Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2301,7 +2301,7 @@
               "name": "sep-3415-poll-max-events-cap",
               "description": "`maxEvents` is an optional cap on the number of events returned. If more are available, the server returns a partial batch with an intermediate cursor and sets `hasMore: true`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.459Z",
+              "timestamp": "2026-12-01T19:41:53.864Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2318,7 +2318,7 @@
               "name": "sep-3415-max-age-ms-floor",
               "description": "All three modes accept an optional `maxAgeMs` alongside `cursor`; the server begins replay from whichever is later, the cursor or `now − maxAgeMs`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.462Z",
+              "timestamp": "2026-12-01T19:41:53.867Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2334,7 +2334,7 @@
               "name": "sep-3415-truncated-poll-never-an-error",
               "description": "For poll, `truncated` appears in the result body. Never a JSON-RPC error.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.462Z",
+              "timestamp": "2026-12-01T19:41:53.867Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2350,7 +2350,7 @@
               "name": "sep-3415-truncated-returns-fresh-cursor",
               "description": "The server resets to a position it can serve from and returns that position as the fresh `cursor` alongside `truncated: true`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.462Z",
+              "timestamp": "2026-12-01T19:41:53.867Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2366,7 +2366,7 @@
               "name": "sep-3415-max-age-ms-sets-truncated",
               "description": "sep-3415-max-age-ms-sets-truncated",
               "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:18.462Z",
+              "timestamp": "2026-12-01T19:41:53.867Z",
               "errorMessage": "Not testable: Requires a cursor older than the `maxAgeMs` floor or the server's replay ceiling. Cursors are opaque, so the harness cannot mint a stale one, and a quiet fixture has no history to fall out of.",
               "specReferences": [
                 {
@@ -2384,7 +2384,7 @@
               "name": "sep-3415-replay-ceiling-sets-truncated",
               "description": "sep-3415-replay-ceiling-sets-truncated",
               "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:18.462Z",
+              "timestamp": "2026-12-01T19:41:53.867Z",
               "errorMessage": "Not testable: Requires a cursor older than the `maxAgeMs` floor or the server's replay ceiling. Cursors are opaque, so the harness cannot mint a stale one, and a quiet fixture has no history to fall out of.",
               "specReferences": [
                 {
@@ -2402,7 +2402,7 @@
               "name": "sep-3415-truncated-false-when-no-replay",
               "description": "For event types that do not support replay (`cursor` is always `null`), `truncated` SHOULD be `false`.",
               "status": "SKIPPED",
-              "timestamp": "2026-12-01T19:35:18.462Z",
+              "timestamp": "2026-12-01T19:41:53.867Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2416,7 +2416,7 @@
               "name": "sep-3415-max-age-ms-ignored-when-cursor-null",
               "description": "`maxAgeMs` is ignored when `cursor` is `null` (null already means \"now\").",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:18.465Z",
+              "timestamp": "2026-12-01T19:41:53.870Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2432,7 +2432,7 @@
               "name": "sep-3415-occurrence-event-id",
               "description": "`eventId` (string) is required on every `EventOccurrence`: a stable identifier for deduplication.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2448,7 +2448,7 @@
               "name": "sep-3415-occurrence-name",
               "description": "`name` (string) is required on every `EventOccurrence`: the event type name.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2464,7 +2464,7 @@
               "name": "sep-3415-occurrence-timestamp",
               "description": "`timestamp` (string, ISO 8601) is required on every `EventOccurrence`: when the event occurred.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2480,7 +2480,7 @@
               "name": "sep-3415-occurrence-data",
               "description": "`data` (object) is required on every `EventOccurrence`: payload conforming to the event type's `payloadSchema`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2496,7 +2496,7 @@
               "name": "sep-3415-occurrence-cursor-optional",
               "description": "`cursor` on an `EventOccurrence` is optional; poll carries the cursor at the response level.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2512,7 +2512,7 @@
               "name": "sep-3415-occurrence-meta-ungoverned",
               "description": "`_meta` is reserved for protocol/extension metadata and is not governed by `payloadSchema`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2528,7 +2528,7 @@
               "name": "sep-3415-occurrence-event-id-from-upstream",
               "description": "The server SHOULD use the upstream's stable event identifier as `eventId` so the same upstream event carries the same id across delivery paths.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.474Z",
+              "timestamp": "2026-12-01T19:41:55.876Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2545,7 +2545,7 @@
               "name": "sep-3415-poll-errors-are-jsonrpc",
               "description": "Errors are returned as a standard JSON-RPC error response for the request; there is no partial-success model.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.479Z",
+              "timestamp": "2026-12-01T19:41:55.881Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2561,7 +2561,7 @@
               "name": "sep-3415-removal-poll-not-found",
               "description": "A poll against a name the server does not serve returns `-32023 NotFound`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.479Z",
+              "timestamp": "2026-12-01T19:41:55.881Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2570,25 +2570,23 @@
               ],
               "details": {
                 "code": -32023,
-                "probedName": "conformance.nonexistent.n7tmrv9q"
+                "probedName": "conformance.nonexistent.jusdktrt"
               }
             },
             {
               "id": "sep-3415-poll-one-subscription-per-request",
               "name": "sep-3415-poll-one-subscription-per-request",
               "description": "Each `events/poll` request carries one subscription, identified by `name`.",
-              "status": "WARNING",
-              "timestamp": "2026-12-01T19:35:20.483Z",
+              "status": "SUCCESS",
+              "timestamp": "2026-12-01T19:41:55.883Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
                   "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/b08e4f9dd684f39d846d94089487fbeb28e666f5/seps/0000-events-extension.md"
                 }
               ],
-              "errorMessage": "A poll omitting `name` answered -32020, expected -32602 InvalidParams.",
               "details": {
-                "code": -32020,
-                "message": "HeaderMismatch: Mcp-Name is missing or does not match params.name"
+                "code": -32602
               }
             },
             {
@@ -2596,7 +2594,7 @@
               "name": "sep-3415-poll-invalid-arguments",
               "description": "A poll whose `arguments` do not match the event's `inputSchema` returns `-32602 InvalidParams`.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.486Z",
+              "timestamp": "2026-12-01T19:41:55.885Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2613,7 +2611,7 @@
               "name": "sep-3415-error-invalid-params",
               "description": "`-32602 InvalidParams` — request is statically invalid: arguments don't match the event's inputSchema, the callback `delivery.url` is malformed or non-`https`, or `delivery.secret` is not a valid `whsec_` value.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.486Z",
+              "timestamp": "2026-12-01T19:41:55.885Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2629,7 +2627,7 @@
               "name": "sep-3415-poll-mode-unsupported",
               "description": "A poll against an event type whose `delivery` does not list `poll` returns `-32026 Unsupported`.",
               "status": "FAILURE",
-              "timestamp": "2026-12-01T19:35:20.486Z",
+              "timestamp": "2026-12-01T19:41:55.885Z",
               "errorMessage": "Not testable: Every event type the server offers advertises `poll` delivery, so there is no event type to probe the unsupported-mode path with.",
               "specReferences": [
                 {
@@ -2647,7 +2645,7 @@
               "name": "sep-3415-mcp-name-missing-rejected",
               "description": "A request whose `Mcp-Name` header is missing, or does not match `params.name`, is rejected with HTTP status `400 Bad Request` and `HeaderMismatch` (`-32020`).",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.488Z",
+              "timestamp": "2026-12-01T19:41:55.887Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2663,7 +2661,7 @@
               "name": "sep-3415-mcp-name-mismatch-rejected",
               "description": "A request whose `Mcp-Name` header is missing, or does not match `params.name`, is rejected with HTTP status `400 Bad Request` and `HeaderMismatch` (`-32020`).",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.489Z",
+              "timestamp": "2026-12-01T19:41:55.888Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2679,7 +2677,7 @@
               "name": "sep-3415-mcp-method-mismatch-rejected",
               "description": "The `Mcp-Method` header is set to the JSON-RPC method name, as for every request.",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.491Z",
+              "timestamp": "2026-12-01T19:41:55.890Z",
               "specReferences": [
                 {
                   "id": "SEP-3415",
@@ -2695,7 +2693,7 @@
               "name": "WireSchemaValid",
               "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
               "status": "SUCCESS",
-              "timestamp": "2026-12-01T19:35:20.491Z",
+              "timestamp": "2026-12-01T19:41:55.890Z",
               "specReferences": [
                 {
                   "id": "MCP-Schema",

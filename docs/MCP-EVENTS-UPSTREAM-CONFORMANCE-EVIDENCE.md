@@ -13,9 +13,9 @@ Raw checks for both host profiles: [mcp-events-upstream-discovery-poll.json](evi
 | Parent branch | `fix/mcp-events-beta-alignment-424` at `ee80fe00d47937ddc9e39fdd3f478643a7643fad` |
 | EI provider and reference server | unchanged. SHA-256 `812b02fe31b6fb4228f1b4d254ac4061bf48a015aa8aef7aecd16f27abe7d3b7` (`src/mcpEvents/provider.ts`), `fa9ac2312a5ae702eac69c3a33c9bc7d3318e3c2bbb913b42d7912a7e0c0f62a` (`src/mcpEvents/server.ts`) |
 | Host HTTP stack | `@modelcontextprotocol/server@2.0.0`, Node.js v22.23.4 |
-| Run time | `2026-12-01T19:35:20Z`, evidence git HEAD `0ef4a60a20f085e1381b5212249c387312e9e126` |
+| Run time | `2026-12-01T19:41:50Z` through `2026-12-01T19:41:55Z`, evidence git HEAD `502dea70cc2ab6f800a742ed5c81bb8f3e431c9c` |
 
-The restack onto `ee80fe00` changes only `scripts/lib/postgres-event-store.mjs` and `test/postgres-shared-state.test.mjs` relative to `0000e0c`. Provider hashes, the fixture, and the suite checks are unchanged, so discovery and poll were not re-run.
+The parent `ee80fe00` adds only `scripts/lib/postgres-event-store.mjs` and `test/postgres-shared-state.test.mjs` beyond `0000e0c`. Provider and reference-server hashes are unchanged. Discovery and poll were re-run after the host adapter stopped treating a nameless poll as `Mcp-Name` mismatch.
 
 Of 134 declared requirement quotes, 112 are exact spans of the pinned Beta file. Forty YAML rows are excluded and have no check id. The other 22 quotes are SEP table rows flattened into one sentence, plus the code-allocation sentence. Beta says the extension "uses" the next five codes where the suite quote says the SEP "requests" them. The Beta error table still lists `-32602` and `-32023` through `-32027`. The suite was not edited.
 
@@ -30,7 +30,7 @@ Two profiles use the same provider:
 | Profile | Host `Mcp-Name` adapter |
 | --- | --- |
 | `unshimmed` | Off. SDK 2.0.0 still ignores `Mcp-Name` on `events/*`. |
-| `mcp-name-adapter` | On. Before the SDK sees the body, a missing, undecodable, or mismatched `Mcp-Name` on `events/poll`, `events/stream`, `events/subscribe`, or `events/unsubscribe` returns HTTP 400 and `-32020`. `events/list` is unchanged. EI core is the same binary in both profiles. |
+| `mcp-name-adapter` | On. Before the SDK sees the body, an undecodable `Mcp-Name`, or a missing or different `Mcp-Name` when `params.name` is a string, returns HTTP 400 and `-32020` for `events/poll`, `events/stream`, `events/subscribe`, and `events/unsubscribe`. A poll with no string `params.name` is left for EI, which answers `-32602`. `events/list` is unchanged. EI core is the same binary in both profiles. |
 
 The suite's own `maxEvents: 1` probe sends `cursor: null`, so it still observes `returned: 0`. A separate localhost test polls the saved bootstrap cursor with `maxEvents: 1` and observes one event plus `hasMore: true`, and with `maxAgeMs: 300000` observes `truncated: true`, `upstream-evt-1`, and `hasMore: true`. That is `test/mcp-events-beta-http-fixture.test.mjs`.
 
@@ -100,7 +100,7 @@ Rows that are not success:
 
 ## events-poll, Mcp-Name adapter
 
-Exit 1. Passed 33/34, 1 failed, 4 warnings (4 unverified), plus 1 skipped. Same discovery skips and the same occurrence and truncation successes. `wire-schema-valid`: 26 messages, 0 violations.
+Exit 1. Passed 34/35, 1 failed, 3 warnings (4 of those unverified), plus 1 skipped. Same discovery skips and the same occurrence and truncation successes. `wire-schema-valid`: 26 messages, 0 violations. `sep-3415-poll-one-subscription-per-request` stays `SUCCESS` with `-32602`.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
@@ -108,12 +108,11 @@ Exit 1. Passed 33/34, 1 failed, 4 warnings (4 unverified), plus 1 skipped. Same 
 | sep-3415-max-age-ms-sets-truncated | WARNING unverified | Suite hardcodes this row as untestable. |
 | sep-3415-replay-ceiling-sets-truncated | WARNING unverified | Suite hardcodes this row as untestable. |
 | sep-3415-truncated-false-when-no-replay | SKIPPED | String cursor, so the no-replay rule does not apply. |
-| sep-3415-poll-one-subscription-per-request | WARNING | A poll that omits `name` also omits `Mcp-Name`. The host adapter answered `-32020` before EI could answer `-32602`. The suite expected `-32602`. |
 | sep-3415-poll-mode-unsupported | FAILURE unverified | Same missing non-poll descriptor. |
 | sep-3415-mcp-name-missing-rejected | SUCCESS | HTTP 400 and `-32020`. |
 | sep-3415-mcp-name-mismatch-rejected | SUCCESS | HTTP 400 and `-32020`. |
 
-The adapter does not change the provider. The nameless-poll warning is the transport check running before EI's invalid-params check.
+The adapter does not change the provider. It rejects `Mcp-Name` only when `params.name` is a string, or when the header's base64 sentinel cannot be decoded. A poll that omits `name` has nothing for the header to mirror, so EI still answers `-32602`.
 
 ## What remains unproven
 
