@@ -106,7 +106,7 @@ export class ExperimentalMcpEventsServer {
             (!Number.isSafeInteger(params.maxAgeMs) || params.maxAgeMs < 0)) {
             return this.error(request.id, -32602, 'maxAgeMs must be a non-negative safe integer');
           }
-          if (!params.name || typeof params.name !== 'string') {
+          if (typeof params.name !== 'string' || !params.name.trim()) {
             return this.error(request.id, -32602, 'events/poll requires name');
           }
           if (!this.events.has(params.name)) {
@@ -140,7 +140,7 @@ export class ExperimentalMcpEventsServer {
     // Exported direct-call API must enforce the same preflight as JSON-RPC:
     // otherwise invalid maxEvents bypasses the wire cap.
     if (!params || typeof params !== 'object' || Array.isArray(params) ||
-        typeof params.name !== 'string' || !params.name) {
+        typeof params.name !== 'string' || !params.name.trim()) {
       throw new Error('events/poll requires name');
     }
     if (params.cursor !== undefined && params.cursor !== null &&
