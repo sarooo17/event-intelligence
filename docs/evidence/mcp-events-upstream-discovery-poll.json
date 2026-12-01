@@ -5,7 +5,7 @@
   "generatedAt": "2026-12-01T19:35:20.503Z",
   "ei": {
     "gitHead": "0ef4a60a20f085e1381b5212249c387312e9e126",
-    "parentBase": "0000e0c966c7171a0c4badb36a54cd615ac2e385",
+    "parentBase": "ee80fe00d47937ddc9e39fdd3f478643a7643fad",
     "providerSha256": "812b02fe31b6fb4228f1b4d254ac4061bf48a015aa8aef7aecd16f27abe7d3b7",
     "referenceServerSha256": "fa9ac2312a5ae702eac69c3a33c9bc7d3318e3c2bbb913b42d7912a7e0c0f62a",
     "mcpSdk": "@modelcontextprotocol/server@2.0.0"
