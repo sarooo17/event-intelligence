@@ -36,6 +36,8 @@ The suite's own `maxEvents: 1` probe sends `cursor: null`, so it still observes 
 
 ## Commands
 
+Run from the desired EI source checkout (a detached HEAD is sufficient). New reports record the immutable EI commit and tree; they no longer require the historical topic branch or a remote-tracking ref. The archived report retains its original `parentBase` field and original execution identity. Fresh scenario directories preserve older artifacts.
+
 ```sh
 git clone --branch feat/events-conformance-suite --depth 1 \
   https://github.com/panyam/mcpconformance.git /tmp/mcp-conformance

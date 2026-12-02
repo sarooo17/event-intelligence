@@ -66,6 +66,13 @@ function git(cwd, args) {
   });
 }
 
+/** Record immutable source identity without depending on branches or parent history. */
+export async function readEvidenceSourceIdentity(cwd) {
+  const gitHead = await git(cwd, ['rev-parse', '--verify', 'HEAD^{commit}']);
+  const gitTree = await git(cwd, ['rev-parse', '--verify', `${gitHead}^{tree}`]);
+  return { gitHead, gitTree };
+}
+
 async function assertPin(dir, expected, label) {
   const head = await git(dir, ['rev-parse', 'HEAD']);
   if (head !== expected) {
@@ -237,11 +244,7 @@ if (!applicabilityReport.specBlobMatchesPin) {
   );
 }
 
-const eiHead = await git(process.cwd(), ['rev-parse', 'HEAD']);
-const parentBase = await git(process.cwd(), [
-  'rev-parse',
-  'origin/fix/mcp-events-beta-alignment-424',
-]);
+const sourceIdentity = await readEvidenceSourceIdentity(process.cwd());
 const providerBytes = await readFile('src/mcpEvents/provider.ts');
 const serverBytes = await readFile('src/mcpEvents/server.ts');
 const profiles = [
@@ -304,8 +307,7 @@ const report = {
   nativePushWebhookServer: false,
   generatedAt: new Date().toISOString(),
   ei: {
-    gitHead: eiHead,
-    parentBase,
+    ...sourceIdentity,
     providerSha256: sha256(providerBytes),
     referenceServerSha256: sha256(serverBytes),
     mcpSdk: `${sdkPackage.name}@${sdkPackage.version}`,
