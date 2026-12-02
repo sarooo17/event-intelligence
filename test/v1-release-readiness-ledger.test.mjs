@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -473,18 +473,36 @@ test('canonical npm release classifier blocks build-metadata downgrade and unrev
 const candidateLedger=JSON.parse(readFileSync(
   new URL('../docs/releases/1.1.0-next.0-readiness.json',import.meta.url)));
 
-test('development candidate ledger is blocked and cannot reuse the published 1.0.0 ledger',()=>{
+function unsignedCandidate(){
+  const fixture=clone(candidateLedger);
+  for(const row of fixture.criteria){
+    row.status='blocked';
+    row.evidence=[];
+    delete row.verification;
+  }
+  return fixture;
+}
+
+test('live candidate ledger reports actual outstanding rows without granting publication',()=>{
   const report=readV1Readiness();
+  const outstanding=V1_REQUIRED_CRITERIA.filter(id=>
+    candidateLedger.criteria.find(row=>row.id===id)?.status!=='verified');
   assert.equal(report.candidateVersion,'1.1.0-next.0');
   assert.equal(report.targetVersion,'1.1.0-next.0');
   assert.deepEqual(report.errors,[]);
-  assert.equal(report.status,'blocked');
+  assert.equal(report.status,outstanding.length?'blocked':'eligible-for-manual-review');
   assert.equal(report.autoPublish,false);
   assert.equal(report.publicationAuthorization,false);
-  assert.deepEqual(report.blocked,[...V1_REQUIRED_CRITERIA]);
+  assert.deepEqual(report.blocked,outstanding);
   assert.equal(candidateLedger.criteria.length,15);
-  assert.equal(candidateLedger.criteria.every(row=>row.status==='blocked'),true);
-  assert.equal(candidateLedger.criteria.some(row=>row.verification),false);
+});
+
+test('explicit unsigned candidate cannot reuse the published 1.0.0 ledger',()=>{
+  const report=evaluateV1Readiness(unsignedCandidate(),'1.1.0-next.0');
+  assert.deepEqual(report.errors,[]);
+  assert.equal(report.status,'blocked');
+  assert.deepEqual(report.blocked,[...V1_REQUIRED_CRITERIA]);
+  assert.equal(report.publicationAuthorization,false);
   const reused=evaluateV1Readiness(ledger,'1.1.0-next.0');
   assert.equal(reused.status,'blocked');
   assert.ok(reused.blocked.includes('package-version-not-1.0.0'));
@@ -514,7 +532,7 @@ test('unknown versions and a missing candidate ledger fail closed',()=>{
 });
 
 test('forged, self-signed and legacy v1 attestations cannot authorize the candidate',()=>{
-  const forged=clone(candidateLedger);
+  const forged=unsignedCandidate();
   forged.criteria.find(row=>row.id==='full-explainability').status='verified';
   const rejected=evaluateV1Readiness(forged,'1.1.0-next.0');
   assert.equal(rejected.status,'blocked');
@@ -544,7 +562,7 @@ test('forged, self-signed and legacy v1 attestations cannot authorize the candid
 
 test('candidate signoff excludes only the candidate ledger and still blocks partial approval',()=>{
   const reviewed='a'.repeat(40),head='b'.repeat(40),main='c'.repeat(40);
-  const signed=clone(candidateLedger);
+  const signed=unsignedCandidate();
   const row=signed.criteria.find(item=>item.id==='semantic-triage');
   row.status='verified';
   row.evidence=['https://github.com/sarooo17/event-intelligence/pull/410'];
@@ -634,8 +652,7 @@ test('drifted source cannot be republished as 1.0.0',()=>{
   assert.ok(report.blocked.includes('package-version-not-1.0.0'));
 });
 
-function runReleaseCli(args,env={}){
-  const root=fileURLToPath(new URL('..',import.meta.url));
+function runReleaseCli(args,env={},root=fileURLToPath(new URL('..',import.meta.url))){
   try {
     const stdout=execFileSync(process.execPath,
       ['scripts/evidence/v1-release-readiness.mjs',...args],
@@ -646,26 +663,75 @@ function runReleaseCli(args,env={}){
   }
 }
 
-test('integration preflight accepts a blocked candidate and strict publication does not',()=>{
-  const report=runReleaseCli(['--report']);
-  assert.equal(report.code,0);
-  assert.equal(report.json.status,'blocked');
-  assert.equal(report.json.candidateVersion,'1.1.0-next.0');
-  assert.equal(report.json.autoPublish,false);
-  assert.equal(report.json.publicationAuthorization,false);
-  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
-  const preflight=runReleaseCli(['--review-attestations'],{
-    EI_RELEASE_SOURCE_SHA:head,
-    EI_RELEASE_REVIEWED_MAIN_SHA:head,
-  });
-  assert.equal(preflight.code,0,JSON.stringify(preflight.json));
-  assert.equal(preflight.json.status,'blocked');
-  assert.notEqual(preflight.json.status,'eligible-for-manual-review');
-  const strict=runReleaseCli(['--strict'],{EI_RELEASE_SOURCE_SHA:head});
-  assert.equal(strict.code,1);
-  assert.equal(strict.json.status,'blocked');
-  assert.equal(strict.json.publicationAuthorization,false);
-  assert.equal(strict.json.autoPublish,false);
+test('CLI publication fence handles unsigned, partial, fully signed and drifted candidate fixtures',()=>{
+  const root=mkdtempSync(join(tmpdir(),'ei-release-cli-'));
+  const path='docs/releases/1.1.0-next.0-readiness.json';
+  try {
+    mkdirSync(join(root,'scripts/evidence'),{recursive:true});
+    mkdirSync(join(root,'docs/releases'),{recursive:true});
+    copyFileSync(new URL('../scripts/evidence/v1-release-readiness.mjs',import.meta.url),
+      join(root,'scripts/evidence/v1-release-readiness.mjs'));
+    writeFileSync(join(root,'package.json'),JSON.stringify({version:'1.1.0-next.0'}));
+    const fixture=unsignedCandidate();
+    const writeLedger=()=>writeFileSync(join(root,path),JSON.stringify(fixture));
+    writeLedger();
+    const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+    git('init','-q');
+    const commit=message=>{
+      git('add','.');
+      git('-c','user.name=Release fixture','-c','user.email=fixture@example.invalid',
+        '-c','commit.gpgsign=false','commit','-qm',message);
+      return git('rev-parse','HEAD');
+    };
+    const source=commit('unsigned fixture source');
+    const check=(mode,head)=>runReleaseCli([mode],{
+      EI_RELEASE_SOURCE_SHA:head,EI_RELEASE_REVIEWED_MAIN_SHA:source,
+    },root);
+    const assertBlocked=head=>{
+      const report=check('--report',head);
+      const preflight=check('--review-attestations',head);
+      const strict=check('--strict',head);
+      for(const result of [report,preflight]){
+        assert.equal(result.code,0,JSON.stringify(result.json));
+        assert.equal(result.json.status,'blocked');
+        assert.equal(result.json.publicationAuthorization,false);
+      }
+      assert.equal(strict.code,1);
+      assert.equal(strict.json.status,'blocked');
+      assert.equal(strict.json.publicationAuthorization,false);
+      assert.equal(strict.json.autoPublish,false);
+    };
+    assertBlocked(source);
+    const required=fixture.criteria.filter(row=>row.required);
+    const sign=row=>{
+      row.status='verified';
+      row.evidence=['https://example.invalid/review-fixture'];
+      row.verification={reviewer:'test fixture, not a real signoff',
+        date:'2026-11-03',procedure:'Synthetic regression fixture',sourceCommitSha:source};
+    };
+    sign(required[0]);
+    writeLedger();
+    assertBlocked(commit('partial fixture'));
+    for(const row of required)sign(row);
+    writeLedger();
+    const approved=commit('fully signed fixture');
+    for(const mode of ['--report','--review-attestations','--strict']){
+      const result=check(mode,approved);
+      assert.equal(result.code,0,JSON.stringify(result.json));
+      assert.equal(result.json.status,'eligible-for-manual-review');
+      assert.equal(result.json.autoPublish,false);
+      assert.equal(result.json.publicationAuthorization,false);
+    }
+    writeFileSync(join(root,'package.json'),JSON.stringify({version:'1.1.0-next.0',drift:true}));
+    const drifted=commit('non-ledger source drift');
+    for(const mode of ['--review-attestations','--strict']){
+      const result=check(mode,drifted);
+      assert.equal(result.code,1);
+      assert.equal(result.json.status,'blocked');
+      assert.ok(result.json.errors.some(error=>error.includes('outside readiness ledger')));
+      assert.equal(result.json.publicationAuthorization,false);
+    }
+  } finally { rmSync(root,{recursive:true,force:true}); }
 });
 
 test('live history keeps published v1 provenance intact without authorizing this tree',()=>{
@@ -690,7 +756,7 @@ test('live history keeps published v1 provenance intact without authorizing this
 
 test('ledger-only PR can attest the current protected main source tip without self-signing',()=>{
   const main='a'.repeat(40),head='b'.repeat(40);
-  const signed=clone(candidateLedger);
+  const signed=unsignedCandidate();
   const row=signed.criteria.find(r=>r.id==='host-contract-and-package');
   row.status='verified';
   row.evidence=['https://github.com/sarooo17/event-intelligence/issues/42'];
