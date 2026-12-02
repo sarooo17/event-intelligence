@@ -86,7 +86,8 @@ test('unsupported legacy startup returns a refusal and does not change the direc
     assert.equal(populated.resetIsLossless, false);
     assert.equal(populated.arbitrarySideEffectsExactlyOnce, false);
     assert.equal(populated.independentProviderCertified, false);
-    assert.equal(populated.v1StartupError, 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE');
+    assert.equal(populated.startupAttempted, false);
+    assert.equal(populated.expectedV1StartupError, 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE');
     assert.equal(populated.inventory.migrationPerformed, false);
     assert.deepEqual(await inventory(home), before);
 
@@ -127,5 +128,27 @@ test('unsupported legacy startup returns a refusal and does not change the direc
     assert.deepEqual(await inventory(path.join(dir, 'candidate')), []);
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('cursor or audit history alone refuses startup without inventing a signature error', async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), 'ei-legacy-history-only-'));
+  try {
+    for (const name of ['mcp-client-states.jsonl', 'audit.jsonl']) {
+      await writeFile(path.join(home, name), JSON.stringify({ fixture: true }) + '\n');
+    }
+    const before = await inventory(home);
+    const disposition = await recovery.diagnoseUnsupportedLegacyStartup({
+      dataDir: home, declaredVersion: '0.11.0',
+    });
+    assert.equal(disposition.code, 'LEGACY_V011_STARTUP_UNSUPPORTED');
+    assert.equal(disposition.action, 'ABORT_AND_KEEP_OLD_RUNTIME');
+    assert.equal(disposition.startupAttempted, false);
+    assert.equal(disposition.expectedV1StartupError, null);
+    assert.equal(disposition.startupCompatible, false);
+    assert.equal(disposition.safeToResumeOrDeploy, false);
+    assert.deepEqual(await inventory(home), before);
+  } finally {
+    await rm(home, { recursive: true, force: true });
   }
 });

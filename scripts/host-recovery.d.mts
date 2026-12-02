@@ -133,7 +133,10 @@ export interface LegacyStartupDisposition {
   arbitrarySideEffectsExactlyOnce: false;
   independentProviderCertified: false;
   declaredVersion: string | null;
-  v1StartupError: 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE' | null;
+  /** Inventory only: no runtime startup is attempted. */
+  startupAttempted: false;
+  /** Conservative prediction, not an observed startup failure; null does not imply compatibility. */
+  expectedV1StartupError: 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE' | null;
   sourceSnapshotSha256: string | null;
   inventory: LegacyJsonlInventory | null;
   summary: string;

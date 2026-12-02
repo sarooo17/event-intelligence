@@ -7,7 +7,7 @@ import {
 // with a newer binary. This function never stages a candidate, never writes
 // a signature marker, and never authorizes resume or automation shutdown.
 const HOST_RESPONSIBILITIES = Object.freeze([
-  'Keep the installed 0.11.0 runtime and this store in service until a separate operator decision.',
+  'Retain the original runtime and store under the host safety policy until a separate operator decision.',
   'Do not point a newer Event Intelligence process at this directory.',
   'Do not write pattern-v2-signature-contract.json onto legacy state.',
   'Do not treat startup refusal as permission to disable automation or to resume a watch.',
@@ -18,7 +18,7 @@ const HOST_RESPONSIBILITIES = Object.freeze([
 
 const POPULATED_SUMMARY =
   'Declared 0.11.0 JSONL is not a supported startup target for this package. ' +
-  'A newer process refuses unmarked Pattern v2 state and must not adopt it. ' +
+  'A newer process must not adopt this unverified legacy state. ' +
   'Keep the old binary and store. Do not disable automation because startup failed. ' +
   'Inventory does not authorize a reset, a resume, or a lossless migration.';
 
@@ -49,7 +49,8 @@ function refusal(code, declaredVersion, extra = {}) {
     arbitrarySideEffectsExactlyOnce: false,
     independentProviderCertified: false,
     declaredVersion: typeof declaredVersion === 'string' ? declaredVersion : null,
-    v1StartupError: extra.v1StartupError ?? null,
+    startupAttempted: false,
+    expectedV1StartupError: extra.expectedV1StartupError ?? null,
     sourceSnapshotSha256: extra.sourceSnapshotSha256 ?? null,
     inventory: extra.inventory ?? null,
     summary: extra.summary ?? summaryFor(code),
@@ -111,11 +112,19 @@ export async function diagnoseUnsupportedLegacyStartup(input = {}) {
     throw error;
   }
   const hasState = populated(inventory);
+  // A read-only inventory is not an actual startup attempt. In particular,
+  // audit/cursor/MCP history alone does not trigger the Pattern signature
+  // guard. Predict that specific error only for counts that directly imply
+  // a guarded nonempty file. Other states still refuse, without guessing
+  // the runtime error or claiming startup compatibility.
+  const signatureRefusalExpected = inventory.scopes.some(({ counts }) =>
+    counts.totalWatches > 0 || counts.latestDeliveries > 0 ||
+    counts.pendingDeadlines > 0);
   return refusal(
     hasState ? 'LEGACY_V011_STARTUP_UNSUPPORTED' : 'LEGACY_PROVENANCE_UNVERIFIED',
     declaredVersion,
     {
-      v1StartupError: hasState
+      expectedV1StartupError: signatureRefusalExpected
         ? 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE'
         : null,
       sourceSnapshotSha256: inventory.sourceSnapshotSha256,

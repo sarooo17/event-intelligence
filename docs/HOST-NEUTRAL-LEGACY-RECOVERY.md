@@ -13,6 +13,8 @@ The export is three offline operations:
 | Call | What the host gets | What stays false |
 | --- | --- | --- |
 | `diagnoseUnsupportedLegacyStartup` | `ABORT_AND_KEEP_OLD_RUNTIME` when a newer binary must not open the old directory | resume, automation shutdown, marker rewrite, migration |
+
+Diagnosis is read-only: `startupAttempted` is always `false`. `expectedV1StartupError` is a conservative prediction when inventory establishes a guarded nonempty state, not an observed boot failure. A null prediction does not imply compatibility. A host must abort on refusal or any thrown error; retaining the original runtime/store does not override its existing safety policy.
 | `inspectLegacyJsonlStore` | read-only counts and a snapshot digest; status stays `blocked` | provenance, quiescence, permission to cut over |
 | `stageLegacyWatchesPaused` | a new directory of reauthorized paused watches after an explicit snapshot-bound reset approval | `safeToResumeOrDeploy`, imported receipts, cursors, deadlines, pattern history |
 
