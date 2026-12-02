@@ -2,7 +2,10 @@
 
 ## [1.1.0-next.0] — unpublished development candidate (not a release)
 
-- Package identity on this development line is `1.1.0-next.0` so the tree is not the immutable published `1.0.0` artifact. No API, protocol, schema, or recovery compatibility decision is made here; those contracts remain the published 1.0.0 matrix until a later review chooses a final version.
+- Intended npm `next` preview, subject to qualification and manual authorization; stable `1.0.0` remains unchanged.
+- Opt-in MCP Events Beta profile and additive host cursor normalization helper; existing default and callback checkpoint semantics retained. Poll validation now rejects malformed names and invalid caps, including on the default profile.
+- PostgreSQL wake claim/dispatch fencing fix; physical schema unchanged.
+- Repository-local offline legacy recovery rehearsal only; no supported live migration or public recovery export. Draft discovery/poll evidence is not native push/webhook certification. See the [candidate compatibility and limitations](docs/releases/1.1.0-next.0-compatibility.md).
 - `1.1.0-next.0` does not satisfy `^1.0.0`, is not npm `latest`, and is not an MCP Registry version. The candidate readiness ledger is blocked. This entry does not authorize npm, Registry, or a tag.
 
 ## [1.0.0] — 2026-11-11 (published stable SDK)
