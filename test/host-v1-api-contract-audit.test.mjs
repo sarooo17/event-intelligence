@@ -163,11 +163,12 @@ test('core contract has no vendor runtime dispatch or authorization shim', () =>
 });
 
 
-test('all twelve public npm import subpaths are real, classified and free of obsolete host-compatibility symbols', async () => {
+test('all public npm import subpaths are real, classified and free of obsolete host-compatibility symbols', async () => {
   const pkg = JSON.parse(read('package.json'));
   const categories = Object.freeze({
     '.':'protocol-contracts',
     './host':'advanced-low-level-host-runtime',
+    './host/recovery':'offline-legacy-reset-and-startup-refusal',
     './provider':'optional-mcp-events-source-provider',
     './provider/erpnext':'optional-erpnext-event-provider',
     './embedded':'canonical-neutral-host-facade-and-advanced-primitives',
@@ -211,5 +212,5 @@ test('all twelve public npm import subpaths are real, classified and free of obs
   assert.match(read('docs/releases/0.12.0-next.0-compatibility.md'),
     /new versioned/i,
     'a source-only pre-v1 break must not be misrepresented as published npm');
-  assert.equal(entries.length,12);
+  assert.equal(entries.length,13);
 });

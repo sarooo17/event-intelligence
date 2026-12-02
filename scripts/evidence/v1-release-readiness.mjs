@@ -67,27 +67,51 @@ const PUBLISHED_V1_SOURCE_SHAS = new Set([
   PUBLISHED_V1_RELEASE.ledgerCommitSha,
 ]);
 
+// Immutable published npm `next` artifact. Its ledger and compatibility note
+// stay historical. Later candidates must not reuse these source identities
+// or republish this version.
+export const PUBLISHED_NEXT_0_RELEASE = Object.freeze({
+  version:'1.1.0-next.0',
+  npmDistTag:'next',
+  releaseCommitSha:'a66181733e81c79ad7f547b4b106e3520c13b39b',
+  reviewedSourceSha:'22e8bbe8954ae2ea6f2200112d337d5e330d8f72',
+  ledgerPath:'docs/releases/1.1.0-next.0-readiness.json',
+  compatibilityPath:'docs/releases/1.1.0-next.0-compatibility.md',
+});
+
+const PUBLISHED_NEXT_0_SOURCE_SHAS = new Set([
+  PUBLISHED_NEXT_0_RELEASE.releaseCommitSha,
+  PUBLISHED_NEXT_0_RELEASE.reviewedSourceSha,
+]);
+
 // Version-scoped release contracts. Adding a version here does not authorize
-// publication; unknown versions fail closed. 1.1.0-next.0 is an unpublished
-// development candidate, not a chosen stable release.
+// publication; unknown versions fail closed. 1.1.0-next.0 is the published
+// npm `next` artifact. 1.1.0-next.1 is an unpublished candidate, not a
+// chosen stable release, and it does not inherit either prior signoff.
 const RELEASE_CONTRACTS = Object.freeze({
   '1.0.0':Object.freeze({
     kind:'published',
     ledgerPath:'docs/releases/v1-readiness.json',
   }),
   '1.1.0-next.0':Object.freeze({
+    kind:'historical',
+    ledgerPath:PUBLISHED_NEXT_0_RELEASE.ledgerPath,
+  }),
+  '1.1.0-next.1':Object.freeze({
     kind:'candidate',
-    ledgerPath:'docs/releases/1.1.0-next.0-readiness.json',
+    ledgerPath:'docs/releases/1.1.0-next.1-readiness.json',
   }),
 });
 
 export function releaseContract(version) {
-  if(version!=='1.0.0' && version!=='1.1.0-next.0') return null;
+  if(version!=='1.0.0' && version!=='1.1.0-next.0' && version!=='1.1.0-next.1') return null;
   switch(version) {
     case '1.0.0':
       return RELEASE_CONTRACTS['1.0.0'];
     case '1.1.0-next.0':
       return RELEASE_CONTRACTS['1.1.0-next.0'];
+    case '1.1.0-next.1':
+      return RELEASE_CONTRACTS['1.1.0-next.1'];
     default: {
       const unreachable=version;
       throw new Error('Unhandled release version '+unreachable);
@@ -246,9 +270,17 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
       errors.push('Verified release row lacks immutable source SHA');
       continue;
     }
-    if(ledger?.targetVersion==='1.1.0-next.0' &&
+    if(ledger?.targetVersion!=='1.0.0' &&
        PUBLISHED_V1_SOURCE_SHAS.has(reviewedSha)) {
       errors.push('Candidate attestation reuses published v1.0.0 source identity: '+reviewedSha);
+      continue;
+    }
+    // Published 1.1.0-next.0 approvals stay on that artifact. A later
+    // candidate, including 1.1.0-next.1, cannot cite them as its own review.
+    if(ledger?.targetVersion!=='1.0.0' &&
+       ledger?.targetVersion!=='1.1.0-next.0' &&
+       PUBLISHED_NEXT_0_SOURCE_SHAS.has(reviewedSha)) {
+      errors.push('Candidate attestation reuses published 1.1.0-next.0 source identity: '+reviewedSha);
       continue;
     }
     // The signed ledger cannot name the same commit it is checked out as.
@@ -354,6 +386,34 @@ export function verifyPublishedV1Provenance(ledger, runGit = args =>
   return errors;
 }
 
+/**
+ * Prove the published 1.1.0-next.0 ledger and compatibility note against
+ * their immutable commit. This does not authorize 1.1.0-next.1, a republish,
+ * or a stable release. No tag is created and nothing is published.
+ */
+export function verifyPublishedNext0Provenance(runGit = args =>
+  execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()) {
+  const errors=[];
+  const release=PUBLISHED_NEXT_0_RELEASE;
+  for(const file of [release.ledgerPath, release.compatibilityPath]) {
+    try {
+      runGit(['diff','--quiet',release.releaseCommitSha,'--',file]);
+    } catch {
+      errors.push('Historical 1.1.0-next.0 identity differs from immutable publication commit: '+file);
+    }
+  }
+  try {
+    const raw=runGit(['show',release.releaseCommitSha+':package.json']);
+    const version=JSON.parse(raw).version;
+    if(version!==release.version) {
+      errors.push('Immutable 1.1.0-next.0 package version mismatch');
+    }
+  } catch {
+    errors.push('Cannot read package version from immutable 1.1.0-next.0 commit');
+  }
+  return errors;
+}
+
 function blockedReleaseReport(version, error, blockedId) {
   return Object.freeze({
     schema:'event-intelligence.v1-readiness-report.v1',
@@ -413,7 +473,8 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
     const provenance=ledger
       ? verifyPublishedV1Provenance(ledger)
       : ['Missing published v1.0.0 readiness ledger'];
-    const errors=[...shapeErrors,...provenance];
+    const next0Provenance=verifyPublishedNext0Provenance();
+    const errors=[...shapeErrors,...provenance,...next0Provenance];
     const released={
       schema:'event-intelligence.v1-readiness-report.v1',
       role:'published-v1-historical-provenance',

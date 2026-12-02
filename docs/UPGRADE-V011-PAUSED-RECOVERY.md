@@ -29,8 +29,10 @@ read-only and remains the rollback candidate.
 ### Narrow non-production example
 
 ```js
-import { inspectLegacyJsonlStore } from './scripts/lib/v011-jsonl-upgrade-preflight.mjs';
-import { stageLegacyWatchesPaused } from './scripts/lib/v011-jsonl-paused-recovery.mjs';
+import {
+  inspectLegacyJsonlStore,
+  stageLegacyWatchesPaused,
+} from 'mcp-event-intelligence/host/recovery';
 
 // Only on a private, isolated, quiesced FULL SOURCE CLONE.
 // A real host MUST provide its own approval/policy callback.
@@ -89,17 +91,22 @@ const quarantine = await stageLegacyWatchesPaused({
   JSONL bytes. Real operator controls and full storage backups remain
   mandatory. No migration should happen by running `npm install`.
 
-## Still missing to unblock Muffin #962
+## Still required before any live cutover
 
-1. Fixture from the **compiled 0.11 Muffin adapter**, including a live
-   watch and an actually delivered host `runtimeReceiptId`.
-2. Trusted host receipt reconciliation plus source frontier/replay policy:
-   old event -> **zero** duplicated effects, new eligible event -> **one**
-   activation/wake, including a second restart.
-3. Safe owner/tenant reauthorization, restored source capability discovery,
-   pending/in-flight wakes policy, negative-CEP finality guard and rollback.
-4. Separate reviewed, versioned release of EI, then a new pinned Muffin
-   exact-head CI / independent maintainer verdict.
+The compiled 0.11 Muffin adapter fixture, including a delivered host
+`runtimeReceiptId`, is already in
+`test/muffin-compiled-v011-upgrade.test.mjs` and
+`test/muffin-compiled-v011-real-turn-store.test.mjs`. It is not missing.
+These items remain open:
+
+1. Independent provider completeness, not a fixture that declares its own
+   stable event IDs. Old event -> **zero** duplicated effects and one new
+   eligible event -> **one** activation, across restart, for a real source.
+2. Host receipt reconciliation across an authorized cutover, including
+   pending and in-flight wakes, negative-CEP finality, and post-effect
+   rollback. Pre-effect backup rehearsal does not close this.
+3. A reviewed, published EI release and a separate pinned Muffin review.
+   The offline `./host/recovery` export does not authorize that pin.
 
 **Do not merge #962, deploy this candidate or claim successful migration
 based on an offline paused reconstruction alone.**

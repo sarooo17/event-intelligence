@@ -23,23 +23,40 @@ implement that host-owned contract.
 ## Legacy store upgrade is a separate, host-neutral workflow
 
 For an existing `0.11.0` installation with populated JSONL Pattern v2
-state, **do not let a new v1 binary adopt the old store automatically**.
-The safe refusal, read-only preflight and paused-only recovery prototypes are
-tracked in [#426](https://github.com/sarooo17/event-intelligence/issues/426).
+state, **do not let a newer binary adopt the old store**. Published
+`1.0.0` and this candidate both refuse that startup with
+`EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE` and leave the files
+unchanged. Keep the `0.11.0` runtime and store in service. Do not disable
+automation because the new process refused to start, and do not write
+`pattern-v2-signature-contract.json` onto the old directory.
 
-A **repository-local, draft** adapter contract is described in
-[host-neutral legacy recovery](HOST-NEUTRAL-LEGACY-RECOVERY.md). It defines
-four host capabilities (exclusive epoch, durable wake receipt lookup,
-provider replay-frontier evidence, and persisted source checkpoint
-readback). Runtime-specific database mappings belong to the **host**;
-EI must not import a particular agent's TurnStore, job queue, graph state
-or authorization protocol. Muffin is one consumer fixture, **not** the
-reference architecture.
+On the unpublished `1.1.0-next.1` candidate, the host can call the offline
+export `mcp-event-intelligence/host/recovery`:
 
-**Important:** the proposed `./host/recovery` npm entrypoint is **not
-published in v1.0.0**. CI experiments live in the linked Draft PRs.
-Do not change consumer pins, merge an upgrade, or resume old watches based
-only on passing synthetic host tests.
+- `diagnoseUnsupportedLegacyStartup({ dataDir, declaredVersion: '0.11.0' })`
+  returns `ABORT_AND_KEEP_OLD_RUNTIME`. `safeToResumeOrDeploy` is false.
+  This call does not stage a store.
+- `inspectLegacyJsonlStore` is a read-only inventory. Its `blocked` status
+  is not permission to migrate.
+- `stageLegacyWatchesPaused` creates a **different** directory of paused
+  watches only after the host verifies a snapshot-bound reset approval and
+  reauthorizes each watch. Historical receipts, cursors, deadlines and
+  pattern history stay in the old archive. The manifest's
+  `safeToResumeOrDeploy: false` is mandatory. Do not send traffic to it.
+
+That export is not in published `1.0.0` and is not a reason to change a
+consumer pin. Active replay, gap journals and effect ledgers stay
+repository-local. They do not prove an external provider is complete, and
+they do not make arbitrary side effects exactly once.
+
+A **repository-local** experimental bridge is described in
+[host-neutral legacy recovery](HOST-NEUTRAL-LEGACY-RECOVERY.md). Runtime-specific
+database mappings belong to the **host**. EI must not import a particular
+agent's TurnStore, job queue, graph state or authorization protocol.
+Muffin is one consumer fixture, **not** the reference architecture.
+The compiled old Muffin adapter fixture exists and remains a controlled
+rehearsal, not a live cutover. Track the open gate in
+[#426](https://github.com/sarooo17/event-intelligence/issues/426).
 
 ## 0. Inspect the target application
 
