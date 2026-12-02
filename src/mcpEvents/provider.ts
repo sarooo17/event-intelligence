@@ -88,13 +88,13 @@ function assertRecord(
   return value as Record<string, unknown>;
 }
 
-function optionalFiniteNumber(
+function optionalNonNegativeInteger(
   value: unknown,
   name: string,
 ): number | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    invalidParams(`${name} must be a non-negative finite number`);
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    invalidParams(`${name} must be a non-negative safe integer`);
   }
   return value;
 }
@@ -304,8 +304,10 @@ function normalizePollParams(
     paramsInput ?? {},
     'events/poll params must be an object',
   );
-  const name = String(params.name ?? '').trim();
-  if (!name) invalidParams('events/poll requires name');
+  if (typeof params.name !== 'string' || !params.name.trim()) {
+    invalidParams('events/poll requires a non-empty string name');
+  }
+  const name = params.name.trim();
 
   const cursor = params.cursor ?? null;
   if (cursor !== null && typeof cursor !== 'string') {
@@ -320,8 +322,8 @@ function normalizePollParams(
           'events/poll arguments must be an object',
         );
 
-  const maxAgeMs = optionalFiniteNumber(params.maxAgeMs, 'maxAgeMs');
-  const maxEventsRaw = params.maxEvents ?? 50;
+  const maxAgeMs = optionalNonNegativeInteger(params.maxAgeMs, 'maxAgeMs');
+  const maxEventsRaw = params.maxEvents === undefined ? 50 : params.maxEvents;
   if (
     typeof maxEventsRaw !== 'number' ||
     !Number.isInteger(maxEventsRaw) ||
