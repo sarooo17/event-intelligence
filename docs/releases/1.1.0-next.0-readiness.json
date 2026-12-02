@@ -16,8 +16,14 @@
       "issue": 42,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438928058",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438928034",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051402/job/143438928364",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872427791/job/143429806978",
+        "https://github.com/sarooo17/event-intelligence/blob/5df5396f28622fbaf9a2ac13833da85ad2ab6d6e/docs/MCP-EVENTS-UPSTREAM-CONFORMANCE-EVIDENCE.md"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. 12 export/type paths unchanged; packed clean-room neutral consumers and MCP stdio tests pass. Beta remains opt-in; upstream draft discovery 15/15, poll 32/35 unshimmed, 34/35 host-only fixture, one unverified failure, three warnings, native push/webhook not tested. No official certification."
     },
     {
       "id": "security-independent-review",
@@ -32,24 +38,36 @@
       "issue": 45,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438927682",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438927642",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051398"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. PG16 security 26/26, real independent pools/processes revocation and scope isolation, epoch fencing; external host OAuth/effects and independent deployed security remain unverified."
     },
     {
       "id": "pg-retention-audit",
       "issue": 47,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438927642",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438927682"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. PG16 audit chain/tamper, no-prune and terminal compaction tests 118–122; missing source/dedup/audit fails closed. No off-host WORM, physical production retention or enterprise certification."
     },
     {
       "id": "pg-chaos-recovery",
       "issue": 47,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438927642",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872819992/job/143431168277",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872427931",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872427924"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. PG16 actual OS SIGKILL and post-host-effect recovery 64/75/76, ineligible claim fix 115, same-tree matched contenders and dedicated soak. Isolated SDK evidence, not production HA/RPO/RTO."
     },
     {
       "id": "pg-scale-measured",
@@ -64,40 +82,63 @@
       "issue": 50,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438927642",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438927682",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872819992/job/143431168139",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872819992/job/143431168190",
+        "https://github.com/sarooo17/event-intelligence/blob/5df5396f28622fbaf9a2ac13833da85ad2ab6d6e/docs/HOST-NEUTRAL-LEGACY-RECOVERY.md"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. PG16 cold dump/restore, audit/receipt/replay fence and rollback; published v0.11 negative control and compiled old/new consumer on identical tree; explicit lossy offline rehearsal, safeToResumeOrDeploy:false. No supported live legacy migration, independent source completeness, or downstream approval. Reviewer must explicitly delimit bounded v1-compatible state gate; #426 remains open."
     },
     {
       "id": "packed-v1-and-breaking-notes",
       "issue": 50,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438928034",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872427791/job/143429806978",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051402/job/143438928364",
+        "https://github.com/sarooo17/event-intelligence/blob/5df5396f28622fbaf9a2ac13833da85ad2ab6d6e/docs/releases/1.1.0-next.0-compatibility.md"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. Manifest, lock and server identity 1.1.0-next.0; 12 public export/type paths, engines and declared dependencies equal v1.0.0; historical ledger provenance intact. Prerelease candidate only; npm next not latest; no registry prerelease or chosen stable version."
     },
     {
       "id": "downstream-pin-policy",
       "issue": 50,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/compare/v1.0.0...5df5396f28622fbaf9a2ac13833da85ad2ab6d6e",
+        "https://github.com/sarooo17/event-intelligence/blob/5df5396f28622fbaf9a2ac13833da85ad2ab6d6e/docs/RELEASE-MANUAL-PUBLISH.md",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46872819992/job/143431168139"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. No consumer pin updates; old/new Muffin SHAs are test fixtures only. Exact prerelease excluded from ^1.0.0; explicit separately reviewed consumer adoption required. No maintainer contact."
     },
     {
       "id": "full-explainability",
       "issue": 48,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438927642",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438927682",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438928058"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. E48-B unmocked strict TriggerInspector PG16 test 2; 31–33 scoped gap/owner/restart/bounded inspection. No third-party provider truth certification."
     },
     {
       "id": "semantic-triage",
       "issue": 49,
       "required": true,
       "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.0. Published 1.0.0 signoffs do not transfer. No automatic approval."
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438927642",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051338/job/143438927682",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46875051403/job/143438928058"
+      ],
+      "note": "Frozen protected main 5df5396f28622fbaf9a2ac13833da85ad2ab6d6e (tree 30c757e7b1438a2ce618f5274b5e1da01edc5b99); same tree as independently reviewed #437 head 076e2ddf3ff36b87869fb24305f8fe91440d3c45. Evidence collected 2026-12-02; pending explicit independent gate approval. PG16 84/88/89 atomically bounded calls/tokens/host-estimated costs, stable per-call receipts and opted-in evaluator; general semantic scope/cache/budget tests pass. No actual provider billing or cancellation guarantee."
     },
     {
       "id": "external-source-finality",
