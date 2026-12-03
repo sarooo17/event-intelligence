@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.1.0-next.0] — unpublished development candidate (not a release)
+## [1.1.0-next.1] — unpublished development candidate (not a release)
+
+- Intended only as the next source identity after published npm `next` `1.1.0-next.0`. This entry does not publish, retag, or move npm `next`.
+- Additive public export `mcp-event-intelligence/host/recovery`: read-only 0.11.0 JSONL inventory, snapshot-bound host-authorized paused watch recreation, and a fail-closed startup disposition that tells the host to keep the old runtime and store. `safeToResumeOrDeploy` stays false. No signature-marker rewrite, lossless migration, provider certificate, or exactly-once claim. Active replay and effect bridges stay repository-local. See [1.1.0-next.1 compatibility](docs/releases/1.1.0-next.1-compatibility.md).
+- The candidate readiness ledger is blocked. Published 1.0.0 and 1.1.0-next.0 approvals do not transfer. `1.1.0-next.1` does not satisfy `^1.0.0`, is not npm `latest`, and is not an MCP Registry version.
+
+## [1.1.0-next.0] — published npm `next` (historical artifact; do not republish)
 
 - Intended npm `next` preview, subject to qualification and manual authorization; stable `1.0.0` remains unchanged.
 - Opt-in MCP Events Beta profile and additive host cursor normalization helper; existing default and callback checkpoint semantics retained. Poll validation now rejects malformed names and invalid caps, including on the default profile.

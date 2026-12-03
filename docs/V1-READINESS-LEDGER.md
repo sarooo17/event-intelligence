@@ -22,13 +22,15 @@ The immutable tagged release preserved **9/9 source-pinned required bounded SDK 
 
 **Post-release `main` is a different source identity from the immutable v1.0.0 artifact.** Do not edit `docs/releases/v1-readiness.json` or re-label its signoffs onto later source. Historical provenance is checked with `--historical` against immutable tag `v1.0.0` (`f15c8c5e6ffab55d5a3fddefee2c64d3738be68d`) and the ledger attestation commit `3bd380e60b5ab54e392861241088045981428367`, not against a future candidate tree. This **does not revoke the historical 9/9 reviewed, already-published `v1.0.0` release**.
 
-The development line uses package identity `1.1.0-next.0` and a separate blocked ledger, `docs/releases/1.1.0-next.0-readiness.json`. That version is **not** a release decision: wire and recovery compatibility stay the published 1.0.0 contract until a later review chooses a final version. `1.1.0-next.0` does not satisfy `^1.0.0`, is not npm `latest`, and is not an MCP Registry version (the Registry publisher rejects prerelease `server.json` versions). No required row is verified. Published 1.0.0 signoffs do not transfer. `--review-attestations` may pass while the candidate is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, or attempt to republish `1.0.0`.
+Published npm `next` is `1.1.0-next.0` at commit `a66181733e81c79ad7f547b4b106e3520c13b39b`. Its ledger, `docs/releases/1.1.0-next.0-readiness.json`, is historical. Do not edit it or transfer its signoffs.
+
+The development line now uses package identity `1.1.0-next.1` and a separate blocked ledger, `docs/releases/1.1.0-next.1-readiness.json`. That version is **not** a release decision: wire compatibility stays the published 1.0.0 contract until a later review chooses a final version. `1.1.0-next.1` does not satisfy `^1.0.0`, is not npm `latest`, is not the current npm `next` tag, and is not an MCP Registry version (the Registry publisher rejects prerelease `server.json` versions). No required row is verified. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer. `--review-attestations` may pass while the candidate is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, republish `1.1.0-next.0`, or attempt to republish `1.0.0`.
 
 The 2026-11-02 npm screenshot of `0.11.0` (`latest`) / `0.12.0-next.1` (`next`) is historical and superseded by the 2026-11-11 release. Use the [current published v1.0.0 compatibility matrix](releases/1.0.0-compatibility.md) for installation and operator migration.
 
 ```sh
 # Read-only report for the package.json version. On the development line
-# this is the blocked 1.1.0-next.0 candidate, not a 1.0.0 authorization.
+# this is the blocked 1.1.0-next.1 candidate, not a 1.0.0 or 1.1.0-next.0 authorization.
 node scripts/evidence/v1-release-readiness.mjs --report
 
 # Published 1.0.0 tag and ledger provenance. Does not authorize this tree.
@@ -37,7 +39,7 @@ node scripts/evidence/v1-release-readiness.mjs --historical
 # Source-pinned strict preflight (NOT a publish command). Requires every
 # mandatory row of the version-scoped ledger, a prior reviewed main
 # ancestor, zero post-review drift outside that ledger, and exact HEAD.
-# The blocked 1.1.0-next.0 candidate fails here. Exact 1.0.0 still uses
+# The blocked 1.1.0-next.1 candidate fails here. Exact 1.0.0 still uses
 # docs/releases/v1-readiness.json and cannot be rebuilt from drifted source.
 EI_RELEASE_SOURCE_SHA="$(git rev-parse HEAD)" \
   node scripts/evidence/v1-release-readiness.mjs --strict

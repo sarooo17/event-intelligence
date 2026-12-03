@@ -171,7 +171,7 @@ jobs:
     # CI otherwise leaves this cost off; the PR title must include the tag.
     if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[legacy-upgrade]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -197,7 +197,7 @@ jobs:
       - name: Prove old watch and receipt, v1 refusal and old rollback
         env:
           EI_V011_PACKAGE_ROOT: ${{ runner.temp }}/ei-legacy-011/node_modules/mcp-event-intelligence
-        run: node --test test/v011-to-v1-jsonl-refusal.test.mjs
+        run: node --test test/v011-to-v1-jsonl-refusal.test.mjs test/packed-legacy-recovery-consumer.test.mjs
 
 
   legacy-compiled-muffin-upgrade:

@@ -1,14 +1,53 @@
-# Portable host recovery boundary (experimental)
+# Portable host recovery boundary
 
-**Scope:** legacy persisted EI `0.11.0` JSONL to v1, **offline synthetic / isolated recovery rehearsal only**.
+**Scope:** legacy persisted EI `0.11.0` JSONL, **offline only**.
 This is a **host-neutral SDK interface**, not an official MCP standard, lossless migration,
 a runtime-specific adapter or a permission to resume old watches.
 
-The published v1 SDK already exposes runtime-neutral embedded-host and
-conformance APIs. This *draft* implements a separate, opt-in **repository-local**
-`scripts/legacy-recovery-host.mjs` boundary with matching TypeScript declarations.
-A future versioned release may expose `mcp-event-intelligence/host/recovery`
-only after an explicit npm compatibility and release review. It does not change the
+## Supported offline public API
+
+Unpublished candidate `1.1.0-next.1` exports `mcp-event-intelligence/host/recovery`.
+Published `1.0.0` does not. Published npm `next` `1.1.0-next.0` does not.
+The export is three offline operations:
+
+| Call | What the host gets | What stays false |
+| --- | --- | --- |
+| `diagnoseUnsupportedLegacyStartup` | `ABORT_AND_KEEP_OLD_RUNTIME` when a newer binary must not open the old directory | resume, automation shutdown, marker rewrite, migration |
+
+Diagnosis is read-only: `startupAttempted` is always `false`. `expectedV1StartupError` is a conservative prediction when inventory establishes a guarded nonempty state, not an observed boot failure. A null prediction does not imply compatibility. A host must abort on refusal or any thrown error; retaining the original runtime/store does not override its existing safety policy.
+| `inspectLegacyJsonlStore` | read-only counts and a snapshot digest; status stays `blocked` | provenance, quiescence, permission to cut over |
+| `stageLegacyWatchesPaused` | a new directory of reauthorized paused watches after an explicit snapshot-bound reset approval | `safeToResumeOrDeploy`, imported receipts, cursors, deadlines, pattern history |
+
+Host duties when startup is refused:
+
+1. Keep the installed `0.11.0` binary and the original store in service.
+2. Do not point the newer process at that directory and do not write `pattern-v2-signature-contract.json` over it.
+3. Do not treat the refusal as a reason to turn automation off or to resume a watch.
+4. Take a verified backup of the whole Home. Inventory the copy. A paused recreation is a separate host approval into a different directory, and it is lossy.
+5. Do not deploy or resume the paused directory. Provider completeness and post-effect reconciliation remain host-owned and are not certified here.
+
+```js
+import {
+  diagnoseUnsupportedLegacyStartup,
+  inspectLegacyJsonlStore,
+  stageLegacyWatchesPaused,
+} from 'mcp-event-intelligence/host/recovery';
+
+const disposition = await diagnoseUnsupportedLegacyStartup({
+  dataDir: '/quiesced/old-home',
+  declaredVersion: '0.11.0',
+});
+// disposition.action === 'ABORT_AND_KEEP_OLD_RUNTIME'
+// disposition.safeToResumeOrDeploy === false
+```
+
+Returning an owner from `authorizeWatch` records the host's decision. It does not prove an external identity system was checked. A denied reset, an unknown declared version, a drifted snapshot, or an unsafe receipt leaves the old directory unchanged.
+
+## Repository-local experimental bridge
+
+The replay fence, poll-gap journal and effect ledger remain in
+`scripts/legacy-recovery-host.mjs`. They are **not** part of
+`mcp-event-intelligence/host/recovery`. They do not change the
 normal `mcp-event-intelligence/embedded` core, require Muffin, or contain a
 special-case branch for any particular agent runtime.
 
@@ -29,8 +68,9 @@ the same **portable capabilities** through callbacks.
 
 ## Contract: four host-owned capabilities
 
-Import the **repository-local module for development/testing only**.
-This is **not** an available published npm subpath in v1.0.0:
+The experimental bridge below is a **repository-local module for development/testing only**.
+It is **not** the `mcp-event-intelligence/host/recovery` export and it is **not**
+an available published npm subpath in v1.0.0 or in published `1.1.0-next.0`:
 
 ```js
 import {

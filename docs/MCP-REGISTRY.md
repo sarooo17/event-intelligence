@@ -46,7 +46,7 @@ The npm package declares the same identity through `package.json#mcpName`.
 
 `server.json` declares:
 
-- npm package: `mcp-event-intelligence@1.1.0-next.0`;
+- npm package: `mcp-event-intelligence@1.1.0-next.1`;
 - transport: `stdio`;
 - positional package argument: `mcp`;
 - only Event Intelligence control-plane/runtime settings, including optional Jev semantic-evaluator configuration.
@@ -57,7 +57,7 @@ It intentionally does **not** declare provider MCP connection configuration.
 
 CI validates `server.json` with the official MCP publisher tooling. **Current published Registry version is `io.github.sarooo17/event-intelligence@1.0.0`**, successfully published on **2026-11-11** by the [Release workflow](https://github.com/sarooo17/event-intelligence/actions/runs/43036379159) after the [successful npm `latest` publication](https://github.com/sarooo17/event-intelligence/actions/runs/43035988681). Its source is the immutable `v1.0.0` tag. The `0.12.0-next.1` prerelease remains a historical npm `next` artifact and was not promoted to the stable Registry entry. Source metadata by itself does not prove publication; the linked successful workflow output does.
 
-`server.json` on this development line names unpublished `mcp-event-intelligence@1.1.0-next.0` so the manifest matches `package.json`. The Registry publisher rejects prerelease versions, and this candidate is not a Registry publication. The published entry remains `1.0.0`.
+`server.json` on this development line names unpublished `mcp-event-intelligence@1.1.0-next.1` so the manifest matches `package.json`. The Registry publisher rejects prerelease versions, and this candidate is not a Registry publication. Published npm `next` remains `1.1.0-next.0`. The published Registry entry remains `1.0.0`.
 
 The Registry is a discovery/distribution channel for the optional control plane, not an integration hub for the host's other MCP servers.
 

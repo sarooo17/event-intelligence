@@ -1,0 +1,127 @@
+{
+  "schema": "event-intelligence.v1-readiness.v1",
+  "targetVersion": "1.1.0-next.1",
+  "policy": "fail-closed-no-automatic-merge-or-publish",
+  "criteria": [
+    {
+      "id": "embedded-host-independent",
+      "issue": 42,
+      "required": false,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+    },
+    {
+      "id": "host-contract-and-package",
+      "issue": 42,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. The additive ./host/recovery export is not covered by the published 1.1.0-next.0 package approval. No automatic approval."
+    },
+    {
+      "id": "security-independent-review",
+      "issue": 317,
+      "required": false,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Optional production certification stays blocked. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+    },
+    {
+      "id": "security-revocation-and-tenant",
+      "issue": 45,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+    },
+    {
+      "id": "pg-retention-audit",
+      "issue": 47,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+    },
+    {
+      "id": "pg-chaos-recovery",
+      "issue": 47,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+    },
+    {
+      "id": "pg-scale-measured",
+      "issue": 376,
+      "required": false,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Optional production certification stays blocked. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+    },
+    {
+      "id": "stored-state-upgrade",
+      "issue": 50,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Offline legacy refusal is not a supported live upgrade. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+    },
+    {
+      "id": "packed-v1-and-breaking-notes",
+      "issue": 50,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. The new compatibility note is not a publication authorization. Published 1.1.0-next.0 notes stay historical."
+    },
+    {
+      "id": "downstream-pin-policy",
+      "issue": 50,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. No downstream pin change is authorized. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+    },
+    {
+      "id": "full-explainability",
+      "issue": 48,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+    },
+    {
+      "id": "semantic-triage",
+      "issue": 49,
+      "required": true,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+    },
+    {
+      "id": "external-source-finality",
+      "issue": 376,
+      "required": false,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Optional production certification stays blocked. Offline recovery does not certify an external provider."
+    },
+    {
+      "id": "provider-billing-and-cancel",
+      "issue": 376,
+      "required": false,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Optional production certification stays blocked. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+    },
+    {
+      "id": "production-host-ha-slo",
+      "issue": 376,
+      "required": false,
+      "status": "blocked",
+      "evidence": [],
+      "note": "Unsigned development candidate 1.1.0-next.1. Optional production certification stays blocked. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "mcp-event-intelligence",
-  "version": "1.1.0-next.0",
+  "version": "1.1.0-next.1",
   "description": "MCP-native complex event processing for durable agent workflows: event-time patterns, semantic predicates, derived events, and targeted wakeups.",
   "license": "Apache-2.0",
   "type": "module",
@@ -14,6 +14,10 @@
     "./host": {
       "types": "./scripts/host-integration.d.mts",
       "import": "./scripts/host-integration.mjs"
+    },
+    "./host/recovery": {
+      "types": "./scripts/host-recovery.d.mts",
+      "import": "./scripts/host-recovery.mjs"
     },
     "./provider": {
       "types": "./dist/src/mcpEvents/provider.d.ts",
@@ -75,6 +79,8 @@
     "scripts/mcp-stdio-server.mjs",
     "scripts/host-integration.mjs",
     "scripts/host-integration.d.mts",
+    "scripts/host-recovery.mjs",
+    "scripts/host-recovery.d.mts",
     "scripts/run-tests.mjs",
     "scripts/embedded-host-kit.mjs",
     "scripts/embedded-host-kit.d.mts",

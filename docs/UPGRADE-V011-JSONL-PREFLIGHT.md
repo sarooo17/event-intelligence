@@ -68,16 +68,20 @@ does not guarantee that a new processor can safely resume/replay every event.
 - No payloads or raw owner IDs appear in the JSON report. Scope names may
   be sensitive tenant identifiers: keep reports private unless redacted.
 
-## Next required acceptance
+## What this inventory does not close
 
-[EI #426](https://github.com/sarooo17/event-intelligence/issues/426)
-requires an **actual compiled old Muffin adapter** test with historical
-wake + prior delivered host effect, followed by an explicitly authorized
-migration/reconstruction into a *new* v1 store and cold-start validation:
-old event **zero duplicate** external effects; one new eligible event **one**
-wake, second restart, true owner isolation and reversible rollback.
+The compiled old Muffin adapter fixture is present:
+`test/muffin-compiled-v011-upgrade.test.mjs` and
+`test/muffin-compiled-v011-real-turn-store.test.mjs`. It shows an old watch,
+a durable host receipt, v1 refusal of the old Home, and a paused quarantine.
+It is a controlled rehearsal. It does not certify an external provider,
+authorize resume, or close
+[EI #426](https://github.com/sarooo17/event-intelligence/issues/426).
 
-Until that evidence exists, this read-only inventory and the passing
-old-vs-new failure reproduction are only **negative controls**. Keep
+The supported package call for this inventory is
+`inspectLegacyJsonlStore` from `mcp-event-intelligence/host/recovery` on the
+unpublished `1.1.0-next.1` candidate. The CLI above remains a thin wrapper.
+`diagnoseUnsupportedLegacyStartup` tells the host to keep the 0.11.0 runtime
+and store. Neither call is a lossless upgrade. Keep
 [Muffin PR #962](https://github.com/muffin-project/muffin-agent/pull/962)
 Draft and do not claim a safe v0.11 → v1 in-place upgrade or deploy.

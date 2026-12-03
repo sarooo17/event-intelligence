@@ -49,20 +49,25 @@ version. A blocked development candidate, a missing ledger, an unknown
 version, or a development tree whose `package.json` still says `1.0.0`
 fails before `npm publish`.
 
-## Development candidate 1.1.0-next.0 (not a release)
+## Published npm `next` 1.1.0-next.0 and candidate 1.1.0-next.1
 
-`1.1.0-next.0` is the unpublished package identity of post-v1 development.
+`1.1.0-next.0` is the published npm `next` artifact at commit
+`a66181733e81c79ad7f547b4b106e3520c13b39b`. Its readiness ledger and
+compatibility note are historical. Do not edit them, transfer their
+approvals, or republish that version. Stable `1.0.0` remains npm `latest`.
+
+`1.1.0-next.1` is the unpublished package identity of continued development.
 It is a SemVer prerelease, so it does not satisfy `^1.0.0` and
 `safe-release-channel` would select npm `next` only after `--strict`
-passes. It does not pass today: `docs/releases/1.1.0-next.0-readiness.json`
-has every required row `blocked`, with no transferred 1.0.0 signoff.
+passes. It does not pass: `docs/releases/1.1.0-next.1-readiness.json`
+has every row `blocked`, with no transferred 1.0.0 or 1.1.0-next.0 signoff.
 Stable `1.1.0` remains rejected until a reviewed policy exists. The final
 version is not chosen here.
 
 The MCP Registry publisher rejects prerelease versions in `server.json`.
-The manifest still repeats `1.1.0-next.0` so a mismatched identity fails
-closed. That parity is not a Registry publication. `Release` does not tag
-or register a prerelease. Integration CI may record the blocked candidate
+The manifest repeats `1.1.0-next.1` so a mismatched identity fails closed.
+That parity is not a Registry publication. `Release` does not tag or
+register a prerelease. Integration CI may record the blocked candidate
 and must still run package, compatibility, security, clean-room, packed
 export, PostgreSQL and container checks. Only publication stays blocked.
 
