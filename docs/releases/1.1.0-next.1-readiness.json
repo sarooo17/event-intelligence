@@ -15,9 +15,20 @@
       "id": "host-contract-and-package",
       "issue": 42,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. The additive ./host/recovery export is not covered by the published 1.1.0-next.0 package approval. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651235",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154315",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46981673561/job/143824159667"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "Thirteen export paths, including `./host/recovery`, match `docs/releases/1.1.0-next.1-compatibility.md` and `test/host-v1-api-contract-audit.test.mjs`. Public Release Check logged 13-path packed parity. The recovery entry exports only inventory, paused staging, startup refusal, and `LegacyJsonlPreflightError`. Node `>=22`. Upstream beta draft counts stay with published `1.1.0-next.0` and are outside this approval.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "security-independent-review",
@@ -31,25 +42,57 @@
       "id": "security-revocation-and-tenant",
       "issue": 45,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651881",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196651641",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154335"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "Revocation and tenant tests are unchanged since published next.0 `a66181733e81c79ad7f547b4b106e3520c13b39b`. On this SHA, `postgres-security-evidence` ran the real PG16 boundary step, the non-PG gate included revocation and tenant-negative tests, and `postgres-ha` ran `test:postgres`. I read owner-transfer-before-final-snapshot denial, wake-hydration denial, and revoke-before-begin tombstoning. Optional `security-independent-review` stays blocked.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "pg-retention-audit",
       "issue": 47,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196651641"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "Retention and audit sources are unchanged since `a661817…`. Push `postgres-ha` ran `test:postgres` and the isolated 16-trigger smoke. No-prune tests still require source, dedup, and audit to survive compaction, fail closed on a missing source or truncated audit prefix with the other tenant unaffected, and reject oversized JSONB before transfer. Optional `pg-scale-measured` stays blocked.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "pg-chaos-recovery",
       "issue": 47,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196651641",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46981673561/job/143824160129",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46981673789",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46981673549"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "Push `postgres-ha` re-ran the in-suite crash and fencing tests, including the independent PostgreSQL host-session step. The opt-in real SIGKILL plus two competing workers passed on the identical tree in [46981673561](https://github.com/sarooo17/event-intelligence/actions/runs/46981673561/job/143824160129) and was skipped on the push by the `[match-chaos]` pull-request condition. Optional `production-host-ha-slo` stays blocked.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "pg-scale-measured",
@@ -63,41 +106,95 @@
       "id": "stored-state-upgrade",
       "issue": 50,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. Offline legacy refusal is not a supported live upgrade. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46981673561/job/143824159667",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/46981673561/job/143824160068",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651881",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196651641",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196652062"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "for supported v1 refusal and offline paused quarantine. There is no live cutover in this approval. Diagnosis always returns `ABORT_AND_KEEP_OLD_RUNTIME`, `startupAttempted: false`, and `safeToResumeOrDeploy: false`, and it predicts the pattern-v2 signature error only for guarded nonempty counts. History-only cursor or audit files refuse startup with `expectedV1StartupError: null` and leave the directory unchanged. Paused staging is snapshot-bound, refuses tenant reassignment, writes only a new directory, and does not import receipts, cursors, deadlines, or pattern history. Identical-tree legacy refusal and compiled-Muffin jobs passed. #426 stays open.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "packed-v1-and-breaking-notes",
       "issue": 50,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. The new compatibility note is not a publication authorization. Published 1.1.0-next.0 notes stay historical."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651235",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196652062"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "for the notes and packed identity. The compatibility note keeps this candidate unpublished, off `^1.0.0` and off npm `latest`, and outside the MCP Registry. Public Release Check packed `mcp-event-intelligence-1.1.0-next.1.tgz` and verified 13 export paths. The checked-in ledger is still fully blocked. Historical next.0 notes were not edited.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "downstream-pin-policy",
       "issue": 50,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. No downstream pin change is authorized. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/blob/d419776022cffb9c90bd972f90e6f7753dd00dc1/docs/releases/1.1.0-next.1-compatibility.md",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651235"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "as a channel statement. The diff from published next.0 is 27 files and contains no consumer pin or Muffin write. Published `1.0.0` stays `latest`. Published `1.1.0-next.0` stays npm `next`. Publication and any pin change stay unauthorized.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "full-explainability",
       "issue": 48,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196651641",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651235"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "for the bounded inspector contract. Explainability sources are unchanged since `a661817…`. `test:postgres` includes the unmocked strict TriggerInspector over real PG16 rows, and the non-PG gate includes explain bounds. Optional `external-source-finality` stays blocked.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "semantic-triage",
       "issue": 49,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned development candidate 1.1.0-next.1. Published 1.0.0 and published 1.1.0-next.0 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/issues/444#issuecomment-7375882023",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196652062",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154324/job/144196651235",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/47090154310/job/144196651641"
+      ],
+      "note": "Fresh bounded SDK technical approval on protected source d419776022cffb9c90bd972f90e6f7753dd00dc1. Opt-in legacy and crash evidence ran on identical-tree #443 head 0a8369ee, not the merge SHA. No human audit, live migration or publication authorization. npm next only after explicit operator decision; stable 1.0.0 latest; #426 remains open; Muffin deferred.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; independent AI technical reviewer)",
+        "date": "2026-12-03",
+        "procedure": "for the bounded evaluator budget. I read the conformance test: six events with a two-call budget yield exactly two calls, `truncated === true`, and budget exhaustion is not an ordinary no-match. That file is in the successful non-PG security gate. Push CI ran pattern-v2 conformance and the budget-evidence step. Optional `provider-billing-and-cancel` stays blocked.",
+        "sourceCommitSha": "d419776022cffb9c90bd972f90e6f7753dd00dc1"
+      }
     },
     {
       "id": "external-source-finality",
