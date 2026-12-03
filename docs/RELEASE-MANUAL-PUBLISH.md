@@ -40,36 +40,45 @@ only a ledger-only signoff PR may be merged without invalidating approvals.
 
 The canonical npm version is parsed **before channel selection**, rejecting
 SemVer build metadata (including deceptive `1.0.0+build-foo`), malformed
-aliases and leading-zero versions. The present nine-gate dossier only
-covers the initial **exact `1.0.0`** stable publication: future stable
-`1.0.1`/`1.1.0`/`2.0.0` are explicitly blocked until a separate revised
-release-readiness policy is reviewed, rather than inheriting v1.0 approval.
-`Publish npm` runs the version-scoped `--strict` ledger for **every**
-version. A blocked development candidate, a missing ledger, an unknown
-version, or a development tree whose `package.json` still says `1.0.0`
-fails before `npm publish`.
+aliases and leading-zero versions. The reviewed stable policy admits
+**exact `1.0.0`** and **exact `1.1.0`** only. `1.0.1`, `1.1.1`, `1.2.0`,
+`2.0.0` and every other stable still fail with
+`EI_FUTURE_STABLE_POLICY_REQUIRED`. That list is not a SemVer range, and
+`1.1.0` does not inherit the 1.0.0 ledger. `Publish npm` runs the
+version-scoped `--strict` ledger for **every** version. An unsigned
+`1.1.0` ledger, a missing ledger, an unknown version, or a tree whose
+`package.json` still says `1.0.0` while the source has drifted fails
+before `npm publish`. An already published stable version, including a
+future attempt to publish `1.1.0` twice, is refused rather than treated
+as a successful no-op.
 
-## Published npm `next` 1.1.0-next.0 and candidate 1.1.0-next.1
+## Published npm `next` 1.1.0-next.0 and prepared stable 1.1.0
 
 `1.1.0-next.0` is the published npm `next` artifact at commit
 `a66181733e81c79ad7f547b4b106e3520c13b39b`. Its readiness ledger and
 compatibility note are historical. Do not edit them, transfer their
-approvals, or republish that version. Stable `1.0.0` remains npm `latest`.
+approvals, or republish that version. Stable `1.0.0` remains npm `latest`
+until an operator publishes a later stable version.
 
-`1.1.0-next.1` is the unpublished package identity of continued development.
-It is a SemVer prerelease, so it does not satisfy `^1.0.0` and
-`safe-release-channel` would select npm `next` only after `--strict`
-passes. It does not pass: `docs/releases/1.1.0-next.1-readiness.json`
-has every row `blocked`, with no transferred 1.0.0 or 1.1.0-next.0 signoff.
-Stable `1.1.0` remains rejected until a reviewed policy exists. The final
-version is not chosen here.
+`1.1.0` is the prepared stable package identity. `safe-release-channel`
+selects npm `latest` for that exact version, then `--strict` reads
+`docs/releases/1.1.0-readiness.json`. Every row is `blocked`. Published
+1.0.0 signoffs, published 1.1.0-next.0 signoffs, and the closed unmerged
+1.1.0-next.1 approvals do not transfer. The retired files
+`docs/releases/1.1.0-next.1-readiness.json` and
+`docs/releases/1.1.0-next.1-compatibility.md` stay historical. Manual
+dispatch still requires `main`, confirmation `publish`, and
+`expected_version` equal to the checked-out package version.
 
-The MCP Registry publisher rejects prerelease versions in `server.json`.
-The manifest repeats `1.1.0-next.1` so a mismatched identity fails closed.
-That parity is not a Registry publication. `Release` does not tag or
-register a prerelease. Integration CI may record the blocked candidate
-and must still run package, compatibility, security, clean-room, packed
-export, PostgreSQL and container checks. Only publication stays blocked.
+`server.json` repeats `1.1.0` so a mismatched identity fails closed. MCP
+Launch Check validates that stable descriptor with `mcp-publisher validate`
+and does not publish it. The published Registry entry remains `1.0.0`.
+`Release` still runs only after a successful `Publish npm` on `main`, and
+it repeats the strict source gate before any Registry write or tag.
+Prereleases remain on `next` and do not meet the stable Registry path.
+Integration CI may record the blocked 1.1.0 ledger and must still run
+package, compatibility, security, clean-room, packed export, PostgreSQL
+and container checks. Only publication stays blocked.
 
 The separate `Release` workflow now starts exclusively after a successful
 `Publish npm` workflow on `main` (no push-based release of workflow edits).

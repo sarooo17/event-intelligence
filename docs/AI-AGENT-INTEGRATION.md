@@ -30,7 +30,8 @@ unchanged. Keep the `0.11.0` runtime and store in service. Do not disable
 automation because the new process refused to start, and do not write
 `pattern-v2-signature-contract.json` onto the old directory.
 
-On the unpublished `1.1.0-next.1` candidate, the host can call the offline
+On the prepared stable `1.1.0` identity, which is not published and is not
+a reason to change a consumer pin, the host can call the offline
 export `mcp-event-intelligence/host/recovery`:
 
 - `diagnoseUnsupportedLegacyStartup({ dataDir, declaredVersion: '0.11.0' })`

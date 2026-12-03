@@ -54,9 +54,9 @@ jobs:
           test "$(node -p "require('./package.json').version")" = "$OPERATOR_VERSION"
 
       # No version publishes from manual intent alone. Exact 1.0.0 uses the
-      # historical ledger. A development candidate uses its own ledger and
-      # stays blocked until real signoffs. Unknown versions fail closed.
-      # Prereleases that do pass a future strict review still use npm next.
+      # historical ledger. Exact stable 1.1.0 uses its own ledger and stays
+      # blocked until real signoffs. Unknown and unreviewed stables fail
+      # closed. Prereleases that pass a future strict review still use npm next.
       - name: Enforce version-scoped readiness against exact checked-out commit
         shell: bash
         env:

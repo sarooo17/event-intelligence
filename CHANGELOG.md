@@ -1,8 +1,15 @@
 # Changelog
 
-## [1.1.0-next.1] — unpublished development candidate (not a release)
+## [1.1.0] — prepared stable identity (not published)
 
-- Intended only as the next source identity after published npm `next` `1.1.0-next.0`. This entry does not publish, retag, or move npm `next`.
+- Package, lockfile and `server.json` identity is stable `1.1.0`. Published npm `latest` remains `1.0.0`. Published npm `next` remains `1.1.0-next.0`. This entry does not publish, tag, or write the MCP Registry.
+- Thirteen public paths. Additive `mcp-event-intelligence/host/recovery` is offline only: read-only 0.11.0 JSONL inventory, snapshot-bound paused recreation, and `ABORT_AND_KEEP_OLD_RUNTIME`. `safeToResumeOrDeploy` stays false. No live 0.11 upgrade, signature-marker rewrite, lossless migration, or external-provider certificate. See [1.1.0 compatibility](docs/releases/1.1.0-compatibility.md).
+- Opt-in Beta profile and tighter poll validation for malformed names and caps. Existing valid inputs on the 1.0.0 paths remain supported within the tested SDK scope. PostgreSQL physical schema stays 1.
+- `docs/releases/1.1.0-readiness.json` has all nine mandatory and six optional rows blocked. Published 1.0.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 approvals do not transfer. After a future `latest` publication, `^1.0.0` can select 1.1.0; no consumer pin changes here.
+
+## [1.1.0-next.1] — retired unpublished candidate (not a release)
+
+- Superseded as the source identity by prepared stable `1.1.0`. The prerelease was not published. Its unmerged ledger approvals do not transfer. This entry does not publish, retag, or move npm `next`.
 - Additive public export `mcp-event-intelligence/host/recovery`: read-only 0.11.0 JSONL inventory, snapshot-bound host-authorized paused watch recreation, and a fail-closed startup disposition that tells the host to keep the old runtime and store. `safeToResumeOrDeploy` stays false. No signature-marker rewrite, lossless migration, provider certificate, or exactly-once claim. Active replay and effect bridges stay repository-local. See [1.1.0-next.1 compatibility](docs/releases/1.1.0-next.1-compatibility.md).
 - The candidate readiness ledger is blocked. Published 1.0.0 and 1.1.0-next.0 approvals do not transfer. `1.1.0-next.1` does not satisfy `^1.0.0`, is not npm `latest`, and is not an MCP Registry version.
 

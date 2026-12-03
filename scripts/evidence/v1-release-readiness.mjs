@@ -84,30 +84,58 @@ const PUBLISHED_NEXT_0_SOURCE_SHAS = new Set([
   PUBLISHED_NEXT_0_RELEASE.reviewedSourceSha,
 ]);
 
-// Version-scoped release contracts. Adding a version here does not authorize
-// publication; unknown versions fail closed. 1.1.0-next.0 is the published
-// npm `next` artifact. 1.1.0-next.1 is an unpublished candidate, not a
-// chosen stable release, and it does not inherit either prior signoff.
+// Abandoned unpublished 1.1.0-next.1 qualification. #445 recorded nine
+// approvals against the frozen next.1 source and was closed unmerged.
+// Those identities do not authorize stable 1.1.0, a revived next.1 publish,
+// or any other version. The retired ledger file stays unsigned.
+export const ABANDONED_NEXT_1_RELEASE = Object.freeze({
+  version:'1.1.0-next.1',
+  status:'retired-unpublished',
+  reviewedSourceSha:'d419776022cffb9c90bd972f90e6f7753dd00dc1',
+  identicalTreeHeadSha:'0a8369ee2a5a099be200ffe9b6aa31e5748230e5',
+  unmergedLedgerSha:'12ad83c8c52168b005efcd825638864ad0792fb2',
+  ledgerPath:'docs/releases/1.1.0-next.1-readiness.json',
+  compatibilityPath:'docs/releases/1.1.0-next.1-compatibility.md',
+});
+
+const ABANDONED_NEXT_1_SOURCE_SHAS = new Set([
+  ABANDONED_NEXT_1_RELEASE.reviewedSourceSha,
+  ABANDONED_NEXT_1_RELEASE.identicalTreeHeadSha,
+  ABANDONED_NEXT_1_RELEASE.unmergedLedgerSha,
+]);
+
+// Version-scoped release contracts. Membership is an exact string, not a
+// SemVer range, and it does not authorize publication. Unknown versions,
+// including 1.0.1, 1.1.1, 1.2.0 and 2.0.0, fail closed. 1.0.0 and
+// 1.1.0-next.0 stay historical. 1.1.0-next.1 is retired and unsigned.
+// Stable 1.1.0 has its own ledger and inherits none of those signoffs.
 const RELEASE_CONTRACTS = Object.freeze({
   '1.0.0':Object.freeze({
     kind:'published',
     ledgerPath:'docs/releases/v1-readiness.json',
+  }),
+  '1.1.0':Object.freeze({
+    kind:'stable-candidate',
+    ledgerPath:'docs/releases/1.1.0-readiness.json',
   }),
   '1.1.0-next.0':Object.freeze({
     kind:'historical',
     ledgerPath:PUBLISHED_NEXT_0_RELEASE.ledgerPath,
   }),
   '1.1.0-next.1':Object.freeze({
-    kind:'candidate',
-    ledgerPath:'docs/releases/1.1.0-next.1-readiness.json',
+    kind:'retired',
+    ledgerPath:ABANDONED_NEXT_1_RELEASE.ledgerPath,
   }),
 });
 
 export function releaseContract(version) {
-  if(version!=='1.0.0' && version!=='1.1.0-next.0' && version!=='1.1.0-next.1') return null;
+  if(version!=='1.0.0' && version!=='1.1.0' &&
+     version!=='1.1.0-next.0' && version!=='1.1.0-next.1') return null;
   switch(version) {
     case '1.0.0':
       return RELEASE_CONTRACTS['1.0.0'];
+    case '1.1.0':
+      return RELEASE_CONTRACTS['1.1.0'];
     case '1.1.0-next.0':
       return RELEASE_CONTRACTS['1.1.0-next.0'];
     case '1.1.0-next.1':
@@ -211,6 +239,12 @@ export function evaluateV1Readiness(ledger, packageVersion, { expectedSourceSha 
   }
   if(!known) blocked.push('unknown-release-version');
   if(errors.length) blocked.push('malformed-evidence-ledger');
+  // Retired 1.1.0-next.1 stays readable for historical inspection. A fresh
+  // signoff cannot make --strict eligible or authorize publication.
+  if(releaseContract(packageVersion)?.kind==='retired'){
+    blocked.push('retired-release-version');
+    errors.push('Retired release version cannot be published');
+  }
 
   return Object.freeze({
     schema:'event-intelligence.v1-readiness-report.v1',
@@ -276,11 +310,17 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
       continue;
     }
     // Published 1.1.0-next.0 approvals stay on that artifact. A later
-    // candidate, including 1.1.0-next.1, cannot cite them as its own review.
+    // version, including stable 1.1.0, cannot cite them as its own review.
     if(ledger?.targetVersion!=='1.0.0' &&
        ledger?.targetVersion!=='1.1.0-next.0' &&
        PUBLISHED_NEXT_0_SOURCE_SHAS.has(reviewedSha)) {
       errors.push('Candidate attestation reuses published 1.1.0-next.0 source identity: '+reviewedSha);
+      continue;
+    }
+    // Closed unmerged next.1 approvals do not transfer onto 1.1.0 or any
+    // other version, including an attempt to revive the retired prerelease.
+    if(ABANDONED_NEXT_1_SOURCE_SHAS.has(reviewedSha)) {
+      errors.push('Candidate attestation reuses abandoned 1.1.0-next.1 source identity: '+reviewedSha);
       continue;
     }
     // The signed ledger cannot name the same commit it is checked out as.
@@ -388,8 +428,9 @@ export function verifyPublishedV1Provenance(ledger, runGit = args =>
 
 /**
  * Prove the published 1.1.0-next.0 ledger and compatibility note against
- * their immutable commit. This does not authorize 1.1.0-next.1, a republish,
- * or a stable release. No tag is created and nothing is published.
+ * their immutable commit. This does not authorize stable 1.1.0, the retired
+ * 1.1.0-next.1 candidate, a republish, or any other release. No tag is
+ * created and nothing is published.
  */
 export function verifyPublishedNext0Provenance(runGit = args =>
   execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()) {
@@ -489,37 +530,42 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
     console.log(JSON.stringify(released,null,2));
     if(errors.length) process.exitCode=1;
   } else {
-    // --review-attestations is a source-provenance-only preflight for an
+    // --review-attestations is a source-provenance preflight for an
     // incremental ledger (e.g. 5/9 gates). It NEVER converts a blocked
-    // release into an eligible one. --strict additionally requires every
-    // mandatory row of the version-scoped ledger. A blocked development
-    // candidate therefore fails publication and still passes this
-    // preflight when its unsigned ledger is well formed.
+    // release into an eligible one. --strict requires every mandatory row
+    // and still runs exact-source provenance when rows remain outstanding.
+    // Missing Git history, including a shallow checkout, fails closed.
+    // A retired version stays blocked even when its rows are signed.
     const reviewSource=mode!=='--report';
     const expectedSha=process.env.EI_RELEASE_SOURCE_SHA??'';
     const root=new URL('../../',import.meta.url);
     const report=readV1Readiness(root,
       reviewSource ? {expectedSourceSha:expectedSha} : {});
     let released=report;
-    if(reviewSource && !report.errors.length &&
-       (mode==='--review-attestations' ||
-        report.status==='eligible-for-manual-review')){
+    if(reviewSource){
       const pkg=JSON.parse(readFileSync(new URL('package.json',root)));
       const contract=releaseContract(pkg.version);
-      const ledger=JSON.parse(readFileSync(new URL(contract.ledgerPath,root)));
-      // On PRs GitHub supplies a trusted BASE SHA; this value is not
-      // derived from the untrusted PR or ledger contents.
-      // --strict runs on source-frozen main; its trusted baseline is HEAD.
-      const trustedMain=mode==='--review-attestations'
-        ? (process.env.EI_RELEASE_REVIEWED_MAIN_SHA??null)
-        : expectedSha;
-      const provenanceErrors=verifyV1ReviewedSource(
-        ledger,expectedSha,undefined,trustedMain);
-      if(provenanceErrors.length){
-        released={...report,status:'blocked',autoPublish:false,
-          publicationAuthorization:false,
-          blocked:[...report.blocked,'reviewed-source-code-drift'],
-          errors:[...report.errors,...provenanceErrors]};
+      let ledger=null;
+      if(contract){
+        try {
+          ledger=JSON.parse(readFileSync(new URL(contract.ledgerPath,root)));
+        } catch { ledger=null; }
+      }
+      if(ledger){
+        // On PRs GitHub supplies a trusted BASE SHA; this value is not
+        // derived from the untrusted PR or ledger contents.
+        // --strict runs on source-frozen main; its trusted baseline is HEAD.
+        const trustedMain=mode==='--review-attestations'
+          ? (process.env.EI_RELEASE_REVIEWED_MAIN_SHA??null)
+          : expectedSha;
+        const provenanceErrors=verifyV1ReviewedSource(
+          ledger,expectedSha,undefined,trustedMain);
+        if(provenanceErrors.length){
+          released={...released,status:'blocked',autoPublish:false,
+            publicationAuthorization:false,
+            blocked:[...released.blocked,'reviewed-source-code-drift'],
+            errors:[...released.errors,...provenanceErrors]};
+        }
       }
     }
     console.log(JSON.stringify(released,null,2));
