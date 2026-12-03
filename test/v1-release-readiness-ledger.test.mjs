@@ -496,13 +496,20 @@ test('live candidate ledger reports actual outstanding rows without granting pub
   assert.equal(report.candidateVersion,'1.1.0-next.1');
   assert.equal(report.targetVersion,'1.1.0-next.1');
   assert.deepEqual(report.errors,[]);
-  assert.equal(report.status,'blocked');
+  assert.equal(report.status,outstanding.length
+    ? 'blocked' : 'eligible-for-manual-review');
   assert.equal(report.autoPublish,false);
   assert.equal(report.publicationAuthorization,false);
   assert.deepEqual(report.blocked,outstanding);
-  assert.deepEqual(new Set(outstanding),new Set(V1_REQUIRED_CRITERIA));
   assert.equal(candidateLedger.criteria.length,15);
-  assert.equal(candidateLedger.criteria.every(row=>row.status==='blocked'),true);
+  assert.deepEqual(new Set(candidateLedger.criteria.filter(row=>row.required).map(row=>row.id)),
+    new Set(V1_REQUIRED_CRITERIA));
+  assert.equal(candidateLedger.criteria.filter(row=>!row.required)
+    .every(row=>row.status==='blocked'),true);
+  for(const row of candidateLedger.criteria.filter(row=>row.status==='verified')) {
+    assert.ok(row.evidence.length>0, row.id);
+    assert.match(row.verification.sourceCommitSha,/^[a-f0-9]{40}$/, row.id);
+  }
   const historical=evaluateV1Readiness(historicalNext0Ledger,'1.1.0-next.0');
   const historicalOutstanding=historicalNext0Ledger.criteria
     .filter(row=>row.required && row.status!=='verified')
