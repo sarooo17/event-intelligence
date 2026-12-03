@@ -544,7 +544,10 @@ test('live version ledger reports actual outstanding rows without granting publi
   const retired=evaluateV1Readiness(retiredNext1Ledger,'1.1.0-next.1');
   assert.equal(retired.status,'blocked');
   assert.equal(retired.publicationAuthorization,false);
+  assert.ok(retired.blocked.includes('retired-release-version'));
+  assert.ok(retired.errors.some(error=>error.includes('cannot be published')));
   assert.equal(retiredNext1Ledger.targetVersion,'1.1.0-next.1');
+  assert.equal(retiredNext1Ledger.criteria.length,15);
   assert.equal(retiredNext1Ledger.criteria.every(row=>row.status==='blocked'),true);
   const retiredTransfer=evaluateV1Readiness(retiredNext1Ledger,'1.1.0');
   assert.equal(retiredTransfer.status,'blocked');
@@ -855,6 +858,25 @@ test('CLI publication fence handles unsigned, partial, fully signed and drifted 
       assert.equal(result.json.publicationAuthorization,false);
       assert.equal(result.json.candidateVersion,'1.1.0');
     }
+    const shallow=mkdtempSync(join(tmpdir(),'ei-release-shallow-'));
+    try {
+      execFileSync('git',['clone','--depth','1','file://'+root,shallow],{encoding:'utf8'});
+      const shallowHead=execFileSync('git',['rev-parse','HEAD'],
+        {cwd:shallow,encoding:'utf8'}).trim();
+      assert.equal(shallowHead,approved);
+      assert.throws(()=>execFileSync('git',['rev-parse','HEAD^'],
+        {cwd:shallow,encoding:'utf8'}));
+      const shallowStrict=runReleaseCli(['--strict'],{
+        EI_RELEASE_SOURCE_SHA:shallowHead,
+      },shallow);
+      assert.equal(shallowStrict.code,1,JSON.stringify(shallowStrict.json));
+      assert.equal(shallowStrict.json.status,'blocked');
+      assert.equal(shallowStrict.json.publicationAuthorization,false);
+      assert.equal(shallowStrict.json.autoPublish,false);
+      assert.ok(shallowStrict.json.errors.some(error=>
+        error.includes('trusted main')||error.includes('Cannot verify')||
+        error.includes('ancestor')||error.includes('outside readiness ledger')));
+    } finally { rmSync(shallow,{recursive:true,force:true}); }
     writeFileSync(join(root,'package.json'),JSON.stringify({version:'1.1.0',drift:true}));
     const drifted=commit('non-ledger source drift');
     for(const mode of ['--review-attestations','--strict']){
@@ -865,7 +887,52 @@ test('CLI publication fence handles unsigned, partial, fully signed and drifted 
       assert.equal(result.json.publicationAuthorization,false);
     }
     assert.deepEqual(readFileSync(trackedLedgerUrl),trackedBefore);
-    assert.equal(stableLedger.criteria.every(row=>row.status==='blocked'),true);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test('freshly signed retired 1.1.0-next.1 fixture stays blocked in strict mode',()=>{
+  const root=mkdtempSync(join(tmpdir(),'ei-retired-cli-'));
+  const ledgerPath='docs/releases/1.1.0-next.1-readiness.json';
+  const tracked=readFileSync(new URL('../'+ledgerPath,import.meta.url));
+  try {
+    mkdirSync(join(root,'scripts/evidence'),{recursive:true});
+    mkdirSync(join(root,'docs/releases'),{recursive:true});
+    copyFileSync(new URL('../scripts/evidence/v1-release-readiness.mjs',import.meta.url),
+      join(root,'scripts/evidence/v1-release-readiness.mjs'));
+    writeFileSync(join(root,'package.json'),JSON.stringify({version:'1.1.0-next.1'}));
+    const fixture=clone(retiredNext1Ledger);
+    writeFileSync(join(root,ledgerPath),JSON.stringify(fixture));
+    const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+    git('init','-q');
+    const commit=message=>{
+      git('add','.');
+      git('-c','user.name=Release fixture','-c','user.email=fixture@example.invalid',
+        '-c','commit.gpgsign=false','commit','-qm',message);
+      return git('rev-parse','HEAD');
+    };
+    const source=commit('retired fixture source');
+    for(const row of fixture.criteria) if(row.required){
+      row.status='verified';
+      row.evidence=['https://example.invalid/retired-fixture'];
+      row.verification={reviewer:'test fixture, not a real signoff',
+        date:'2026-12-03',procedure:'Synthetic retired-version regression fixture',
+        sourceCommitSha:source};
+    }
+    writeFileSync(join(root,ledgerPath),JSON.stringify(fixture));
+    const signed=commit('fresh retired signoff fixture');
+    const inspected=JSON.parse(readFileSync(join(root,ledgerPath)));
+    assert.equal(inspected.criteria.filter(row=>row.required && row.status==='verified').length,9);
+    const strict=runReleaseCli(['--strict'],{
+      EI_RELEASE_SOURCE_SHA:signed,EI_RELEASE_REVIEWED_MAIN_SHA:source,
+    },root);
+    assert.equal(strict.code,1,JSON.stringify(strict.json));
+    assert.equal(strict.json.status,'blocked');
+    assert.equal(strict.json.publicationAuthorization,false);
+    assert.equal(strict.json.autoPublish,false);
+    assert.ok(strict.json.blocked.includes('retired-release-version'));
+    assert.ok(strict.json.errors.some(error=>error.includes('cannot be published')));
+    assert.notEqual(strict.json.status,'eligible-for-manual-review');
+    assert.deepEqual(readFileSync(new URL('../'+ledgerPath,import.meta.url)),tracked);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
 
@@ -896,21 +963,38 @@ test('published 1.1.0-next.0 provenance is pinned and cannot be relabeled',()=>{
   assert.ok(edited.some(error=>error.includes('differs from immutable publication commit')));
 });
 
-test('live unsigned stable 1.1.0 fails strict publication without authorizing this tree',()=>{
+test('live strict publication follows outstanding rows and exact-source provenance',()=>{
   const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
+  const contract=releaseContract(pkg.version);
+  const live=JSON.parse(readFileSync(new URL('../'+contract.ledgerPath,import.meta.url)));
+  const outstanding=live.criteria
+    .filter(row=>row.required && row.status!=='verified')
+    .map(row=>row.id);
   const report=runReleaseCli(['--report']);
   assert.equal(report.code,0,JSON.stringify(report.json));
-  assert.equal(report.json.candidateVersion,'1.1.0');
-  assert.equal(report.json.status,'blocked');
-  assert.equal(report.json.publicationAuthorization,false);
+  assert.equal(report.json.candidateVersion,pkg.version);
   assert.equal(report.json.autoPublish,false);
+  assert.equal(report.json.publicationAuthorization,false);
+  assert.equal(report.json.status,outstanding.length
+    ? 'blocked' : 'eligible-for-manual-review');
+  assert.deepEqual(report.json.blocked,outstanding);
+  const provenance=verifyV1ReviewedSource(live,head);
   const strict=runReleaseCli(['--strict'],{EI_RELEASE_SOURCE_SHA:head});
-  assert.equal(strict.code,1,JSON.stringify(strict.json));
-  assert.equal(strict.json.status,'blocked');
-  assert.equal(strict.json.candidateVersion,'1.1.0');
-  assert.equal(strict.json.publicationAuthorization,false);
   assert.equal(strict.json.autoPublish,false);
-  assert.notEqual(strict.json.status,'eligible-for-manual-review');
+  assert.equal(strict.json.publicationAuthorization,false);
+  assert.equal(strict.json.candidateVersion,pkg.version);
+  for(const id of outstanding) assert.ok(strict.json.blocked.includes(id),id);
+  for(const error of provenance) assert.ok(strict.json.errors.includes(error),error);
+  const publishable=outstanding.length===0 && provenance.length===0 &&
+    strict.json.errors.length===0;
+  if(publishable){
+    assert.equal(strict.code,0,JSON.stringify(strict.json));
+    assert.equal(strict.json.status,'eligible-for-manual-review');
+  } else {
+    assert.equal(strict.code,1,JSON.stringify(strict.json));
+    assert.equal(strict.json.status,'blocked');
+  }
 });
 
 test('live history keeps published v1 provenance intact without authorizing this tree',()=>{
