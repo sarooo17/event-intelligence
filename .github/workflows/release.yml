@@ -62,10 +62,11 @@ jobs:
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
           # Stable channel only. Prereleases never reach this step.
-          # 1.0.0 uses the historical ledger. Any other stable version,
-          # including an attempt to republish drifted source as 1.0.0,
-          # fails closed inside the version-scoped checker. Future stables
-          # also fail in safe-release-channel before a reviewed policy exists.
+          # 1.0.0 uses the historical ledger. Exact 1.1.0 uses its own
+          # ledger and fails closed while that ledger is unsigned. Any other
+          # stable version, including 1.0.1, 1.1.1, 1.2.0, 2.0.0, and an
+          # attempt to republish drifted source as 1.0.0, fails closed.
+          # Unreviewed future stables fail in safe-release-channel.
           test -n "$VERSION"
           test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
           EI_RELEASE_SOURCE_SHA="$EXPECTED_SOURCE_SHA" node scripts/evidence/v1-release-readiness.mjs --strict

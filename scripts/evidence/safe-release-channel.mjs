@@ -29,15 +29,17 @@ export function classifySafeReleaseVersion(version) {
     }
     return Object.freeze({tag:'next',stableV1:false});
   }
-  if(Number(match[1])>=1 && version!=='1.0.0') {
-    // This dossier is specifically scoped to the FIRST stable 1.0.0
-    // release. Subsequent stable versions require a new reviewed readiness
-    // policy (and must never silently inherit old release authorizations).
+  // Exact reviewed stable allowlist, not a SemVer range. 1.0.0 is the
+  // published stable. 1.1.0 is the only later stable with a reviewed policy,
+  // and that policy still requires its own unsigned-until-signed ledger.
+  // 1.0.1, 1.1.1, 1.2.0, 2.0.0 and every other future stable fail closed.
+  const reviewedStable=version==='1.0.0' || version==='1.1.0';
+  if(Number(match[1])>=1 && !reviewedStable) {
     const error=new Error('Future stable version requires explicit reviewed release policy');
     error.code='EI_FUTURE_STABLE_POLICY_REQUIRED';
     throw error;
   }
-  return Object.freeze({tag:'latest',stableV1:version==='1.0.0'});
+  return Object.freeze({tag:'latest',stableV1:reviewedStable});
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

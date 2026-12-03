@@ -80,7 +80,7 @@ authorize resume, or close
 
 The supported package call for this inventory is
 `inspectLegacyJsonlStore` from `mcp-event-intelligence/host/recovery` on the
-unpublished `1.1.0-next.1` candidate. The CLI above remains a thin wrapper.
+unpublished stable `1.1.0` candidate. The CLI above remains a thin wrapper.
 `diagnoseUnsupportedLegacyStartup` tells the host to keep the 0.11.0 runtime
 and store. Neither call is a lossless upgrade. Keep
 [Muffin PR #962](https://github.com/muffin-project/muffin-agent/pull/962)

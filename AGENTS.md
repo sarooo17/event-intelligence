@@ -11,7 +11,10 @@ permissions to access or alter external applications.
 
 EI is a host-neutral, published v1.0.0 SDK for durable future event conditions, temporal
 correlation and agent wakeups. It is **not** an LLM harness, an MCP gateway,
-a user authorization system, or a runtime-specific SDK.
+a user authorization system, or a runtime-specific SDK. This source tree's
+package identity is unpublished stable candidate `1.1.0`. That identity is
+not npm `latest`, not a Registry publication, and not a consumer pin.
+Published install guidance remains exact `1.0.0`.
 
 - The host owns MCP clients/transport/OAuth, credentials, tenant identity,
   final authorization, human approvals, scheduling of agent continuations,

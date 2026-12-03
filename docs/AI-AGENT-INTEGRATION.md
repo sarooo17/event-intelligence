@@ -30,7 +30,7 @@ unchanged. Keep the `0.11.0` runtime and store in service. Do not disable
 automation because the new process refused to start, and do not write
 `pattern-v2-signature-contract.json` onto the old directory.
 
-On the unpublished `1.1.0-next.1` candidate, the host can call the offline
+On the unpublished stable `1.1.0` candidate, the host can call the offline
 export `mcp-event-intelligence/host/recovery`:
 
 - `diagnoseUnsupportedLegacyStartup({ dataDir, declaredVersion: '0.11.0' })`
@@ -45,9 +45,10 @@ export `mcp-event-intelligence/host/recovery`:
   `safeToResumeOrDeploy: false` is mandatory. Do not send traffic to it.
 
 That export is not in published `1.0.0` and is not a reason to change a
-consumer pin. Active replay, gap journals and effect ledgers stay
-repository-local. They do not prove an external provider is complete, and
-they do not make arbitrary side effects exactly once.
+consumer pin. It does not activate a legacy store. Active replay, gap
+journals and effect ledgers stay repository-local. They do not prove an
+external provider is complete, and they do not make arbitrary side effects
+exactly once. Abandoned `1.1.0-next.1` approvals do not make this a release.
 
 A **repository-local** experimental bridge is described in
 [host-neutral legacy recovery](HOST-NEUTRAL-LEGACY-RECOVERY.md). Runtime-specific

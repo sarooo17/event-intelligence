@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] — unpublished stable candidate (not a release)
+
+- Package identity is exact canonical `1.1.0`. It is not published to npm `latest`, not the npm `next` tag, and not an MCP Registry version. `1.1.0` satisfies `^1.0.0`, so this entry must not be treated as a silent install for existing ranges.
+- Same additive offline `mcp-event-intelligence/host/recovery` surface as the abandoned unpublished `1.1.0-next.1` line: read-only inventory, snapshot-bound paused recreation, and `ABORT_AND_KEEP_OLD_RUNTIME`. `safeToResumeOrDeploy` stays false. No live activation, lossless migration, or independent provider claim. See [1.1.0 compatibility](docs/releases/1.1.0-compatibility.md).
+- New readiness ledger `docs/releases/1.1.0-readiness.json` starts fully blocked. Published 1.0.0 and 1.1.0-next.0 approvals do not transfer. Abandoned 1.1.0-next.1 source approvals do not transfer. No consumer pin change.
+
 ## [1.1.0-next.1] — unpublished development candidate (not a release)
 
 - Intended only as the next source identity after published npm `next` `1.1.0-next.0`. This entry does not publish, retag, or move npm `next`.

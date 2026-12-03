@@ -54,6 +54,8 @@ test('MCP Registry prereleases are explicitly unsupported, not falsely certified
   assert.ok(launchWorkflow.includes('if [[ "$VERSION" == *-* ]]; then'));
   assert.ok(launchWorkflow.includes('MCP Registry prerelease unsupported'));
   assert.ok(launchWorkflow.includes('./mcp-publisher validate server.json'));
+  assert.match(launchWorkflow,/if \[\[ "\$VERSION" == \*-\* \]\]; then[\s\S]*else[\s\S]*\.\/mcp-publisher validate server\.json/);
+  assert.ok(launchWorkflow.includes('does not log'));
 });
 test('npm prerelease cannot trigger a stable MCP Registry/GitHub release',()=>{
   assert.ok(releaseWorkflow.includes('name: Classify release channel'));

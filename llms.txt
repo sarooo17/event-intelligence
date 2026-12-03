@@ -15,7 +15,7 @@
 - [Package exports (authoritative)](package.json)
 
 Package: `mcp-event-intelligence` (Node.js >=22).
-Current published stable release: `mcp-event-intelligence@1.0.0` (Node.js >=22), published to npm `latest` and MCP Registry on **2026-11-11**. Pin exact consumer versions and review stored-state migration before upgrading from an older channel. The `0.12.0-next.1` prerelease is historical.
+Current published stable release: `mcp-event-intelligence@1.0.0` (Node.js >=22), published to npm `latest` and MCP Registry on **2026-11-11**. Pin exact consumer versions and review stored-state migration before upgrading from an older channel. The `0.12.0-next.1` prerelease is historical. Repository source may identify unpublished stable candidate `1.1.0`; that identity is not the install target, not a live store activation, and not an independent provider claim.
 
 This file is a convenience index only. It is not an MCP endpoint, an
 agent-executable configuration or a guarantee that arbitrary LLM clients

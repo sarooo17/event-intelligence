@@ -25,10 +25,12 @@ first, then use its actual runtime/identity/storage APIs. Full reference:
 4. Read the [v1.0.0 migration matrix](../../../docs/releases/1.0.0-compatibility.md)
    before modifying state or existing trigger contracts.
 5. If the host already has a populated `0.11.0` JSONL store, keep that
-   runtime and store. Do not point `1.0.0` at it. The unpublished
-   `1.1.0-next.1` export `mcp-event-intelligence/host/recovery` can diagnose
-   the refusal and stage a separate paused copy; `safeToResumeOrDeploy`
-   stays false. Do not change the consumer pin or claim a lossless upgrade.
+   runtime and store. Do not point `1.0.0` or unpublished `1.1.0` at it.
+   The unpublished stable `1.1.0` export `mcp-event-intelligence/host/recovery`
+   can diagnose the refusal and stage a separate paused copy;
+   `safeToResumeOrDeploy` stays false. There is no live activation and no
+   independent provider claim. Do not change the consumer pin, install
+   `1.1.0` as `latest`, or claim a lossless upgrade.
 
 ## Preferred path: host-neutral embedded EI
 

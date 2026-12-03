@@ -24,13 +24,16 @@ The immutable tagged release preserved **9/9 source-pinned required bounded SDK 
 
 Published npm `next` is `1.1.0-next.0` at commit `a66181733e81c79ad7f547b4b106e3520c13b39b`. Its ledger, `docs/releases/1.1.0-next.0-readiness.json`, is historical. Do not edit it or transfer its signoffs.
 
-The development line now uses package identity `1.1.0-next.1` and a separate blocked ledger, `docs/releases/1.1.0-next.1-readiness.json`. That version is **not** a release decision: wire compatibility stays the published 1.0.0 contract until a later review chooses a final version. `1.1.0-next.1` does not satisfy `^1.0.0`, is not npm `latest`, is not the current npm `next` tag, and is not an MCP Registry version (the Registry publisher rejects prerelease `server.json` versions). No required row is verified. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer. `--review-attestations` may pass while the candidate is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, republish `1.1.0-next.0`, or attempt to republish `1.0.0`.
+The source tree now uses unpublished stable package identity `1.1.0` and a separate blocked ledger, `docs/releases/1.1.0-readiness.json`. That ledger is the only stable contract besides historical `1.0.0`. `1.0.1`, `1.1.1`, `1.2.0`, and `2.0.0` remain unknown. `1.1.0` satisfies `^1.0.0` and would select npm `latest` after a future manual publish, so it is not an install target while the ledger is unsigned. It is not the current npm `latest` or `next` tag and not an MCP Registry publication. No required row is verified. Published 1.0.0 and 1.1.0-next.0 signoffs do not transfer.
+
+Abandoned unpublished `1.1.0-next.1` keeps `docs/releases/1.1.0-next.1-readiness.json` unchanged. Its unmerged source approvals, including `d419776022cffb9c90bd972f90e6f7753dd00dc1`, are rejected for `1.1.0`. `--review-attestations` may pass while the stable candidate is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, republish `1.1.0-next.0`, republish `1.0.0`, or publish `1.1.0` from this document.
 
 The 2026-11-02 npm screenshot of `0.11.0` (`latest`) / `0.12.0-next.1` (`next`) is historical and superseded by the 2026-11-11 release. Use the [current published v1.0.0 compatibility matrix](releases/1.0.0-compatibility.md) for installation and operator migration.
 
 ```sh
-# Read-only report for the package.json version. On the development line
-# this is the blocked 1.1.0-next.1 candidate, not a 1.0.0 or 1.1.0-next.0 authorization.
+# Read-only report for the package.json version. On this source tree
+# this is the blocked stable 1.1.0 candidate, not a 1.0.0, 1.1.0-next.0,
+# or abandoned 1.1.0-next.1 authorization.
 node scripts/evidence/v1-release-readiness.mjs --report
 
 # Published 1.0.0 tag and ledger provenance. Does not authorize this tree.
@@ -39,8 +42,9 @@ node scripts/evidence/v1-release-readiness.mjs --historical
 # Source-pinned strict preflight (NOT a publish command). Requires every
 # mandatory row of the version-scoped ledger, a prior reviewed main
 # ancestor, zero post-review drift outside that ledger, and exact HEAD.
-# The blocked 1.1.0-next.1 candidate fails here. Exact 1.0.0 still uses
+# The blocked 1.1.0 candidate fails here. Exact 1.0.0 still uses
 # docs/releases/v1-readiness.json and cannot be rebuilt from drifted source.
+# Exact 1.1.0 uses docs/releases/1.1.0-readiness.json only.
 EI_RELEASE_SOURCE_SHA="$(git rev-parse HEAD)" \
   node scripts/evidence/v1-release-readiness.mjs --strict
 ```
@@ -60,16 +64,18 @@ links, named reviewer, date and explicit verification procedure; PR review
 must verify both completeness and truth of those artifacts. A verified row
 must also contain an immutable 40-character `verification.sourceCommitSha`
 pointing to a **previously reviewed, frozen main-branch source commit**,
-not the attestation tip itself and not a published 1.0.0 commit reused for
-a later candidate. The strict publish/release check verifies that this
+not the attestation tip itself and not a published 1.0.0, published
+1.1.0-next.0, or abandoned 1.1.0-next.1 commit reused for a later candidate.
+The strict publish/release check verifies that this
 commit is an ancestor of the actual release HEAD and that the entire repo,
 except that version's readiness ledger, has no changes since the reviewed
 source. It is impossible for a committed file to contain its own commit
 hash; do not ask the ledger to sign itself. `--strict` also requires
 `EI_RELEASE_SOURCE_SHA` set to the actual checked-out HEAD. Exact `1.0.0`
-still uses the historical ledger. Any other known version uses its own
-ledger and stays blocked while required rows are unsigned. Unknown versions
-fail closed. Workflow runs derive the SHA from GitHub and recheck the Git
+still uses the historical ledger. Exact `1.1.0` uses
+`docs/releases/1.1.0-readiness.json` and stays blocked while required rows
+are unsigned. Abandoned `1.1.0-next.1` cannot become eligible. Unknown
+versions, including `1.0.1`, `1.1.1`, `1.2.0`, and `2.0.0`, fail closed. Workflow runs derive the SHA from GitHub and recheck the Git
 commit; neither `--report` nor a user-written reviewer string is independent
 evidence. A green `eligible-for-manual-review` means only all checked-in
 prerequisites are declared, not that an npm publish is safe or authorized.

@@ -6,7 +6,7 @@ The primary integration is to embed Event Intelligence once at the **harness lev
 
 > **Stable v1.0.0 is published**, with successful npm and MCP Registry release workflows on **2026-11-11**. Install an exact version (Node.js >=22), and review the [1.0.0 compatibility / operator migration matrix](releases/1.0.0-compatibility.md) before changing any existing host or durable store.
 >
-> The `0.12.0-next.1` preview and `0.11.0` releases are historical; upgrading a running multiworker deployment requires explicit host approval, a quiesced store, backup and tested restart/replay. Installing the package alone never migrates storage.
+> The `0.12.0-next.1` preview and `0.11.0` releases are historical; upgrading a running multiworker deployment requires explicit host approval, a quiesced store, backup and tested restart/replay. Installing the package alone never migrates storage. A newer unpublished package identity in this repository is not the install target and does not activate an old store.
 
 ```bash
 npm install --save-exact mcp-event-intelligence@1.0.0

@@ -57,6 +57,9 @@ jobs:
             # Registry-valid metadata for an npm-only integration candidate.
             echo "::notice::MCP Registry prerelease unsupported; never publish this version to MCP Registry"
           else
+            # Stable descriptors, including unpublished 1.1.0, must pass the
+            # official Registry schema validator. This command does not log
+            # in, publish, or write a remote Registry entry.
             ./mcp-publisher validate server.json
           fi
 

@@ -6,8 +6,10 @@ a runtime-specific adapter or a permission to resume old watches.
 
 ## Supported offline public API
 
-Unpublished candidate `1.1.0-next.1` exports `mcp-event-intelligence/host/recovery`.
+Unpublished stable candidate `1.1.0` exports `mcp-event-intelligence/host/recovery`.
 Published `1.0.0` does not. Published npm `next` `1.1.0-next.0` does not.
+Abandoned unpublished `1.1.0-next.1` is not the package identity. The export
+does not activate a legacy store and does not certify an external provider.
 The export is three offline operations:
 
 | Call | What the host gets | What stays false |
