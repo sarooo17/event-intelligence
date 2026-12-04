@@ -6,10 +6,9 @@ a runtime-specific adapter or a permission to resume old watches.
 
 ## Supported offline public API
 
-Prepared stable `1.1.0` exports `mcp-event-intelligence/host/recovery`.
-It is not published. Published `1.0.0` does not. Published npm `next`
-`1.1.0-next.0` does not. Retired unpublished `1.1.0-next.1` described the
-same offline export and was not published.
+Published stable `1.1.0` exports `mcp-event-intelligence/host/recovery`.
+Published `1.0.0` and `1.1.0-next.0` do not. Retired unpublished
+`1.1.0-next.1` described the same offline export and was not published.
 The export is three offline operations:
 
 | Call | What the host gets | What stays false |
@@ -72,7 +71,7 @@ the same **portable capabilities** through callbacks.
 
 The experimental bridge below is a **repository-local module for development/testing only**.
 It is **not** the `mcp-event-intelligence/host/recovery` export and it is **not**
-an available published npm subpath in v1.0.0 or in published `1.1.0-next.0`:
+an available published npm subpath in `1.1.0`, `1.0.0` or `1.1.0-next.0`:
 
 ```js
 import {

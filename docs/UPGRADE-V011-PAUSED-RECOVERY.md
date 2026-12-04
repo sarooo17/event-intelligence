@@ -163,7 +163,7 @@ a clone of the old EI Home unmodified.
   isolated test, not an operator command or public API that could
   accidentally enable old watches.
 
-**Muffin PR #962 stays Draft.** The repository-local offline reset ledger
+**Muffin PR #962 is ready for maintainer review, not a live migration.** The repository-local offline reset ledger
 can record a lossy receipt frontier for a rehearsal. It does not certify
 an independent provider, activate a paused candidate, or authorize an
 owner upgrade. Upstream maintainer review remains necessary before

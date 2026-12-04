@@ -4,12 +4,12 @@ The primary integration is to embed Event Intelligence once at the **harness lev
 
 ## 1. Embed the package and point it at the host registry
 
-> **Stable v1.0.0 is published**, with successful npm and MCP Registry release workflows on **2026-11-11**. Install an exact version (Node.js >=22), and review the [1.0.0 compatibility / operator migration matrix](releases/1.0.0-compatibility.md) before changing any existing host or durable store.
+> **Stable v1.1.0 is published**, with successful npm and MCP Registry release workflows on **2026-12-04**. Install an exact version (Node.js >=22). Before changing an existing host, review the [1.0.0 migration matrix](releases/1.0.0-compatibility.md) and [1.1.0 compatibility note](releases/1.1.0-compatibility.md). Populated 0.11.0 JSONL is not an in-place upgrade target; see [offline recovery](HOST-NEUTRAL-LEGACY-RECOVERY.md).
 >
 > The `0.12.0-next.1` preview and `0.11.0` releases are historical; upgrading a running multiworker deployment requires explicit host approval, a quiesced store, backup and tested restart/replay. Installing the package alone never migrates storage.
 
 ```bash
-npm install --save-exact mcp-event-intelligence@1.0.0
+npm install --save-exact mcp-event-intelligence@1.1.0
 ```
 
 This example uses host-owned MCP credentials and continuation authority. The bundled `dataDir` persistence is single-process reference infrastructure; shared hosts need the validated PostgreSQL store.

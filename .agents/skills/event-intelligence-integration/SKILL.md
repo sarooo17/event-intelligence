@@ -1,6 +1,6 @@
 ---
 name: event-intelligence-integration
-description: Integrate the published Event Intelligence v1.0 SDK into any existing AI agent, workflow host, or MCP-enabled runtime. Use when implementing durable event-triggered wakeups without polling the LLM, connecting existing host MCP clients, designing tenant/receipt boundaries, or testing EI conformance.
+description: Integrate the published Event Intelligence v1.1 SDK into any existing AI agent, workflow host, or MCP-enabled runtime. Use when implementing durable event-triggered wakeups without polling the LLM, connecting existing host MCP clients, designing tenant/receipt boundaries, or testing EI conformance.
 ---
 
 # Integrate Event Intelligence into an existing agent host
@@ -19,16 +19,14 @@ first, then use its actual runtime/identity/storage APIs. Full reference:
    continuation/resume entry point, durable receipt store, shutdown lifecycle
    and durable storage topology.
 3. Check the **installed package version** and `package.json.exports`.
-   The published stable release is `1.0.0` (2026-11-11); prefer an exact
-   pin. `0.12.0-next.1` is a superseded preview. The repository source
-   identity `1.1.0` is prepared and not published. Do not silently
+   The published stable release is `1.1.0` (2026-12-04); prefer an exact
+   pin. `0.12.0-next.1` is a superseded preview. Do not silently
    update existing consumers or change their durable state.
 4. Read the [v1.0.0 migration matrix](../../../docs/releases/1.0.0-compatibility.md)
-   before modifying state or existing trigger contracts. The prepared
-   [1.1.0 note](../../../docs/releases/1.1.0-compatibility.md) is not an
-   install instruction.
+   before modifying state or existing trigger contracts, together with the
+   [1.1.0 compatibility note](../../../docs/releases/1.1.0-compatibility.md).
 5. If the host already has a populated `0.11.0` JSONL store, keep that
-   runtime and store. Do not point `1.0.0` or prepared `1.1.0` at it. The
+   runtime and store. Do not point `1.0.0` or `1.1.0` at it. The
    `1.1.0` export `mcp-event-intelligence/host/recovery` can diagnose
    the refusal and stage a separate paused copy; `safeToResumeOrDeploy`
    stays false. Do not change the consumer pin or claim a lossless upgrade.
