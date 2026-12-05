@@ -96,7 +96,7 @@ const host = createLegacyRecoveryHostBridge({
     attestContinuity: async (evidence) => provider.verifyReplayFrontier(evidence),
   },
   checkpoints: {
-    // MUST read an actually persisted new EI source cursor.
+    // MUST read the actually persisted new EI source cursor AND its writer epoch.
     readDurable: async (request) => hostRuntime.readPersistedMcpCheckpoint(request),
   },
 });
@@ -144,6 +144,9 @@ host must read its **committed** source progress, then use
 `rehearsal.acknowledgePersistedCheckpoint({connectionId,eventName,cursor})`.
 A process crash before acknowledgment preserves a blocked recovery state;
 the checkpoint proof cannot be generated from EI's memory-only response.
+The host must read the epoch recorded alongside committed progress, not echo
+its current lease or the requested epoch. A missing or foreign epoch does not
+satisfy the barrier, even if the source, scope and cursor are identical.
 
 ## Host compatibility tests
 

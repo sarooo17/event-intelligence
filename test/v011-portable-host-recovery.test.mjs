@@ -135,7 +135,7 @@ async function fixture(kind, fn, { legacyCursor = 'old-cursor' } = {}) {
         try { raw = JSON.parse(await readFile(checkpointFile, 'utf8')); }
         catch { return null; }
         return {
-          runtimeId, tenantId, scopeId: 'default',
+          runtimeId, tenantId, scopeId: 'default', epoch: raw.epoch,
           connectionId: raw.connectionId, eventName: raw.eventName,
           cursor: raw.cursor,
           durable: raw.committed === true, gapUnresolved: raw.gapUnresolved,
@@ -193,6 +193,7 @@ for (const kind of ['queue', 'workflow']) {
         cursor: 'v1-new-checkpoint',
       }), failure('RECOVERY_HOST_CHECKPOINT_SOURCE_MISMATCH'));
       await writeFile(checkpointFile, JSON.stringify({
+        epoch: 'exclusive-epoch-1',
         connectionId: 'another-source', eventName: 'other.event',
         cursor: 'v1-new-checkpoint', committed: true,
         truncated: false, gapUnresolved: false,
@@ -211,10 +212,23 @@ for (const kind of ['queue', 'workflow']) {
         cursor: 'v1-new-checkpoint',
       }), failure('HOST_CHECKPOINT_NOT_DURABLE'));
       await writeFile(checkpointFile, JSON.stringify({
+        epoch: 'exclusive-epoch-1',
         connectionId: 'fixture-connection', eventName: 'fixture.changed',
         cursor: 'v1-new-checkpoint', committed: true,
         truncated: false, gapUnresolved: false,
       }));
+      // A stale (or unbound) durable row with the same cursor must not
+      // release the current writer's journal checkpoint barrier.
+      const current = JSON.parse(await readFile(checkpointFile, 'utf8'));
+      for (const epoch of [undefined, 'exclusive-epoch-0', 'foreign-epoch']) {
+        await writeFile(checkpointFile, JSON.stringify({...current, epoch}));
+        await assert.rejects(rehearsal.acknowledgePersistedCheckpoint({
+          connectionId: 'fixture-connection', eventName: 'fixture.changed',
+          cursor: 'v1-new-checkpoint',
+        }), failure('HOST_CHECKPOINT_NOT_DURABLE'));
+        assert.equal((await journal.status()).state, 'checkpoint-required');
+      }
+      await writeFile(checkpointFile, JSON.stringify(current));
       await rehearsal.acknowledgePersistedCheckpoint({
         connectionId: 'fixture-connection', eventName: 'fixture.changed',
         cursor: 'v1-new-checkpoint',
@@ -459,6 +473,7 @@ test('reference MCP server over HTTP + durable SQLite source replays from the ol
     };
     const ack = async (recovery, cursor) => {
       await writeFile(checkpointFile, JSON.stringify({
+        epoch: 'exclusive-epoch-1',
         connectionId: 'fixture-connection', eventName: 'fixture.changed',
         cursor, committed: true, gapUnresolved: false, truncated: false,
       }));
@@ -509,6 +524,7 @@ test('durable recovery refuses initial cursor skip and cold-restart cursor subst
       if (!initial) {
         await recovery.wrapConnection(connection(calls)).request('events/poll', pollArgs);
         await writeFile(checkpointFile, JSON.stringify({
+          epoch: 'exclusive-epoch-1',
           connectionId: 'fixture-connection', eventName: 'fixture.changed',
           cursor: 'v1-new-checkpoint', committed: true, gapUnresolved: false, truncated: false,
         }));
