@@ -123,7 +123,7 @@ export function createLegacyRecoveryHostBridge({
     return result;
   }
   async function readCheckpoint({ connectionId, eventName, cursor }) {
-    if (!validId(connectionId) || !validId(eventName) || !validCursor(cursor)) {
+    if (!validId(capturedEpoch) || !validId(connectionId) || !validId(eventName) || !validCursor(cursor)) {
       refuse('RECOVERY_HOST_CHECKPOINT_BINDING_REQUIRED');
     }
     let proof;
@@ -134,7 +134,8 @@ export function createLegacyRecoveryHostBridge({
       }));
     } catch (error) { throw safeHostError(error); }
     return proof?.runtimeId === runtimeId && proof?.tenantId === tenantId &&
-      proof?.scopeId === scopeId && proof?.connectionId === connectionId &&
+      proof?.scopeId === scopeId && proof?.epoch === capturedEpoch &&
+      proof?.connectionId === connectionId &&
       proof?.eventName === eventName && proof?.cursor === cursor &&
       proof?.durable === true && proof?.gapUnresolved === false &&
       proof?.truncated === false;
