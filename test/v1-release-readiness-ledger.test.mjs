@@ -9,6 +9,7 @@ import {
   evaluateV1Readiness, readV1Readiness, releaseContract,
   PUBLISHED_V1_RELEASE, verifyPublishedV1Provenance,
   PUBLISHED_NEXT_0_RELEASE, verifyPublishedNext0Provenance,
+  PUBLISHED_STABLE_11_RELEASE, verifyPublishedStable11Provenance,
   ABANDONED_NEXT_1_RELEASE,
   V1_REQUIRED_CRITERIA,V1_OPTIONAL_CRITERIA,verifyV1ReviewedSource,
 } from '../scripts/evidence/v1-release-readiness.mjs';
@@ -1041,4 +1042,59 @@ test('ledger-only PR can attest the current protected main source tip without se
     throw Error('self-attestation must fail before ancestry');
   },main);
   assert.ok(self.some(e=>e.includes('prior commit')));
+});
+
+
+test('published stable development audit protects immutable source, both refs and ledger',()=>{
+  const release=PUBLISHED_STABLE_11_RELEASE;
+  const historical=JSON.parse(readFileSync(new URL('../'+release.ledgerPath,import.meta.url)));
+  const head='a'.repeat(40),main='b'.repeat(40);
+  const calls=[];
+  const git=args=>{
+    calls.push(args);
+    if(args[0]==='rev-parse') return args[1]==='HEAD'?head:release.releaseCommitSha;
+    if(args[0]==='show') return JSON.stringify({version:release.version});
+    if(args[0]==='merge-base'||args[0]==='diff') return '';
+    throw Error('unexpected command');
+  };
+  assert.deepEqual(verifyPublishedStable11Provenance(historical,head,main,git),[]);
+  for(const target of [head,main]){
+    assert.ok(calls.some(args=>args[0]==='merge-base'&&args[3]===target));
+    assert.ok(calls.some(args=>args[0]==='diff'&&args[3]===target&&
+      args.at(-1)===release.ledgerPath));
+    const drift=verifyPublishedStable11Provenance(historical,head,main,args=>{
+      if(args[0]==='diff'&&args[3]===target) throw Error('changed ledger');
+      return git(args);
+    });
+    assert.ok(drift.some(error=>error.includes('Historical v1.1.0 readiness ledger differs')));
+  }
+  const moved=verifyPublishedStable11Provenance(historical,head,main,args=>
+    args[0]==='rev-parse'&&args[1]!== 'HEAD'?'c'.repeat(40):git(args));
+  assert.ok(moved.some(error=>error.includes('tag does not match')));
+  const wrong=structuredClone(historical);
+  wrong.criteria.find(row=>row.required).verification.sourceCommitSha=head;
+  assert.ok(verifyPublishedStable11Provenance(wrong,head,main,git)
+    .some(error=>error.includes('signoff source mismatch')));
+  assert.ok(verifyPublishedStable11Provenance(historical,'invalid',main,git).length);
+});
+
+test('published stable development audit passes on real history, never grants publication',()=>{
+  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  // Local shallow or synthetic fixture clones cannot prove release history;
+  // the explicit CI audit is mandatory and runs with fetch-depth 0.
+  let tag;
+  try { tag=execFileSync('git',['rev-parse','v1.1.0^{commit}'],{encoding:'utf8'}).trim(); }
+  catch { return; }
+  assert.equal(tag,PUBLISHED_STABLE_11_RELEASE.releaseCommitSha);
+  const r=runReleaseCli(['--published-stable-development'],{
+    EI_RELEASE_SOURCE_SHA:head,EI_RELEASE_REVIEWED_MAIN_SHA:head,
+  });
+  assert.equal(r.code,0,JSON.stringify(r.json));
+  assert.equal(r.json.status,'historical-provenance-intact');
+  assert.equal(r.json.publicationAuthorization,false);
+  assert.equal(r.json.autoPublish,false);
+  const invalid=runReleaseCli(['--published-stable-development'],{
+    EI_RELEASE_SOURCE_SHA:head,EI_RELEASE_REVIEWED_MAIN_SHA:'invalid',
+  });
+  assert.equal(invalid.code,1);
 });

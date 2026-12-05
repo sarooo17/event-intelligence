@@ -24,14 +24,13 @@ implement that host-owned contract.
 
 For an existing `0.11.0` installation with populated JSONL Pattern v2
 state, **do not let a newer binary adopt the old store**. Published
-`1.0.0` and this candidate both refuse that startup with
+`1.0.0` and `1.1.0` both refuse that startup with
 `EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE` and leave the files
 unchanged. Keep the `0.11.0` runtime and store in service. Do not disable
 automation because the new process refused to start, and do not write
 `pattern-v2-signature-contract.json` onto the old directory.
 
-On the prepared stable `1.1.0` identity, which is not published and is not
-a reason to change a consumer pin, the host can call the offline
+With published stable `1.1.0`, the host can call the offline
 export `mcp-event-intelligence/host/recovery`:
 
 - `diagnoseUnsupportedLegacyStartup({ dataDir, declaredVersion: '0.11.0' })`
@@ -81,13 +80,13 @@ calls which an agent must replace using APIs it actually found.
 
 ## 1. Install an explicitly chosen release
 
-Node.js **>=22**. The current published stable SDK is **1.0.0** (npm `latest` at the **2026-11-11** manual publish):
+Node.js **>=22**. The current published stable SDK is **1.1.0** (npm `latest` at the **2026-12-04** manual publish):
 
 ```sh
-npm install --save-exact mcp-event-intelligence@1.0.0
+npm install --save-exact mcp-event-intelligence@1.1.0
 ```
 
-Do **not** silently rewrite an existing consumer's pin, change its store in place or automatically promote prereleases. Check the actual installed version, use [v1 compatibility and persisted-state migration notes](releases/1.0.0-compatibility.md), and require a host-owned backup/restore and idempotent receipt/replay proof. The previous `0.12.0-next.1` preview is not the current recommendation. npm dist-tags can change, so always pin a verified version.
+Do **not** silently rewrite an existing consumer's pin, change its store in place or automatically promote prereleases. Check the actual installed version, use the [1.0.0 migration matrix](releases/1.0.0-compatibility.md) and [1.1.0 compatibility note](releases/1.1.0-compatibility.md), and require a host-owned backup/restore and idempotent receipt/replay proof. The previous `0.12.0-next.1` preview is not the current recommendation. npm dist-tags can change, so always pin a verified version.
 
 ## 2. Connect the host-neutral facade
 
@@ -228,5 +227,6 @@ or has independently certified the security of a deployed host, even though the 
 - [Host conformance](../conformance/README.md)
 - [Storage](STORAGE.md)
 - [Security](../SECURITY.md)
-- [Published v1.0.0 compatibility](releases/1.0.0-compatibility.md)
+- [Published v1.1.0 compatibility](releases/1.1.0-compatibility.md)
+- [v1.0.0 migration matrix](releases/1.0.0-compatibility.md)
 - [SDK readiness vs. production certification](V1-SDK-RELEASE-SCOPE.md)

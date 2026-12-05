@@ -61,6 +61,16 @@ export const PUBLISHED_V1_RELEASE = Object.freeze({
   ledgerPath:'docs/releases/v1-readiness.json',
 });
 
+// Stable 1.1.0 has now been published. Its source approval is historical,
+// not permission to publish any later development tree.
+export const PUBLISHED_STABLE_11_RELEASE = Object.freeze({
+  version:'1.1.0',
+  tag:'v1.1.0',
+  releaseCommitSha:'97b6512205367b027e418f20b73e77c802fd0816',
+  reviewedSourceSha:'fb2f4c27e0831da6f38fadbeb659ad244ced83fe',
+  ledgerPath:'docs/releases/1.1.0-readiness.json',
+});
+
 const PUBLISHED_V1_SOURCE_SHAS = new Set([
   PUBLISHED_V1_RELEASE.releaseCommitSha,
   PUBLISHED_V1_RELEASE.reviewedSourceSha,
@@ -493,12 +503,85 @@ export function readV1Readiness(cwd = new URL('../../',import.meta.url), options
   return evaluateV1Readiness(ledger,version,options);
 }
 
+/**
+ * Audit the published stable release independently of the development tree.
+ * Only the immutable tag and ledger carry the old signoffs. Never use this
+ * function for --strict or to approve a new release.
+ */
+export function verifyPublishedStable11Provenance(ledger, headSha, trustedMainSha,
+  runGit = args => execFileSync('git',args,
+    {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()) {
+  const release=PUBLISHED_STABLE_11_RELEASE;
+  const errors=[];
+  if(!/^[0-9a-f]{40}$/.test(headSha??'') ||
+     !/^[0-9a-f]{40}$/.test(trustedMainSha??'')){
+    return ['Invalid development HEAD or trusted main SHA'];
+  }
+  const check=(args,message)=>{
+    try { runGit(args); } catch { errors.push(message); }
+  };
+  try {
+    if(runGit(['rev-parse','HEAD'])!==headSha)
+      errors.push('Checked-out HEAD does not match immutable workflow source SHA');
+    if(runGit(['rev-parse',release.tag+'^{commit}'])!==release.releaseCommitSha)
+      errors.push('Published v1.1.0 tag does not match immutable release commit');
+    if(JSON.parse(runGit(['show',release.releaseCommitSha+':package.json'])).version
+        !==release.version)
+      errors.push('Immutable v1.1.0 package version mismatch');
+  } catch {
+    errors.push('Cannot verify immutable v1.1.0 release identity');
+  }
+  check(['merge-base','--is-ancestor',release.reviewedSourceSha,release.releaseCommitSha],
+    'Reviewed v1.1.0 source is not an ancestor of its release');
+  check(['diff','--quiet',release.reviewedSourceSha,release.releaseCommitSha,'--','.',
+    ':(exclude)'+release.ledgerPath],
+    'Published v1.1.0 source differs outside its readiness ledger');
+  for(const target of new Set([headSha,trustedMainSha])){
+    check(['merge-base','--is-ancestor',release.releaseCommitSha,target],
+      'Published v1.1.0 release is not an ancestor of '+target);
+    check(['diff','--quiet',release.releaseCommitSha,target,'--',release.ledgerPath],
+      'Historical v1.1.0 readiness ledger differs from immutable publication: '+target);
+  }
+  check(['diff','--quiet',headSha,'--',release.ledgerPath],
+    'Working tree v1.1.0 readiness ledger differs from checked-out source');
+  const shape=evaluateV1Readiness(ledger,release.version);
+  errors.push(...shape.errors);
+  if(shape.status!=='eligible-for-manual-review')
+    errors.push('Immutable stable v1.1.0 ledger lacks its required approvals');
+  for(const row of Array.isArray(ledger?.criteria)?ledger.criteria:[]){
+    if(row?.required===true && row.verification?.sourceCommitSha!==release.reviewedSourceSha)
+      errors.push('Historical stable v1.1.0 signoff source mismatch: '+row.id);
+  }
+  return errors;
+}
+
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const mode=process.argv[2]??'--report';
-  if(!['--report','--strict','--review-attestations','--historical'].includes(mode) ||
+  if(!['--report','--strict','--review-attestations','--historical','--published-stable-development'].includes(mode) ||
       process.argv.length>3) {
-    console.error('Usage: node scripts/evidence/v1-release-readiness.mjs [--report|--strict|--review-attestations|--historical]');
+    console.error('Usage: node scripts/evidence/v1-release-readiness.mjs [--report|--strict|--review-attestations|--historical|--published-stable-development]');
     process.exitCode=2;
+  } else if(mode==='--published-stable-development') {
+    // Explicit, non-publishing post-release development audit. It is not
+    // selected by --strict or the manual publication workflows.
+    let ledger=null;
+    try {
+      ledger=JSON.parse(readFileSync(new URL(
+        '../../'+PUBLISHED_STABLE_11_RELEASE.ledgerPath,import.meta.url)));
+    } catch { /* missing ledger fails closed below */ }
+    const errors=ledger
+      ? verifyPublishedStable11Provenance(ledger,process.env.EI_RELEASE_SOURCE_SHA,
+          process.env.EI_RELEASE_REVIEWED_MAIN_SHA)
+      : ['Missing published v1.1.0 readiness ledger'];
+    console.log(JSON.stringify({
+      schema:'event-intelligence.v1-readiness-report.v1',
+      role:'published-stable-development-audit',
+      targetVersion:'1.1.0',
+      status:errors.length?'blocked':'historical-provenance-intact',
+      autoPublish:false,publicationAuthorization:false,
+      blocked:errors.length?['historical-provenance-failed']:[],errors,
+    },null,2));
+    if(errors.length) process.exitCode=1;
   } else if(mode==='--historical') {
     // Published 1.0.0 provenance is independent of the candidate package
     // version and of candidate HEAD. Intact history is not authorization
