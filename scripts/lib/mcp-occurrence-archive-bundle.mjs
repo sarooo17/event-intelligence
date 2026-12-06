@@ -1,4 +1,5 @@
-import { randomUUID, createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import { getSignatureSuite } from './crypto-signature-suites.mjs';
 import { parseUnambiguousAuditArchiveJson } from './audit-archive-json-integrity.mjs';
 import { assertAuditJsonNumberPrecision } from './audit-precision-safety.mjs';
 import { constants } from 'node:fs';
@@ -212,6 +213,7 @@ export function readMcpOccurrenceArchiveReplayWindow(bundle,{
  * expected tenant and Ed25519 public key outside the database/archive.
  */
 const SOURCE_WITNESS_SCHEMA = 'event-intelligence.mcp-occurrence-witness.v1';
+const witnessSuite=getSignatureSuite('Ed25519');
 const sourceWitnessKeys = Object.freeze([
   'archiveBytes','archiveSha256','checkpoint','keyId','schema','signature',
 ]);
@@ -273,13 +275,11 @@ export async function signMcpOccurrenceArchiveWitness({
   if(!verifyMcpOccurrenceArchiveBundle(archive,{trustedCheckpoint})){
     throw new Error('Refusing to sign incomplete or untrusted source archive');
   }
-  const key=createPrivateKey(privateKeyPem);
-  if(key.asymmetricKeyType!=='ed25519'){
-    throw new TypeError('Source archive witness only accepts Ed25519 private keys');
-  }
+  const key=witnessSuite.parsePrivateKey(privateKeyPem,
+    'Source archive witness only accepts Ed25519 private keys');
   const body=sourceWitnessBody(snapshot,trustedCheckpoint,keyId);
   return Object.freeze({
-    ...body,signature:sign(null,sourceWitnessMessage(body),key).toString('base64'),
+    ...body,signature:witnessSuite.sign(sourceWitnessMessage(body),key).toString('base64'),
   });
 }
 
@@ -312,12 +312,11 @@ export async function verifyMcpOccurrenceArchiveWitness({
   const snapshot=Buffer.from(archiveBytes);
   if(sourceDigest(snapshot)!==witness.archiveSha256)return false;
   try{
-    const key=createPublicKey(trustedPublicKeyPem);
-    if(key.asymmetricKeyType!=='ed25519')return false;
+    const key=witnessSuite.parsePublicKey(trustedPublicKeyPem);
     const signature=Buffer.from(witness.signature,'base64');
-    if(signature.length!==64)return false;
+    if(signature.length!==witnessSuite.signatureBytes)return false;
     const body=sourceWitnessBody(snapshot,trustedCheckpoint,expectedKeyId);
-    if(!verify(null,sourceWitnessMessage(body),key,signature))return false;
+    if(!witnessSuite.verify(sourceWitnessMessage(body),key,signature))return false;
     return verifyMcpOccurrenceArchiveBundle(
       parseStrictSourceArchive(snapshot),{trustedCheckpoint});
   }catch{return false;}
