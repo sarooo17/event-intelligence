@@ -784,3 +784,39 @@ for (const kind of ['queue', 'workflow']) {
     });
   });
 }
+
+
+for (const kind of ['queue', 'workflow']) {
+  test(`${kind} confirmed receipt disappearing after cold reopen never authorizes redispatch`, async () => {
+    await scenario(kind, async ({ old, resetDir, adapter, rehearsalFor }) => {
+      const archive = await digestDirectory(old);
+      const rehearsal = await rehearsalFor('create');
+      const contract = await seal(rehearsal, resetDir);
+      const wake = {
+        eventId: 'new-occurrence', receiptId: 'new-receipt',
+        wakeId: 'new-wake', triggerId: 'old-watch', triggerVersion: '1',
+      };
+      const first = await contract.dispatchScopedEffect(dispatchInput(rehearsal, adapter, wake));
+      assert.equal(first.outcome, 'confirmed');
+      assert.equal((await adapter.effects()).length, 1);
+      const reopened = await rehearsalFor('open');
+      const cold = await seal(reopened, resetDir, 'open');
+      let calls = 0;
+      // Model authoritative ledger loss or inconsistent read after restart;
+      // even an explicit absent response cannot undo a confirmed EI intent.
+      await assert.rejects(cold.dispatchScopedEffect(dispatchInput(reopened, adapter, wake, {
+        lookupHostReceipt: async () => ({ outcome: 'absent' }),
+        performHostEffect: async () => { calls += 1; },
+      })), code('RESET_EFFECT_OUTCOME_AMBIGUOUS'));
+      assert.equal((await cold.status()).newReceipts[0].outcome, 'unknown');
+      const again = await seal(await rehearsalFor('open'), resetDir, 'open');
+      await assert.rejects(again.dispatchScopedEffect(dispatchInput(reopened, adapter, wake, {
+        performHostEffect: async () => { calls += 1; },
+      })), code('RESET_EFFECT_OUTCOME_AMBIGUOUS'));
+      assert.equal(calls, 0);
+      assert.equal((await adapter.effects()).length, 1);
+      assert.equal(await digestDirectory(old), archive);
+      assert.equal(again.safeToResumeOrDeploy, false);
+    });
+  });
+}
