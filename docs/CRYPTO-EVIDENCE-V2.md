@@ -68,6 +68,29 @@ References:
 - https://nodejs.org/api/crypto.html
 - https://csrc.nist.gov/pubs/fips/204/final
 
+## Independent known-answer verification
+
+The Node 24 native CI lane additionally verifies a bounded public subset of
+NIST ACVP sample data from [source commit c719d09](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files).
+`test/fixtures/ml-dsa65-acvp-empty-context.json` contains only public key,
+message, signature and provenance, never the source private keys. Both
+cases are external-interface pure ML-DSA-65 with empty context, matching
+this prototype's supported profile.
+
+- sigGen FIPS204 group 3 case 45: the public key from internalProjection,
+  original message from prompt and signature from expectedResults are
+  cross-checked at extraction. The independently generated signature
+  must verify.
+- sigVer FIPS204 group 3 case 40: the original prompt signature and key
+  must fail verification, as specified by expectedResults.
+
+The public key octets are wrapped in the RFC 9881 SPKI encoding for
+ML-DSA-65 in the test only. The suite does not implement the primitive.
+Tests also mutate the positive vector's message and signature.
+These are independent known-answer verification inputs, not a complete
+ACVP validation campaign, independent verification of EI-generated
+signatures by a second provider, or FIPS certification.
+
 ## Remaining work
 
 Independent protocol review, standard-format interoperability assessment
