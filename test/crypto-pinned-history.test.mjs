@@ -26,7 +26,7 @@ function fixture(){
   const observation={schema:'ei.experimental.evidence-observation.v1',purpose,scopeId,
     policyRevision:1,policyDigest:hash(encode(first)),sequence:20,
     envelopeDigest:hash(envelope),checkpointDigest:hash(checkpoint)};
-  const history=rows=>({historyBytes:encode(rows),trust:{purpose,scopeId,headDigest:hash(encode(rows.at(-1))),headRevision:rows.length}});
+  const history=(rows,asOfSequence=rows.at(-1).sequence)=>({historyBytes:encode(rows),trust:{purpose,scopeId,headDigest:hash(encode(rows.at(-1))),headRevision:rows.length,asOfSequence}});
   const observed=o=>({observationBytes:encode(o),observationDigest:hash(encode(o))});
   const inputs={...history([first,second]),...observed(observation),envelope,payload,checkpoint};
   const verify=extra=>verifyPinnedHistoricalEvidence({...inputs,...extra});
@@ -73,4 +73,31 @@ test('revocation permits only prior independently observed history; compromise o
   assert.equal(f.verify({...f.history([f.first,revoked]),...f.observed({...f.observation,sequence:31})}).verified,false);
   const compromised=f.revision(3,40,hash(encode(revoked)),[entry(f.old,'compromised'),entry(f.next)]);
   assert.equal(f.verify(f.history([f.first,revoked,compromised])).verified,false);
+});
+
+test('current-policy observations after rotation require a separately pinned authority high-water mark',()=>{
+  const f=fixture(),policy={purpose:'audit-archive',scopeId:'tenant-a',
+    requiredSigners:[{keyId:f.next.keyId,algorithm:f.next.algorithm,publicKeyPem:f.next.publicKeyPem}]};
+  const envelope=signExperimentalEvidence({payload:f.inputs.payload,checkpoint:f.inputs.checkpoint,policy,
+    signers:[{keyId:f.next.keyId,privateKeyPem:f.next.privateKeyPem}]});
+  const observation={...f.observation,policyRevision:2,policyDigest:hash(encode(f.second)),
+    sequence:35,envelopeDigest:hash(envelope)};
+  const observed=f.observed(observation);
+  const inputs={...observed,envelope};
+  assert.equal(f.verify(inputs).verified,false);
+  assert.equal(f.verify({...inputs,...f.history([f.first,f.second],35)}).verified,true);
+  assert.equal(f.verify({...inputs,...f.history([f.first,f.second],34)}).verified,false);
+  assert.equal(f.verify({...inputs,...f.history([f.first,f.second],29)}).verified,false);
+  assert.equal(f.verify({...inputs,trust:{...f.inputs.trust,asOfSequence:undefined}}).verified,false);
+  // A fresh independently authenticated head showing compromise wins.
+  const suspended=f.revision(3,40,hash(encode(f.second)),[entry(f.old,'retired'),entry(f.next,'compromised')]);
+  assert.equal(f.verify({...inputs,...f.history([f.first,f.second,suspended],50)}).verified,false);
+});
+
+test('emergency suspension may retain historical verification without authorizing any active signer',()=>{
+  const f=fixture();
+  const suspended=f.revision(3,40,hash(encode(f.second)),[entry(f.old,'retired'),entry(f.next,'revoked')]);
+  assert.equal(f.verify(f.history([f.first,f.second,suspended],45)).verified,true);
+  const observed=f.observed({...f.observation,policyRevision:3,policyDigest:hash(encode(suspended)),sequence:42});
+  assert.equal(f.verify({...f.history([f.first,f.second,suspended],45),...observed}).verified,false);
 });
