@@ -217,7 +217,7 @@ try{
     env:{TYPESAFE_API_KEY:'',RUNTIME_WAKE_TARGETS_JSON:'{}',TEMPORAL_TICK_MS:'100000',WAKE_RETRY_TICK_MS:'100000'},
     mcp:{list:()=>[]},
     runtime:{deliver:()=>{throw Error('PAUSED_WATCH_EFFECT');},
-      resolveContext:()=>({owner:{type:'user',principal_id:scopedPrincipal,tenant_id:scopedTenant},
+      resolveContext:()=>({owner:{type:'owner',principal_id:scopedPrincipal,tenant_id:scopedTenant},
         actor:{type:'agent',principal_id:scopedPrincipal,tenant_id:scopedTenant}}),
       control:()=>({action:'return',result:{ok:false,error:{code:'NO_MUTATIONS'}}})}});
   try{
@@ -225,11 +225,15 @@ try{
     const tool=inspection.toolCatalog.get('trigger_inspect');
     assert.ok(tool);
     const owned=await tool.execute({trigger_id:triggerId},{});
+    stage='authorized-owner-inspect';
     assert.equal(owned.ok,true);
+    stage='foreign-owner-inspect';
     scopedPrincipal='foreign-owner';
     assert.equal((await tool.execute({trigger_id:triggerId},{})).ok,false);
+    stage='foreign-tenant-inspect';
     scopedPrincipal=ownerPrincipalId;scopedTenant='foreign-tenant';
     assert.equal((await tool.execute({trigger_id:triggerId},{})).ok,false);
+    stage='paused-state-check';
     assert.equal((await inspection.host.store.getTriggerState(triggerId,triggerVersion)).status,'paused');
   }finally{await inspection.close();}
   stage='actual-process-restart';
