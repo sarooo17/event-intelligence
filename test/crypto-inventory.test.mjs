@@ -60,3 +60,20 @@ test('real repository inventory covers known cryptographic and external boundari
   assert.equal(report.files.some(x=>x.path==='package-lock.json'&&x.scope==='dependency-manifest'),true);
   assert.equal(report.files.some(x=>x.path==='.github/workflows/publish-npm.yml'&&x.scope==='infrastructure'),true);
 });
+
+test('Go cross-provider oracle and deployment/auth configuration are in discovery scope',()=>{
+  const text="import \"crypto/rand\"\nimport \"github.com/cloudflare/circl/sign/mldsa/mldsa65\"\n"+
+    "pub, private, err := mldsa65.GenerateKey(rand.Reader)\n"+
+    "const sslmode = 'verify-full';\n";
+  const result=classifyCryptoCandidates(text);
+  assert.deepEqual(result.find(c=>c.category==='crypto-module').lines,[1,2]);
+  assert.deepEqual(result.find(c=>c.category==='asymmetric-signature').lines,[2,3]);
+  assert.deepEqual(result.find(c=>c.category==='randomness').lines,[3]);
+  assert.deepEqual(result.find(c=>c.category==='transport-or-auth').lines,[4]);
+  const report=inventoryCrypto();
+  const oracle=report.files.find(f=>f.path==='test/fixtures/crypto-circl-oracle.go');
+  assert.equal(oracle?.scope,'test-conformance');
+  assert.ok(oracle.candidates.some(c=>c.category==='asymmetric-signature'));
+  assert.ok(oracle.candidates.some(c=>c.category==='randomness'));
+  assert.equal(report.files.find(f=>f.path==='server.json')?.scope,'infrastructure');
+});
