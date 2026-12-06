@@ -3,7 +3,8 @@ import {getExperimentalSignatureSuite} from './crypto-experimental-suites.mjs';
 import {verifyExperimentalEvidence} from './crypto-envelope-v2.mjs';
 
 // Private offline prototype. The host MUST authenticate the exact history
-// head digest and the observation digest independently, including freshness
+// head digest/revision, authority high-water mark and observation digest
+// independently, including freshness
 // and order semantics. This module does not discover or authenticate roots,
 // establish UTC time, or authorize new signing, replay, renewal or deployment.
 const HASH=/^[a-f0-9]{96}$/;
@@ -28,9 +29,10 @@ function canonicalInput(bytes,max){
 }
 
 function parseHistory(historyBytes,trust){
-  if(!exact(trust,['purpose','scopeId','headDigest','headRevision'])||
+  if(!exact(trust,['purpose','scopeId','headDigest','headRevision','asOfSequence'])||
     !PURPOSES.has(trust.purpose)||!valid(trust.scopeId,SCOPE)||
-    !valid(trust.headDigest,HASH)||!sequence(trust.headRevision))refuse();
+    !valid(trust.headDigest,HASH)||!sequence(trust.headRevision)||
+    !sequence(trust.asOfSequence))refuse();
   const {copy,parsed}=canonicalInput(historyBytes,MAX_BYTES);
   if(!Array.isArray(parsed)||parsed.length<1||parsed.length>MAX_HISTORY||
     parsed.length!==trust.headRevision)refuse();
@@ -71,7 +73,10 @@ function parseHistory(historyBytes,trust){
     }
     if(known.size!==seen.size||known.size>MAX_KEYS)refuse(); // no history erasure
     const active=keys.filter(k=>k.status==='active');
-    if(active.length<1||active.length>4)refuse();
+    // Permit an authenticated emergency suspension of all signing keys.
+    // An empty active set cannot verify any new observation; historical
+    // revisions remain available subject to the known lifecycle status.
+    if(active.length>4)refuse();
     const canonical={schema:row.schema,purpose:row.purpose,scopeId:row.scopeId,
       revision:row.revision,sequence:row.sequence,previousDigest:row.previousDigest,keys};
     const digest=hash(encode(canonical));
@@ -79,7 +84,8 @@ function parseHistory(historyBytes,trust){
       requiredSigners:active.map(({algorithm,keyId,publicKeyPem})=>({algorithm,keyId,publicKeyPem}))}});
     predecessor=digest;previousSequence=row.sequence;
   }
-  if(predecessor!==trust.headDigest||!encode(revisions.map(x=>x.canonical)).equals(copy))refuse();
+  if(predecessor!==trust.headDigest||previousSequence>trust.asOfSequence||
+    !encode(revisions.map(x=>x.canonical)).equals(copy))refuse();
   return {revisions,known};
 }
 
@@ -102,11 +108,12 @@ export function verifyPinnedHistoricalEvidence({
        !valid(o.policyDigest,HASH)||o.envelopeDigest!==hash(envelope)||
        o.checkpointDigest!==hash(checkpoint))return result;
     const revision=revisions[o.policyRevision-1],next=revisions[o.policyRevision];
-    if(!revision||revision.digest!==o.policyDigest||o.sequence<revision.canonical.sequence||
+    if(!revision||revision.policy.requiredSigners.length===0||revision.digest!==o.policyDigest||o.sequence<revision.canonical.sequence||
       (next&&o.sequence>=next.canonical.sequence))return result;
-    // The independently pinned history must be at least as recent as the
-    // observation. The host must additionally establish its current freshness.
-    if(o.sequence>revisions.at(-1).canonical.sequence)return result;
+    // asOfSequence is the independently authenticated high-water mark of
+    // the same ordered authority domain, not the last key rotation sequence.
+    // The host must prove the policy head is complete/current at that mark.
+    if(o.sequence>trust.asOfSequence)return result;
     const canonical={schema:o.schema,purpose:o.purpose,scopeId:o.scopeId,
       policyRevision:o.policyRevision,policyDigest:o.policyDigest,sequence:o.sequence,
       envelopeDigest:o.envelopeDigest,checkpointDigest:o.checkpointDigest};
