@@ -81,7 +81,14 @@ try{
     '-H','Accept: application/timestamp-reply','--data-binary','@'+file('request.tsq')]);
   assert.ok(read('response.tsr').length>0&&read('response.tsr').length<=131072);
   stage='offline-verification';
-  const chain=['-CAfile','ca.pem','-no-CApath','-no-CAstore','-untrusted','tsa.pem'];
+  // OpenSSL ts 3.0 accepts explicit CAfile/CApath, not the generic
+  // verify command's -no-CApath/-no-CAstore switches. Independently
+  // validate the exact pinned leaf against ONLY the pinned root using
+  // verify -trusted (no default CA lookup); then identify the actual CMS
+  // signer below. A system trust root cannot substitute for either pin.
+  mkdirSync(file('empty-ca-dir'),{mode:0o700});
+  openssl('verify','-trusted','ca.pem','-purpose','timestampsign','tsa.pem');
+  const chain=['-CAfile','ca.pem','-CApath','empty-ca-dir','-untrusted','tsa.pem'];
   openssl('ts','-verify','-queryfile','request.tsq','-in','response.tsr',...chain);
   openssl('ts','-verify','-data','anchor.json','-in','response.tsr',...chain);
   // Identify the actual CMS signer, not merely a certificate included
@@ -104,6 +111,7 @@ try{
   assert.equal(verifyAuthorityAnchoredHistoricalEvidence({...input,anchorBytes:encode(tampered)}).verified,false);
   // Timestamp presence is not policy freshness, authorization, certificate
   // revocation evidence, a qualified timestamp or PQ protection of the TSA.
+  stage='verified-token-time';
   const text=openssl('ts','-reply','-in','response.tsr','-text');
   const time=text.split('\n').find(l=>l.startsWith('Time stamp: '));
   assert.ok(time,'verified token must contain genTime');
