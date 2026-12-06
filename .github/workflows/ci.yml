@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test test/crypto-signature-suites.test.mjs test/crypto-envelope-v2.test.mjs test/crypto-ml-dsa65.test.mjs
+      - run: node --test test/crypto-signature-suites.test.mjs test/crypto-envelope-v2.test.mjs test/crypto-ml-dsa65.test.mjs test/crypto-ml-dsa65-acvp.test.mjs
 
   postgres-ha:
     runs-on: ubuntu-latest
