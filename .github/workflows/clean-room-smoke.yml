@@ -1,25 +1,9 @@
 name: Clean-room Smoke
 
 on:
+  # packed-package is a required branch-protection check. A path filter
+  # can suppress it entirely and block otherwise valid documentation PRs.
   pull_request:
-    paths:
-      - ".github/workflows/clean-room-smoke.yml"
-      - "README.md"
-      - "docs/examples/packed-simple-trigger.mjs"
-      - "docs/examples/packed-headless-host.mjs"
-      - "docs/examples/packed-managed-consumer.mjs"
-      - "docs/examples/packed-multi-target-host.mjs"
-      - "docs/examples/packed-typed-simple-trigger.mts"
-      - "docs/SIMPLE-TRIGGER-AUTHORING.md"
-      - "docs/QUICKSTART.md"
-      - "docs/releases/**"
-      - "test/**" # Required packed-package status must run on test-only PRs
-      - "package.json"
-      - "package-lock.json"
-      - "server.json"
-      - "src/**"
-      - "scripts/**"
-      - "bin/**"
   workflow_dispatch:
 
 permissions:
