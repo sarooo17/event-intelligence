@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createHash,generateKeyPairSync} from 'node:crypto';
+import {createHash,createPublicKey,generateKeyPairSync,sign} from 'node:crypto';
 import {signExperimentalEvidence} from '../scripts/evidence/crypto-envelope-v2.mjs';
-import {verifyPinnedHistoricalEvidence} from '../scripts/evidence/crypto-pinned-history.mjs';
+import {verifyPinnedHistoricalEvidence,verifyAuthorityAnchoredHistoricalEvidence} from '../scripts/evidence/crypto-pinned-history.mjs';
 
 const encode=x=>Buffer.from(JSON.stringify(x));
 const hash=x=>createHash('sha384').update(x).digest('hex');
@@ -100,4 +100,46 @@ test('emergency suspension may retain historical verification without authorizin
   assert.equal(f.verify(f.history([f.first,f.second,suspended],45)).verified,true);
   const observed=f.observed({...f.observation,policyRevision:3,policyDigest:hash(encode(suspended)),sequence:42});
   assert.equal(f.verify({...f.history([f.first,f.second,suspended],45),...observed}).verified,false);
+});
+
+
+function signedAnchor(f,authority,overrides={}){
+  const transcript={schema:'ei.experimental.history-authority-anchor.v1',
+    purpose:f.inputs.trust.purpose,scopeId:f.inputs.trust.scopeId,
+    authorityKeyId:authority.keyId,authorityAlgorithm:authority.algorithm,
+    authorityFingerprint:hash(createPublicKey(authority.publicKeyPem).export({format:'der',type:'spki'})),
+    headDigest:f.inputs.trust.headDigest,headRevision:f.inputs.trust.headRevision,
+    asOfSequence:f.inputs.trust.asOfSequence,observationDigest:f.inputs.observationDigest,...overrides};
+  const signature=sign(null,encode(transcript),authority.privateKeyPem).toString('base64');
+  const anchorBytes=encode({...transcript,signature});
+  const authorityPolicy={purpose:f.inputs.trust.purpose,scopeId:f.inputs.trust.scopeId,
+    keyId:authority.keyId,algorithm:authority.algorithm,publicKeyPem:authority.publicKeyPem,
+    expectedAnchorDigest:hash(anchorBytes),minimumSequence:30};
+  return {anchorBytes,authorityPolicy};
+}
+test('separately signed authority binds exact history and observation to independently pinned head',()=>{
+  const f=fixture(),authority=key('independent-authority');
+  const a=signedAnchor(f,authority);
+  const verify=extra=>verifyAuthorityAnchoredHistoricalEvidence({...f.inputs,...a,...extra});
+  assert.deepEqual(verify({}),{verified:true,historicalOnly:true,authorizedToSignOrReplay:false,policyRevision:1});
+  assert.equal(verify({authorityPolicy:{...a.authorityPolicy,expectedAnchorDigest:'0'.repeat(96)}}).verified,false);
+  assert.equal(verify({authorityPolicy:{...a.authorityPolicy,minimumSequence:31}}).verified,false);
+  assert.equal(verify({authorityPolicy:{...a.authorityPolicy,publicKeyPem:key('other').publicKeyPem}}).verified,false);
+  assert.equal(verify({authorityPolicy:{...a.authorityPolicy,scopeId:'tenant-b'}}).verified,false);
+  assert.equal(verify({authorityPolicy:{...a.authorityPolicy,algorithm:'unknown-suite'}}).verified,false);
+  assert.equal(verify({observationBytes:encode({...f.observation,sequence:21})}).verified,false);
+  assert.equal(verify({historyBytes:encode([f.first])}).verified,false);
+  // Even if a caller accidentally pins tampered bytes, their authority
+  // signature must still verify; changing a field cannot be authenticated.
+  const altered=encode({...JSON.parse(a.anchorBytes),asOfSequence:31});
+  assert.equal(verify({anchorBytes:altered,authorityPolicy:{...a.authorityPolicy,expectedAnchorDigest:hash(altered)}}).verified,false);
+  const whitespace=Buffer.concat([a.anchorBytes,Buffer.from(' ')]);
+  assert.equal(verify({anchorBytes:whitespace,authorityPolicy:{...a.authorityPolicy,expectedAnchorDigest:hash(whitespace)}}).verified,false);
+});
+test('archive signer cannot act as its own historical authority, even under a different key ID',()=>{
+  const f=fixture();
+  const a=signedAnchor(f,{...f.old,keyId:'pretend-independent'});
+  assert.equal(verifyAuthorityAnchoredHistoricalEvidence({...f.inputs,...a}).verified,false);
+  const b=signedAnchor(f,{...f.next,keyId:'pretend-independent'});
+  assert.equal(verifyAuthorityAnchoredHistoricalEvidence({...f.inputs,...b}).verified,false);
 });
