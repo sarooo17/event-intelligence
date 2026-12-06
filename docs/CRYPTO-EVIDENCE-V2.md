@@ -91,6 +91,88 @@ These are independent known-answer verification inputs, not a complete
 ACVP validation campaign, independent verification of EI-generated
 signatures by a second provider, or FIPS certification.
 
+## Key lifecycle and independent historical evidence (proposed)
+
+This is the lifecycle design for acceptance 5 of #453. The current v2
+prototype verifies exact bytes against a caller-supplied policy; it does not
+resolve historical policy, establish time, enforce revocation or authorize
+renewal. A valid mathematical signature is not an acceptance decision.
+
+### Policy and trust ownership
+
+The host or an independent evidence authority owns an authenticated,
+append-only policy history. Each policy revision must bind purpose, scope,
+format, exact signer IDs, algorithms and key fingerprints, a predecessor
+policy digest and a monotonically increasing revision. Pin its root and
+latest committed revision independently of the archive and signing keys.
+No sender-selected policy, untrusted key URL, downgrade, reuse of a key
+identity with different material, or rollback to a stale policy. The
+existing experimental envelope binds the signer set but not a policy
+revision; a future versioned format must bind the policy revision/digest
+before supporting lifecycle-aware verification.
+
+Maintain separate key states (active, retired, revoked, compromised,
+unknown). A key can be retired for new signing without erasing its
+historical verification material. Revocation/compromise time and reason
+must be authenticated independently, not inferred from a timestamp carried
+in the signed evidence. Unknown status or unverified policy history
+requires refusal, not an assumed active key. Host-held signing keys and
+authority/anchor keys are separate trust domains; EI must not require
+exporting production private keys.
+
+### Decision matrix
+
+| Requested operation | Required independent inputs | Disposition |
+| --- | --- | --- |
+| New evidence | Latest authenticated policy, exact active signer set, current authorized checkpoint | Require all signatures; reject old policy, retired/revoked/unknown keys and unavailable required suite |
+| Rotation | Independently authorized successor revision with exact predecessor digest and new key fingerprints | New evidence uses successor; preserve old evidence and historical public keys; no implicit fallback |
+| Historical verification | Original exact bytes, pinned historical policy and independently authenticated observation of envelope digest and checkpoint before relevant retirement/revocation/compromise cutoff | Return historical verification only; never authorize new signing, replay or current state |
+| Revoked or compromised key, uncertain effective time or missing trustworthy observation | Independent policy and incident disposition | Refuse historical authenticity claim; retain bytes for forensic review; do not renew as if trusted |
+| Evidence renewal | Verified original, authenticated policy/observation chain, authorized active successor signers and externally pinned new anchor | Append separate renewal record; bind original envelope digest, old anchor, policy revision, checkpoint and renewal predecessor; never replace original |
+| Replayed or rolled-back anchor, wrong scope, missing hybrid component, conflicting key or policy | Independently pinned monotonic head and exact policy | Refuse; do not reset the trust head or retry weaker algorithms |
+
+For compromise, a trusted pre-cutoff observation is necessary but may
+not be sufficient: an investigation may place the actual compromise
+earlier than discovery or invalidate the historical policy. A host must
+not treat an operator-entered date or successful signature check as
+evidence of when a signature first existed.
+
+### Anchor and renewal boundary
+
+An observation must independently bind the exact immutable envelope bytes
+(for example a SHA-384 digest), original checkpoint and policy revision,
+purpose and scope, and an authenticated time or ordered sequence. The
+verifier needs an independently protected latest checkpoint to detect
+rollback. A signature made with the same potentially compromised key
+cannot independently establish this observation. Evaluate a trusted
+timestamp authority (RFC 3161) or externally anchored transparency/WORM
+evidence with separately trusted checkpoint verification; mere local file
+mtime, archive timestamp, mutable database row or a storage label is
+insufficient. Time and order have distinct semantics: an ordered log alone
+does not prove UTC time unless the relevant cutoff is anchored to that order.
+
+For renewal, validate original bytes and historical policy first; create
+new evidence referencing the original and the verified observation, using
+the current required signer set and independently protected successor
+anchor. Do not silently convert old archive hashes, update legacy Pattern
+markers or derive new logical IDs. Renewal adds integrity evidence; it
+does not recover lost data, reverse an effect or establish authenticity
+retroactively after compromise.
+
+### Prototype regressions and remaining validation
+
+The current exact-policy primitive is exercised with separate old and
+rotated key sets, including replay under the wrong policy, key-ID reuse
+with different material, revoked-signer stripping and checkpoint replay.
+The old bytes remain mathematically verifiable when explicitly given the
+old policy. This is intentionally NOT proof that the old key is still
+trusted. A future host-facing lifecycle resolver must authenticate policy
+and observation history, distinguish historical-only from current
+acceptance, and test tampered time, stale checkpoints, compromise
+cutoffs, renewal chain forks and rollback before any public release.
+Independent lifecycle/protocol review and deployed anchor evidence remain
+open. No acceptance or certification is completed by this design alone.
+
 ## Remaining work
 
 Independent protocol review, standard-format interoperability assessment
