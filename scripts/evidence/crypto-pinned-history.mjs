@@ -1,0 +1,122 @@
+import {createHash} from 'node:crypto';
+import {getExperimentalSignatureSuite} from './crypto-experimental-suites.mjs';
+import {verifyExperimentalEvidence} from './crypto-envelope-v2.mjs';
+
+// Private offline prototype. The host MUST authenticate the exact history
+// head digest and the observation digest independently, including freshness
+// and order semantics. This module does not discover or authenticate roots,
+// establish UTC time, or authorize new signing, replay, renewal or deployment.
+const HASH=/^[a-f0-9]{96}$/;
+const ID=/^[A-Za-z0-9._:-]{1,128}$/;
+const SCOPE=/^[A-Za-z0-9._:/-]{1,240}$/;
+const PURPOSES=new Set(['audit-archive','mcp-occurrence-archive']);
+const MAX_HISTORY=128,MAX_KEYS=64,MAX_BYTES=2*1024*1024;
+const hash=value=>createHash('sha384').update(value).digest('hex');
+const encode=value=>Buffer.from(JSON.stringify(value),'utf8');
+const exact=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&
+  Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
+const valid=(value,pattern)=>typeof value==='string'&&pattern.test(value);
+const bounded=(value,max)=>Buffer.isBuffer(value)&&value.length>0&&value.length<=max;
+const sequence=value=>Number.isSafeInteger(value)&&value>0;
+const refuse=()=>{throw new TypeError('Invalid pinned policy history or observation');};
+
+function canonicalInput(bytes,max){
+  if(!bounded(bytes,max))refuse();
+  const copy=Buffer.from(bytes);
+  const parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(copy));
+  return {copy,parsed};
+}
+
+function parseHistory(historyBytes,trust){
+  if(!exact(trust,['purpose','scopeId','headDigest','headRevision'])||
+    !PURPOSES.has(trust.purpose)||!valid(trust.scopeId,SCOPE)||
+    !valid(trust.headDigest,HASH)||!sequence(trust.headRevision))refuse();
+  const {copy,parsed}=canonicalInput(historyBytes,MAX_BYTES);
+  if(!Array.isArray(parsed)||parsed.length<1||parsed.length>MAX_HISTORY||
+    parsed.length!==trust.headRevision)refuse();
+  const revisions=[],known=new Map(),fingerprints=new Set();
+  let predecessor=null,previousSequence=0;
+  for(let i=0;i<parsed.length;i++){
+    const row=parsed[i];
+    if(!exact(row,['schema','purpose','scopeId','revision','sequence','previousDigest','keys'])||
+      row.schema!=='ei.experimental.policy-revision.v1'||row.purpose!==trust.purpose||
+      row.scopeId!==trust.scopeId||row.revision!==i+1||
+      !sequence(row.sequence)||row.sequence<=previousSequence||row.previousDigest!==predecessor||
+      !Array.isArray(row.keys)||row.keys.length<1||row.keys.length>MAX_KEYS)refuse();
+    const seen=new Set(),keys=[];
+    let priorId='';
+    for(const entry of row.keys){
+      if(!exact(entry,['keyId','algorithm','publicKeyPem','status'])||
+        !valid(entry.keyId,ID)||entry.keyId<=priorId||
+        typeof entry.publicKeyPem!=='string'||entry.publicKeyPem.length>16384||
+        !['active','retired','revoked','compromised'].includes(entry.status))refuse();
+      priorId=entry.keyId;
+      const suite=getExperimentalSignatureSuite(entry.algorithm);
+      const key=suite.parsePublicKey(entry.publicKeyPem);
+      const keyFingerprint=hash(key.export({format:'der',type:'spki'}));
+      const prior=known.get(entry.keyId);
+      if(prior){
+        if(prior.algorithm!==entry.algorithm||prior.keyFingerprint!==keyFingerprint)refuse();
+        const allowed={active:['active','retired','revoked','compromised'],
+          retired:['retired','revoked','compromised'],revoked:['revoked','compromised'],
+          compromised:['compromised']};
+        if(!allowed[prior.status].includes(entry.status))refuse();
+      }else if(entry.status!=='active'||fingerprints.has(keyFingerprint))refuse();
+      const item={keyId:entry.keyId,algorithm:entry.algorithm,publicKeyPem:entry.publicKeyPem,status:entry.status};
+      // A retired/revoked key's first inactive sequence is a conservative
+      // cutoff. Compromise is never cleared by subsequent observations.
+      known.set(entry.keyId,{algorithm:entry.algorithm,keyFingerprint,status:entry.status,
+        inactiveAt:prior?.inactiveAt??(entry.status==='active'?null:row.sequence)});
+      fingerprints.add(keyFingerprint);seen.add(entry.keyId);keys.push(item);
+    }
+    if(known.size!==seen.size||known.size>MAX_KEYS)refuse(); // no history erasure
+    const active=keys.filter(k=>k.status==='active');
+    if(active.length<1||active.length>4)refuse();
+    const canonical={schema:row.schema,purpose:row.purpose,scopeId:row.scopeId,
+      revision:row.revision,sequence:row.sequence,previousDigest:row.previousDigest,keys};
+    const digest=hash(encode(canonical));
+    revisions.push({canonical,digest,policy:{purpose:row.purpose,scopeId:row.scopeId,
+      requiredSigners:active.map(({algorithm,keyId,publicKeyPem})=>({algorithm,keyId,publicKeyPem}))}});
+    predecessor=digest;previousSequence=row.sequence;
+  }
+  if(predecessor!==trust.headDigest||!encode(revisions.map(x=>x.canonical)).equals(copy))refuse();
+  return {revisions,known};
+}
+
+// Cryptographic validity is deliberately separate from historical trust.
+// The caller supplies independent pins, not hashes copied from the candidate
+// archive. A successful result grants historical inspection only.
+export function verifyPinnedHistoricalEvidence({
+  historyBytes,trust,observationBytes,observationDigest,envelope,payload,checkpoint,
+}={}){
+  const result={verified:false,historicalOnly:true,authorizedToSignOrReplay:false};
+  try{
+    if(!valid(observationDigest,HASH)||!bounded(envelope,32768)||!bounded(checkpoint,65536))return result;
+    const {revisions,known}=parseHistory(historyBytes,trust);
+    const {copy,parsed:o}=canonicalInput(observationBytes,8192);
+    if(hash(copy)!==observationDigest||
+       !exact(o,['schema','purpose','scopeId','policyRevision','policyDigest','sequence',
+         'envelopeDigest','checkpointDigest'])||
+       o.schema!=='ei.experimental.evidence-observation.v1'||o.purpose!==trust.purpose||
+       o.scopeId!==trust.scopeId||!sequence(o.policyRevision)||!sequence(o.sequence)||
+       !valid(o.policyDigest,HASH)||o.envelopeDigest!==hash(envelope)||
+       o.checkpointDigest!==hash(checkpoint))return result;
+    const revision=revisions[o.policyRevision-1],next=revisions[o.policyRevision];
+    if(!revision||revision.digest!==o.policyDigest||o.sequence<revision.canonical.sequence||
+      (next&&o.sequence>=next.canonical.sequence))return result;
+    // The independently pinned history must be at least as recent as the
+    // observation. The host must additionally establish its current freshness.
+    if(o.sequence>revisions.at(-1).canonical.sequence)return result;
+    const canonical={schema:o.schema,purpose:o.purpose,scopeId:o.scopeId,
+      policyRevision:o.policyRevision,policyDigest:o.policyDigest,sequence:o.sequence,
+      envelopeDigest:o.envelopeDigest,checkpointDigest:o.checkpointDigest};
+    if(!encode(canonical).equals(copy))return result;
+    for(const signer of revision.policy.requiredSigners){
+      const status=known.get(signer.keyId);
+      if(!status||status.status==='compromised'||
+         (status.inactiveAt!==null&&o.sequence>=status.inactiveAt))return result;
+    }
+    if(!verifyExperimentalEvidence({envelope,payload,checkpoint,policy:revision.policy}))return result;
+    return {...result,verified:true,policyRevision:o.policyRevision};
+  }catch{return result;}
+}
