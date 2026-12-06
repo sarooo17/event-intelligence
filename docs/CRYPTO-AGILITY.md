@@ -5,6 +5,29 @@ post-quantum security claim, or certification. Tracked in #453.
 Baseline: `784ce08610203b8e34cfd192bcadb43e289b29d0`. Code search and manual inspection of the principal
 boundaries; a complete machine-checked inventory is a follow-up acceptance.
 
+## Repeatable source inventory
+
+Run from a repository checkout:
+
+```sh
+node scripts/evidence/crypto-inventory.mjs --out crypto-inventory.json
+```
+
+The CI test job also publishes this report as `crypto-inventory`. It reads
+the exact checked-out Git commit/tree and tracked blob bytes, not a dirty
+working tree. It lists every scanned executable/configuration path (including
+zero-hit files), blob identity, classification and candidate category/line
+numbers, without copying source strings or environment values. Tests,
+reference providers, independent oracles, examples, workflows and package
+manifests are included; lockfiles are pinned, not interpreted as actual usage.
+
+This is a reproducible **lexical discovery** aid, not a complete semantic
+review: comments and unrelated words may match, aliases or indirectly used
+dependencies may escape detection. Review candidate call sites against the
+following purpose map; separately inventory transitive crypto, deployment
+TLS/OAuth, host key custody and evidence retention. Do not equate discovery
+counts or a green test with a completed crypto-agility inventory.
+
 ## Inventory and transition order
 
 | Boundary | Current primitive / protocol | Initial decision |
