@@ -2,26 +2,28 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash,createPublicKey,generateKeyPairSync,sign} from 'node:crypto';
 import {signExperimentalEvidence} from '../scripts/evidence/crypto-envelope-v2.mjs';
+import {probeExperimentalMlDsa65} from '../scripts/evidence/crypto-experimental-suites.mjs';
 import {verifyExperimentalRenewalChain} from '../scripts/evidence/crypto-renewal-chain.mjs';
 
 const encode=x=>Buffer.from(JSON.stringify(x));
 const digest=x=>createHash('sha384').update(x).digest('hex');
-const key=keyId=>{
-  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
-  return {keyId,algorithm:'Ed25519',
+const key=(keyId,algorithm='Ed25519')=>{
+  const {publicKey,privateKey}=generateKeyPairSync(algorithm==='ML-DSA-65'?'ml-dsa-65':'ed25519');
+  return {keyId,algorithm,
     publicKeyPem:publicKey.export({format:'pem',type:'spki'}).toString(),
     privateKeyPem:privateKey.export({format:'pem',type:'pkcs8'}).toString()};
 };
 const entry=({keyId,algorithm,publicKeyPem},status)=>({keyId,algorithm,publicKeyPem,status});
-function fixture(){
+function fixture({hybrid=false}={}){
   const a=key('a'),b=key('b'),c=key('c'),authority=key('authority');
+  const d=hybrid?key('d','ML-DSA-65'):null;
   const purpose='audit-archive',scopeId='tenant-a';
   const payload=Buffer.from('original immutable archive bytes'),checkpoint=Buffer.from('original checkpoint');
   const revision=(revision,sequence,previousDigest,keys)=>({schema:'ei.experimental.policy-revision.v1',
     purpose,scopeId,revision,sequence,previousDigest,keys});
   const first=revision(1,10,null,[entry(a,'active')]);
   const second=revision(2,30,digest(encode(first)),[entry(a,'retired'),entry(b,'active')]);
-  const third=revision(3,50,digest(encode(second)),[entry(a,'retired'),entry(b,'revoked'),entry(c,'active')]);
+  const third=revision(3,50,digest(encode(second)),[entry(a,'retired'),entry(b,'revoked'),entry(c,'active'),...(d?[entry(d,'active')]:[])]);
   const history=[first,second,third];
   const authorityTrust={purpose,scopeId,keyId:authority.keyId,algorithm:authority.algorithm,
     publicKeyPem:authority.publicKeyPem,headDigest:digest(encode(third)),headRevision:3,asOfSequence:70};
@@ -34,9 +36,10 @@ function fixture(){
     return encode({...transcript,signature:sign(null,encode(transcript),signer.privateKeyPem).toString('base64')});
   };
   const makeRecord=(content,signer,policyRow,sequence)=>{
-    const policy={purpose,scopeId,requiredSigners:[entry(signer,'active')].map(({status,...k})=>k)};
+    const signers=Array.isArray(signer)?signer:[signer];
+    const policy={purpose,scopeId,requiredSigners:signers.map(s=>entry(s,'active')).map(({status,...k})=>k)};
     const envelope=signExperimentalEvidence({payload:content,checkpoint,policy,
-      signers:[{keyId:signer.keyId,privateKeyPem:signer.privateKeyPem}]});
+      signers:signers.map(({keyId,privateKeyPem})=>({keyId,privateKeyPem}))});
     const observationBytes=encode({schema:'ei.experimental.evidence-observation.v1',purpose,scopeId,
       policyRevision:policyRow.revision,policyDigest:digest(encode(policyRow)),sequence,
       envelopeDigest:digest(envelope),checkpointDigest:digest(checkpoint)});
@@ -50,7 +53,7 @@ function fixture(){
     originalEnvelopeDigest:digest(origin.envelope),originalObservationDigest:digest(origin.observationBytes),
     predecessorEnvelopeDigest:digest(previous.envelope),predecessorObservationDigest:digest(previous.observationBytes),...extra});
   const renewal1=makeRecord(link(1,origin),b,second,40);
-  const renewal2=makeRecord(link(2,renewal1),c,third,60);
+  const renewal2=makeRecord(link(2,renewal1),d?[c,d]:c,third,60);
   const pins=records=>({anchorDigests:records.map(x=>digest(x.anchorBytes)),
     headEnvelopeDigest:digest(records.at(-1).envelope)});
   const inputs={historyBytes:encode(history),authorityTrust,chainTrust:pins([origin,renewal1,renewal2]),
@@ -115,4 +118,20 @@ test('all anchors must match the one pinned authority frontier and distinct root
   assert.equal(f.verify({authorityTrust:{...f.inputs.authorityTrust,publicKeyPem:f.a.publicKeyPem}}).verified,false);
   const altered={...f.renewal2,observationBytes:encode({...JSON.parse(f.renewal2.observationBytes),sequence:61})};
   assert.equal(f.verify({renewals:[f.renewal1,altered]}).verified,false);
+});
+
+test('native renewal from Ed25519 to an all-required Ed25519 + ML-DSA-65 policy',()=>{
+  if(!probeExperimentalMlDsa65()){
+    if(process.env.EI_REQUIRE_ML_DSA65==='1')assert.fail('Mandatory native ML-DSA-65 capability unavailable');
+    return;
+  }
+  const f=fixture({hybrid:true});
+  assert.equal(f.verify({}).verified,true);
+  const parsed=JSON.parse(f.renewal2.envelope);
+  assert.equal(parsed.signatures.length,2);
+  // A fresh authority pin is not a substitute for the missing PQ signature.
+  const envelope=encode({...parsed,signatures:parsed.signatures.filter(s=>s.algorithm!=='ML-DSA-65')});
+  const observationBytes=encode({...JSON.parse(f.renewal2.observationBytes),envelopeDigest:digest(envelope)});
+  const stripped={envelope,observationBytes,anchorBytes:f.anchor(observationBytes)};
+  assert.equal(f.verify({renewals:[f.renewal1,stripped],chainTrust:f.pins([f.origin,f.renewal1,stripped])}).verified,false);
 });
