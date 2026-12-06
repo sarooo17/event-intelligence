@@ -127,3 +127,53 @@ export function verifyPinnedHistoricalEvidence({
     return {...result,verified:true,policyRevision:o.policyRevision};
   }catch{return result;}
 }
+
+
+// Separate experimental authority record, not an archive signature. A
+// trusted host pins BOTH the authority key and the latest record digest in
+// independently protected state. Authentication alone cannot detect an old
+// but valid record if that external anti-rollback state is lost.
+export function verifyAuthorityAnchoredHistoricalEvidence({
+  historyBytes,anchorBytes,authorityPolicy,observationBytes,envelope,payload,checkpoint,
+}={}){
+  const failed={verified:false,historicalOnly:true,authorizedToSignOrReplay:false};
+  try{
+    if(!exact(authorityPolicy,['purpose','scopeId','keyId','algorithm','publicKeyPem',
+      'expectedAnchorDigest','minimumSequence'])||
+      !PURPOSES.has(authorityPolicy.purpose)||!valid(authorityPolicy.scopeId,SCOPE)||
+      !valid(authorityPolicy.keyId,ID)||!valid(authorityPolicy.expectedAnchorDigest,HASH)||
+      !sequence(authorityPolicy.minimumSequence)||typeof authorityPolicy.publicKeyPem!=='string'||
+      authorityPolicy.publicKeyPem.length>16384)return failed;
+    const {copy,parsed:a}=canonicalInput(anchorBytes,32768);
+    if(hash(copy)!==authorityPolicy.expectedAnchorDigest||
+      !exact(a,['schema','purpose','scopeId','authorityKeyId','authorityAlgorithm',
+        'authorityFingerprint','headDigest','headRevision','asOfSequence','observationDigest','signature'])||
+      a.schema!=='ei.experimental.history-authority-anchor.v1'||
+      a.purpose!==authorityPolicy.purpose||a.scopeId!==authorityPolicy.scopeId||
+      a.authorityKeyId!==authorityPolicy.keyId||a.authorityAlgorithm!==authorityPolicy.algorithm||
+      !valid(a.headDigest,HASH)||!valid(a.observationDigest,HASH)||
+      !sequence(a.headRevision)||!sequence(a.asOfSequence)||
+      a.asOfSequence<authorityPolicy.minimumSequence)return failed;
+    const suite=getExperimentalSignatureSuite(authorityPolicy.algorithm);
+    const key=suite.parsePublicKey(authorityPolicy.publicKeyPem);
+    const fingerprint=hash(key.export({format:'der',type:'spki'}));
+    if(a.authorityFingerprint!==fingerprint||typeof a.signature!=='string'||
+       a.signature.length!==4*Math.ceil(suite.signatureBytes/3))return failed;
+    const sig=Buffer.from(a.signature,'base64');
+    if(sig.length!==suite.signatureBytes||sig.toString('base64')!==a.signature)return failed;
+    const transcript={schema:a.schema,purpose:a.purpose,scopeId:a.scopeId,
+      authorityKeyId:a.authorityKeyId,authorityAlgorithm:a.authorityAlgorithm,
+      authorityFingerprint:a.authorityFingerprint,headDigest:a.headDigest,
+      headRevision:a.headRevision,asOfSequence:a.asOfSequence,observationDigest:a.observationDigest};
+    if(!encode({...transcript,signature:a.signature}).equals(copy)||
+      !suite.verify(encode(transcript),key,sig))return failed;
+    const trust={purpose:a.purpose,scopeId:a.scopeId,headDigest:a.headDigest,
+      headRevision:a.headRevision,asOfSequence:a.asOfSequence};
+    // Require distinct material from EVERY current or historical evidence key,
+    // even if the authority attempts to use a different key ID.
+    const {known}=parseHistory(historyBytes,trust);
+    if([...known.values()].some(entry=>entry.keyFingerprint===fingerprint))return failed;
+    return verifyPinnedHistoricalEvidence({historyBytes,trust,observationBytes,
+      observationDigest:a.observationDigest,envelope,payload,checkpoint});
+  }catch{return failed;}
+}
