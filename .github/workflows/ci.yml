@@ -23,6 +23,13 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/check-release-manifest.mjs
       - run: node scripts/check-release-compatibility-doc.mjs
+      - name: Produce source-pinned cryptographic inventory candidates
+        run: node scripts/evidence/crypto-inventory.mjs --out crypto-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crypto-inventory
+          path: crypto-inventory.json
+          if-no-files-found: error
       - run: npm run check
       - run: npm run conformance:pattern-v2
       - name: Produce bounded CEP budget evidence
