@@ -1,6 +1,6 @@
 # Cryptographic agility: scoped design and inventory
 
-Status: design and first private compatibility slice; not a new release, a
+Status: design, semantic inventory and private compatibility slices; not a new release, a
 post-quantum security claim, or certification. Tracked in #453.
 Baseline: `784ce08610203b8e34cfd192bcadb43e289b29d0`. Code search and manual inspection of the principal
 boundaries; a complete machine-checked inventory is a follow-up acceptance.
@@ -48,6 +48,68 @@ The Pattern v2 signature contract is a persisted identity compatibility marker,
 not an asymmetric signature format. Do not treat digest IDs as interchangeable
 with cryptographic authenticity proofs.
 
+## Source-pinned semantic review: identity, integrity and inherited crypto
+
+Audit base: `d81b4dcae5ef290085ab242174454532c0bed4ab`. This is a bounded semantic review of
+the following actual source call sites and lockfile, not a disposition of
+every lexical candidate or an audit of deployed provider binaries. Line
+numbers refer to this immutable commit.
+
+| Source / call sites | Semantic purpose | Migration rule |
+| --- | --- | --- |
+| `src/intelligenceProtocol/canonical.ts`: `sha256Hex` | Public canonical JSON and WebCrypto SHA-256 helper; its callers span several distinct purposes | Do not replace globally or change canonicalization |
+| `src/composite/engine.ts`: 539, 1037; `src/composite/runtimeSupport.ts`: 34, 78 | Persisted 24-hex match, buffer and deadline identifiers | Preserve inputs, truncation and namespace; a changed ID can bypass dedup or orphan deadlines |
+| `scripts/lib/composite-wake-coordinator.mjs`: 11; `scripts/lib/trigger-control-plane.mjs`: 37; `scripts/lib/trigger-planner.mjs`: 299 | Deterministic scoped identifiers and planned trigger identity | Preserve existing derivations and downstream lookup compatibility |
+| `scripts/embedded-host-kit.mjs`: 310–332 | Public deterministic receipt ID, default 32 hex characters, configurable 8–64 | Preserve host-selected length, namespace and wake binding; short values are identifiers, not authentication tokens |
+| `scripts/lib/mcp-events-client.mjs`: 323–330 | 24-hex MCP subscription identity, keyed by connection, event and stable arguments | Preserve source continuity and subscription lookup; no implicit re-key |
+| `scripts/lib/derived-event-coordinator.mjs`: 113, 225; `scripts/lib/derived-contract-registry.mjs`: 42; `src/mcpEvents/consumer.ts`: 26 | Derived event IDs, payload consistency fingerprints and schema fingerprints | Preserve dedup and contract matching; payload digest does not authenticate source or authorize execution |
+| `src/intelligenceProtocol/audit.ts`: 59, 96; `scripts/lib/audit-proof-window.mjs`: 57 | SHA-256 audit chain and proof verification against checkpoint | Keep v1 byte semantics; a new signed anchor requires explicit versioning and trusted old head, not a rewritten chain |
+| `scripts/lib/postgres-event-store.mjs`: 621, 1299, 1691 | PostgreSQL hashtextextended for advisory lock keys | Non-cryptographic coordination, not authentication; changing lock mapping across mixed workers can break fencing |
+| Same PG store: 2007–2021, 2643, 3183–3220 | Source inventory, cursor/snapshot and authority/frontier reference digests | Preserve proof and scope bindings; hashing a cursor/epoch is not independent proof of source completeness |
+| `scripts/lib/postgres-semantic-admission.mjs`: digest uses; `scripts/lib/semantic-provider-usage-reconciliation.mjs`: digest uses | Reservation/provider request and usage reconciliation identities | Preserve idempotency and budget accounting; do not rotate a digest algorithm as if it were a signing key |
+| `scripts/lib/causal-timeline.mjs`: 19 | Truncated SHA-256 observability reference | Pseudonymous correlation only, not anonymity or an authorization credential |
+| `scripts/lib/github-webhook.mjs`: 3–19 | Provider-defined HMAC-SHA256 raw-body authentication and strict constant-time check | Preserve provider wire contract; key rotation at provider/receiver; no algorithm supplied by event body |
+| `scripts/lib/generic-runtime-wake.mjs`: 30–42; `scripts/lib/wake-signature.mjs` | EI v1 timestamp + canonical packet HMAC-SHA256; receiver wire contract | Keep v1 verification and freshness policy; future negotiated version requires trusted receiver policy, not sender fallback |
+| `scripts/validation/artifact.mjs`: 7–9, 19–21 | SHA-256 sidecar checksum | Integrity relative to a trusted checksum only; not a signature, even with timing-safe comparison |
+| `scripts/validation/host-reference-integration-cost.mjs`: 20 | SHA-1 Git blob identifier reproduction | Retain Git object compatibility; never treat SHA-1 as a new independent security proof |
+| `scripts/lib/pattern-v2-signature-contract.mjs` | Persisted semantic compatibility marker, not a public-key signature | Never forge marker or change it in a populated store to bypass refusal |
+
+Full SHA-256 digest outputs and truncated IDs have different collision
+properties. Do not equate 24 hex characters (96 bits of output) with
+256-bit cryptographic strength. Do not retroactively label old digest IDs as
+post-quantum authentication. No existing hash is changed in this review.
+
+### Dependency and deployment responsibility
+
+The pinned `package-lock.json` at the audit base resolves these relevant
+direct and inherited components:
+
+| Component | Pinned version | Responsibility and evidence gap |
+| --- | --- | --- |
+| Node.js | minimum 22 (not a pinned deployment binary) | WebCrypto, OpenSSL, native CSPRNG, TLS; inspect actual Node/OpenSSL/provider build at deployment, not just engine range |
+| `@modelcontextprotocol/server` and `core` | 2.0.0 | MCP server/protocol dependency; transport/auth configuration and host authority remain separate |
+| `@modelcontextprotocol/client` | 2.0.0, dev dependency | Reference/test client path; lockfile includes `jose` 6.2.12 and PKCE challenge dependency. Not evidence of a particular production host OAuth/JWT algorithm |
+| `pg` | 8.16.3 | Inherited database authentication/TLS and client transport; actual server/client configuration and negotiated algorithms require evidence |
+| `pg-cloudflare` | 1.4.1, optional transitive | Platform-specific transport candidate; presence in lockfile does not prove selection or use |
+
+For real deployments, inventory both endpoints, certificate/key chain,
+negotiated TLS/DB authentication, actual dependency and provider versions,
+key custody/rotation and the retention lifetime of signed archives.
+Record only sanitized algorithm/version/policy metadata, not credentials,
+private keys, payloads or raw connection URLs. EI must not claim control
+of host OAuth, managed database TLS or provider certificates.
+
+### Remaining inventory acceptance
+
+The lexical CI inventory is the discovery baseline; this review covers
+principal identity, MAC and inherited-dependency boundaries, not every
+candidate. Remaining call-site classification includes the complete
+archive/recovery/evidence surface, independent oracle/fixture segregation,
+all random and key-handling uses, and actual inherited implementation and
+deployment evidence. Keep acceptance 1 and 6 open until the respective
+scope is validated. Existing v1 signatures, hash chains, persisted
+identities, dependency versions and public APIs remain unchanged.
+
 ## Private suite boundary
 
 The current change resolves the only reviewed signature suite (Ed25519) from
@@ -58,7 +120,7 @@ base64 encodings, key inputs, checkpoint bindings and expiry stay in their
 original callers. Test vectors and old-format interoperability guard this
 refactor. Do not route an independent oracle through the same shared verifier.
 
-## Proposed subsequent design (not implemented)
+## Transition design (private prototypes and remaining work)
 
 - Fixed versioned, purpose-specific evidence envelopes: protect format,
   suite, exact key identity, purpose, scope, checkpoint and payload in the
