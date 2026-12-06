@@ -1,4 +1,5 @@
-import { randomUUID, createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import { getSignatureSuite } from './crypto-signature-suites.mjs';
 import { constants } from 'node:fs';
 import { open, rm, lstat, link } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -170,6 +171,7 @@ export async function verifyPostgresAuditArchiveBundleFile(filePath,{
  * Bind exact file BYTES plus complete scope-bound audit checkpoint.
  */
 const WITNESS_SCHEMA='event-intelligence.postgres-audit-witness.v1';
+const witnessSuite=getSignatureSuite('Ed25519');
 const MAX_KEY_ID=128;
 const hex=(s)=>typeof s==='string' && /^[0-9a-f]{64}$/.test(s);
 const witnessMessage=body=>Buffer.from(JSON.stringify([
@@ -202,7 +204,7 @@ function validateWitness(witness){
     hex(witness.archiveSha256) &&
     typeof witness.signature==='string' &&
     /^[A-Za-z0-9+/]{86}==$/.test(witness.signature) &&
-    Buffer.from(witness.signature,'base64').length===64;
+    Buffer.from(witness.signature,'base64').length===witnessSuite.signatureBytes;
 }
 /**
  * Sign only after an independent operator has authenticated its checkpoint.
@@ -226,13 +228,11 @@ export async function signPostgresAuditArchiveWitness({
   if(!await verifyPostgresAuditArchiveBundle(parsed,{trustedCheckpoint,rawArchiveBytes:snapshot})){
     throw new Error('Refusing to sign unverified or incomplete audit archive');
   }
-  const privateKey=createPrivateKey(privateKeyPem);
-  if(privateKey.asymmetricKeyType!=='ed25519'){
-    throw new TypeError('Only Ed25519 audit witness private keys accepted');
-  }
+  const privateKey=witnessSuite.parsePrivateKey(privateKeyPem,
+    'Only Ed25519 audit witness private keys accepted');
   const body=evidenceBody(snapshot,trustedCheckpoint,keyId);
   return Object.freeze({...body,
-    signature:sign(null,witnessMessage(body),privateKey).toString('base64')});
+    signature:witnessSuite.sign(witnessMessage(body),privateKey).toString('base64')});
 }
 
 /** Verify file bytes against a separately known Ed25519 public key. */
@@ -250,10 +250,9 @@ export async function verifyPostgresAuditArchiveWitness({
         witness.archiveSha256)return false;
   try{
     const snapshot=Buffer.from(archiveBytes);
-    const publicKey=createPublicKey(trustedPublicKeyPem);
-    if(publicKey.asymmetricKeyType!=='ed25519')return false;
+    const publicKey=witnessSuite.parsePublicKey(trustedPublicKeyPem);
     const body=evidenceBody(snapshot,witness.checkpoint,witness.keyId);
-    if(!verify(null,witnessMessage(body),publicKey,
+    if(!witnessSuite.verify(witnessMessage(body),publicKey,
       Buffer.from(witness.signature,'base64')))return false;
     return verifyPostgresAuditArchiveBundle(
       parseUnambiguousAuditArchiveJson(snapshot).parsed,

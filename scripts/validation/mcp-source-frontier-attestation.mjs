@@ -1,10 +1,12 @@
-import {createHash,createPublicKey,verify as verifySignature} from 'node:crypto';
+import {createHash} from 'node:crypto';
+import {getSignatureSuite} from '../lib/crypto-signature-suites.mjs';
 
 // Optional host-owned external source adapter. This module cannot turn an
 // ordinary MCP cursor into an event-time completeness claim. Providers MUST
 // explicitly attest that NO eligible event with event-time <= T remains
 // undispatched, including replay and backdated-event semantics.
 const POLICY='monotonic-event-time-complete-through-v1';
+const frontierSuite=getSignatureSuite('Ed25519');
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const validId=x=>typeof x==='string'&&x.length>=1&&x.length<=240;
 const time=x=>typeof x==='string'&&
@@ -56,9 +58,7 @@ export function createExternalSourceFrontierVerifier({
     throw new TypeError('Invalid signed external source attestation');
   let publicKey,claim,canonical;
   try{
-    publicKey=createPublicKey(trustedPublicKeyPem);
-    if(publicKey.asymmetricKeyType!=='ed25519')
-      throw new Error('Unexpected signature algorithm');
+    publicKey=frontierSuite.parsePublicKey(trustedPublicKeyPem);
     claim=JSON.parse(attestation.payload);
     canonical=canonicalExternalSourceFrontierClaim(claim);
     if(canonical!==attestation.payload)
@@ -67,10 +67,10 @@ export function createExternalSourceFrontierVerifier({
     throw new TypeError('External source attestation invalid');
   }
   const signatureBytes=Buffer.from(attestation.signature,'base64url');
-  if(signatureBytes.length!==64)
+  if(signatureBytes.length!==frontierSuite.signatureBytes)
     throw new TypeError('Ed25519 signature must be 64 bytes');
   const payloadBytes=Buffer.from(canonical,'utf8');
-  if(!verifySignature(null,payloadBytes,publicKey,signatureBytes))
+  if(!frontierSuite.verify(payloadBytes,publicKey,signatureBytes))
     throw new TypeError('Unverified external source signature');
   const proofRef=sha(canonical+'\n'+attestation.signature);
   return Object.freeze({
