@@ -84,3 +84,32 @@ test('duplicate actual key cannot satisfy two signer slots; v2 is bounded and fa
   assert.equal(f.verifyInput({payload:Buffer.alloc(0)}),false);
   assert.equal(f.verifyInput({policy:undefined}),false);
 });
+
+
+test('explicit policy rotation never makes old and new envelopes interchangeable',()=>{
+  const f=fixture(),oldPolicy=f.inputs.policy,replacement=key();
+  const nextPolicy={...oldPolicy,requiredSigners:oldPolicy.requiredSigners.map(signer=>
+    signer.keyId==='a'?{...signer,keyId:'a-next',publicKeyPem:replacement.publicKeyPem}:signer)};
+  const nextSigners=f.signers.map(signer=>signer.keyId==='a'
+    ?{keyId:'a-next',privateKeyPem:replacement.privateKeyPem}:signer);
+  const nextInputs={...f.inputs,policy:nextPolicy};
+  const next=signExperimentalEvidence({...nextInputs,signers:nextSigners});
+  assert.equal(verifyExperimentalEvidence({...nextInputs,envelope:next}),true);
+  assert.equal(verifyExperimentalEvidence({...nextInputs,envelope:f.envelope}),false);
+  assert.equal(verifyExperimentalEvidence({...f.inputs,envelope:next}),false);
+  // Old mathematical verification is possible; this primitive has NO
+  // authenticated time or revocation status and cannot authorize history.
+  assert.equal(f.verifyInput({}),true);
+
+  const reusedIdPolicy={...oldPolicy,requiredSigners:oldPolicy.requiredSigners.map(signer=>
+    signer.keyId==='a'?{...signer,publicKeyPem:replacement.publicKeyPem}:signer)};
+  assert.equal(f.verifyInput({policy:reusedIdPolicy}),false);
+  const stripped=f.mutate(value=>{
+    value.requiredSigners=value.requiredSigners.filter(signer=>signer.keyId!=='a');
+    value.signatures=value.signatures.filter(signer=>signer.keyId!=='a');
+  });
+  assert.equal(verifyExperimentalEvidence({...nextInputs,envelope:stripped}),false);
+  assert.equal(f.verifyInput({envelope:stripped}),false);
+  assert.equal(verifyExperimentalEvidence({...nextInputs,envelope:next,
+    checkpoint:Buffer.from('different independently pinned checkpoint')}),false);
+});
