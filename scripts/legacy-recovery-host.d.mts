@@ -54,7 +54,7 @@ export interface LegacyRecoveryHostPorts {
     attestContinuity(evidence: Record<string, unknown>): Promise<Record<string, unknown> | null>;
   };
   checkpoints: {
-    /** MUST read committed state from the host's authoritative durable source-progress storage. */
+    /** MUST read committed state and its writer epoch from the host's authoritative durable source-progress storage, not echo the requested epoch. */
     readDurable(input: {
       runtimeId: string; tenantId: string; scopeId: 'default';
       epoch: string; connectionId: string; eventName: string; cursor: string;
@@ -62,6 +62,7 @@ export interface LegacyRecoveryHostPorts {
       runtimeId: string;
       tenantId: string;
       scopeId: 'default';
+      epoch: string;
       connectionId: string;
       eventName: string;
       cursor: string;
