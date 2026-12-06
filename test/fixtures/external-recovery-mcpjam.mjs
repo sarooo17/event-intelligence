@@ -2,11 +2,14 @@
 // No customer data, real effects, deployment, or claimed certification.
 import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 import {cp,mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {stageLegacyWatchesPaused} from '../../scripts/host-recovery.mjs';
+import {createEventIntelligence} from '../../scripts/embedded-host-kit.mjs';
 import {createLegacyRecoveryHostBridge,openLegacyHostGapJournal,prepareLegacyHostRecovery,
   sealLegacyOfflineResetContract} from '../../scripts/legacy-recovery-host.mjs';
 import {inspectLegacyJsonlStore} from '../../scripts/lib/v011-jsonl-upgrade-preflight.mjs';
@@ -197,11 +200,57 @@ try{
   assert.equal((await inspectLegacyJsonlStore(sourceDir,{declaredVersion:'0.11.0'})).sourceSnapshotSha256,bind.expectedSourceSnapshotSha256);
   assert.equal(cold.safeToResumeOrDeploy,false);
   assert.equal(coldReset.independentProviderCertified,false);
+  stage='owner-scoped-inspection';
+  const candidateDir=path.join(root,'paused-candidate');
+  const candidate=await stageLegacyWatchesPaused({
+    sourceDir,targetDir:candidateDir,declaredVersion:'0.11.0',
+    expectedSourceSnapshotSha256:bind.expectedSourceSnapshotSha256,
+    authorizeReset:async request=>({...request,approvalId:'isolated-probe-stage',
+      acceptsHistoricalLoss:true,acceptsDowntime:true,backupVerifiedByHost:true}),
+    authorizeWatch:async()=>({owner:{type:'owner',principal_id:ownerPrincipalId,tenant_id:tenantId},
+      actor:{type:'agent',principal_id:ownerPrincipalId}}),
+  });
+  assert.equal(candidate.safeToResumeOrDeploy,false);
+  let scopedPrincipal=ownerPrincipalId,scopedTenant=tenantId;
+  const inspection=await createEventIntelligence({dataDir:candidateDir,
+    env:{TYPESAFE_API_KEY:'',RUNTIME_WAKE_TARGETS_JSON:'{}',TEMPORAL_TICK_MS:'100000',WAKE_RETRY_TICK_MS:'100000'},
+    mcp:{list:()=>[]},
+    runtime:{deliver:()=>{throw Error('PAUSED_WATCH_EFFECT');},
+      resolveContext:()=>({owner:{type:'user',principal_id:scopedPrincipal,tenant_id:scopedTenant},
+        actor:{type:'agent',principal_id:scopedPrincipal,tenant_id:scopedTenant}}),
+      control:()=>({action:'return',result:{ok:false,error:{code:'NO_MUTATIONS'}}})}});
+  try{
+    const tool=inspection.toolCatalog.get('trigger_inspect');
+    assert.ok(tool);
+    const owned=await tool.execute({trigger_id:triggerId},{});
+    assert.equal(owned.ok,true);
+    scopedPrincipal='foreign-owner';
+    assert.equal((await tool.execute({trigger_id:triggerId},{})).ok,false);
+    scopedPrincipal=ownerPrincipalId;scopedTenant='foreign-tenant';
+    assert.equal((await tool.execute({trigger_id:triggerId},{})).ok,false);
+    assert.equal((await inspection.host.store.getTriggerState(triggerId,triggerVersion)).status,'paused');
+  }finally{await inspection.close();}
+  stage='actual-process-restart';
+  db.close();db=null;
+  const child=spawnSync(process.execPath,[fileURLToPath(new URL('./external-recovery-mcpjam-cold.mjs',import.meta.url))],{
+    input:JSON.stringify({root,token,actor,bind,journalParams,initialCursor:initial.cursor,wake,
+      expectedCursor:recovered.cursor,connectionId,serverId,name}),
+    encoding:'utf8',timeout:45000,maxBuffer:1024*1024,
+  });
+  // Child stderr is a fixed stage label only; never output input/raw data.
+  if(child.status!==0)console.error('Cold process probe failed: '+(child.stderr||'').trim().slice(0,200));
+  assert.equal(child.status,0);
+  const coldEvidence=JSON.parse(child.stdout);
+  assert.equal(coldEvidence.processRestartVerified,true);
+  assert.equal(coldEvidence.staleCursorRefusedBeforeRpc,true);
+  assert.equal(coldEvidence.remoteCheckpointReplayEmpty,true);
+  assert.equal(coldEvidence.foreignActorRefused,true);
+  assert.equal((await inspectLegacyJsonlStore(sourceDir,{declaredVersion:'0.11.0'})).sourceSnapshotSha256,bind.expectedSourceSnapshotSha256);
   console.log(JSON.stringify({schema:'ei.external-recovery-rehearsal.v1',provider:'MCPJam public demo',
     legacyVersion:pkg.version,remoteStableReplay:true,oldEffectCount:1,newEffectCount:1,
-    durableCheckpointReopened:true,archiveUnchanged:true,offlineBackupVerified:true,safeToResumeOrDeploy:false,
+    durableCheckpointReopened:true,archiveUnchanged:true,offlineBackupVerified:true,ownerInspectIsolationVerified:true,...coldEvidence,safeToResumeOrDeploy:false,
     independentProviderCertified:false,limitations:['ephemeral replay window','local isolated host',
-      'no operator-attested completeness','no live activation','cold handle reopen, not OS process restart']}));
+      'no operator-attested completeness','no live activation','test-only host receipt ledger']}));
 }catch(error){
   // Never emit raw provider responses, cursor, auth token, assertion values,
   // or local store contents in public CI logs.
