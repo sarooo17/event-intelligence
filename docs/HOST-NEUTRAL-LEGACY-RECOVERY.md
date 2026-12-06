@@ -253,9 +253,14 @@ historical receipt and the archived event-id frontier.
   (`eventId`, `triggerId`, `triggerVersion`), not the event id alone.
 - `dispatchScopedEffect` is the host receipt boundary. It requires
   `hostEffectContract: 'idempotent-durable-receipt'`. The host lookup
-  returns `absent`, `durable`, or `unknown`. EI writes `pending` before
-  calling the host effect, confirms only after a later lookup reads that
-  same durable receipt, and marks `unknown` when the lookup is ambiguous.
+  returns explicit `absent`, `durable`, or `unknown`; null/undefined is
+  ambiguous, never evidence of absence. The frozen lookup/effect request
+  binds runtime, tenant, scope, owner, authority epoch and both source
+  digests to the wake identity. A durable lookup must return those fields
+  from the committed host receipt, not echo the current request. Missing
+  or foreign bindings are conflicts. EI writes `pending` before calling
+  the host effect, confirms only after a later lookup reads that same
+  scoped durable receipt, and marks `unknown` for ambiguity or conflict.
   Unknown stays fail-closed. Live exclusive authority is checked again
   before the effect and before confirmation.
 - This is not exactly-once for an arbitrary side effect. The host must
