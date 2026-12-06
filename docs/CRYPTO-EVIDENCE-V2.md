@@ -31,17 +31,48 @@ unsigned fields, duplicate JSON keys, other encodings and scope or
 checkpoint substitutions fail closed. Bounds: payload 64 MiB, checkpoint
 64 KiB, envelope 32 KiB, at most four signers.
 
-Only Ed25519 is currently implemented. A two-Ed25519-signature test
-demonstrates all-required policy, not PQ hybrid cryptography. No silent
-fallback or automatic algorithm discovery. SHA-384 here is a separate
-experimental evidence digest; existing SHA-256 archive chains, replay
-identities and persistent data are not changed.
+The repository-only prototype now supports Ed25519 and optional native
+ML-DSA-65 (FIPS 204, pure signing with empty context). ML-DSA-65 signatures
+are 3309 bytes; the exact size and native key type are enforced. The
+existing v1 registry remains Ed25519-only. Native key import and actual
+sign/verify operations must succeed; an unsupported provider cannot
+satisfy a required PQ signer. No downgrade or automatic negotiation.
+Node 22 remains supported for legacy verification; a separate mandatory
+Node 24 CI lane requires a successful native capability probe and actual
+Ed25519 + ML-DSA-65 all-required-signatures tests. Same-provider tests
+are not independent conformance vectors or certification.
+SHA-384 here is a separate experimental evidence digest; existing SHA-256
+archive chains, replay identities and persistent data are not changed.
+
+## Standards assessment (provisional)
+
+RFC 9964 (May 2026) defines ML-DSA for JOSE and COSE, including AKP key
+encoding; RFC 9864 specifies fully identified signature algorithms.
+For a public JSON format prefer evaluating detached/general JWS
+(RFC 7515) with protected per-signature algorithm/key headers, a signed
+purpose/scope/checkpoint/signer-set payload and externally enforced
+all-required policy. JWS multi-signature serialization alone does not
+enforce that policy. COSE_Sign (RFC 9052) is a compact CBOR alternative
+when bandwidth and binary integration matter. RFC 10073 defines composite
+ML-DSA algorithms for X.509, not this prototype's independent signatures.
+Do not claim interchangeability or silently relabel prototype bytes as
+standard signatures. Freeze the public profile only after interoperability
+and independent review; this experiment remains private.
+
+References:
+- https://www.rfc-editor.org/rfc/rfc9964.html
+- https://www.rfc-editor.org/rfc/rfc9864.html
+- https://www.rfc-editor.org/rfc/rfc7515.html
+- https://www.rfc-editor.org/rfc/rfc9052.html
+- https://www.rfc-editor.org/rfc/rfc10073.html
+- https://nodejs.org/api/crypto.html
+- https://csrc.nist.gov/pubs/fips/204/final
 
 ## Remaining work
 
 Independent protocol review, standard-format interoperability assessment
-(e.g. COSE/JOSE before any public format decision), optional native or
-vetted ML-DSA with reference/cross-provider vectors, external host signer
+(actual COSE/JOSE interoperability before any public format decision),
+independent ML-DSA reference/cross-provider vectors, external host signer
 interfaces, independently protected freshness and key lifecycle policy,
 historical verification/renewal, and separate release qualification.
 A valid signature does not establish immutable storage, proof of

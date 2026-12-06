@@ -47,6 +47,18 @@ jobs:
           path: cep-production-mutation-evidence.json
           if-no-files-found: error
 
+  crypto-pq-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EI_REQUIRE_ML_DSA65: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/crypto-signature-suites.test.mjs test/crypto-envelope-v2.test.mjs test/crypto-ml-dsa65.test.mjs
+
   postgres-ha:
     runs-on: ubuntu-latest
     timeout-minutes: 10

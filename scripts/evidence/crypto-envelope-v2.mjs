@@ -1,5 +1,5 @@
 import {createHash,createPublicKey} from 'node:crypto';
-import {getSignatureSuite} from '../lib/crypto-signature-suites.mjs';
+import {getExperimentalSignatureSuite} from './crypto-experimental-suites.mjs';
 
 // Experimental byte-authentication format; not a public SDK export or an
 // archive-completeness proof. The host supplies independent trusted policy,
@@ -31,7 +31,7 @@ function prepare({payload,checkpoint,policy}){
   const required=policy.requiredSigners.map(item=>{
     if(!exact(item,['algorithm','keyId','publicKeyPem'])||!id(item.keyId)||!pem(item.publicKeyPem))
       throw new TypeError('Invalid trusted signer');
-    const suite=getSignatureSuite(item.algorithm);
+    const suite=getExperimentalSignatureSuite(item.algorithm);
     const key=suite.parsePublicKey(item.publicKeyPem);
     return {suite,key,algorithm:suite.id,keyId:item.keyId,keyFingerprint:fingerprint(key)};
   }).sort(compare);
