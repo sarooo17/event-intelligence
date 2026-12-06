@@ -135,20 +135,29 @@ async function liveAuthority(actor) {
   }
 }
 
-async function readHostReceipt(actor, wake) {
+// The durable receipt must be read from the same authorized recovery
+// namespace; matching wake identifiers alone do not prove this.
+const EFFECT_BINDING_FIELDS = Object.freeze([
+  'runtimeId', 'tenantId', 'scopeId', 'ownerPrincipalId', 'authorityEpoch',
+  'sourceSnapshotSha256', 'sourceIdentitySha256',
+]);
+
+async function readHostReceipt(actor, request) {
   let result;
-  try { result = await actor.lookupHostReceipt(Object.freeze({ ...wake })); }
+  try { result = await actor.lookupHostReceipt(request); }
   catch (error) {
     if (error instanceof LegacyJsonlPreflightError) throw error;
     return { kind: 'unknown' };
   }
-  if (result == null || result.outcome === 'absent') return { kind: 'absent' };
+  // Null/undefined is ambiguous, not an affirmative read of absence.
+  if (result?.outcome === 'absent') return { kind: 'absent' };
   if (result?.outcome !== 'durable') return { kind: 'unknown' };
   const matches = result.state === 'durable' &&
-    result.receiptId === wake.receiptId && result.wakeId === wake.wakeId &&
-    result.triggerId === wake.triggerId &&
-    result.triggerVersion === wake.triggerVersion &&
-    result.eventId === wake.eventId;
+    EFFECT_BINDING_FIELDS.every(field => result[field] === request[field]) &&
+    result.receiptId === request.receiptId && result.wakeId === request.wakeId &&
+    result.triggerId === request.triggerId &&
+    result.triggerVersion === request.triggerVersion &&
+    result.eventId === request.eventId;
   return matches ? { kind: 'durable' } : { kind: 'conflict' };
 }
 
@@ -657,6 +666,12 @@ export async function openLegacyOfflineResetContract({
     },
     async dispatchScopedEffect(actor) {
       const wake = scopedWake(actor);
+      // Bind host lookups/effects to the validated ledger, not caller-mutated
+      // scope metadata. The host still enforces the epoch at its actual commit.
+      const request = Object.freeze({
+        ...wake,
+        ...Object.fromEntries(EFFECT_BINDING_FIELDS.map(field => [field, binding[field]])),
+      });
       // Binding mismatches fail before any host callback or durable intent.
       await assertNoTransitionLock(dir);
       assertActor(await readRecord(dir, binding), actor);
@@ -690,7 +705,7 @@ export async function openLegacyOfflineResetContract({
           phase = existing.outcome;
           return null;
         });
-        const looked = await readHostReceipt(actor, wake);
+        const looked = await readHostReceipt(actor, request);
         if (looked.kind === 'unknown' || looked.kind === 'conflict') {
           await setOutcome(update, actor, wake, 'unknown');
           refuse(looked.kind === 'conflict'
@@ -709,11 +724,11 @@ export async function openLegacyOfflineResetContract({
         await liveAuthority(actor);
         let performed = false;
         try {
-          await actor.performHostEffect(Object.freeze({ ...wake }));
+          await actor.performHostEffect(request);
           performed = true;
         } catch (error) {
           if (error instanceof LegacyJsonlPreflightError) throw error;
-          const afterError = await readHostReceipt(actor, wake);
+          const afterError = await readHostReceipt(actor, request);
           if (afterError.kind === 'durable') {
             await liveAuthority(actor);
             await setOutcome(update, actor, wake, 'confirmed');
@@ -723,7 +738,7 @@ export async function openLegacyOfflineResetContract({
           await setOutcome(update, actor, wake, 'unknown');
           refuse('RESET_EFFECT_OUTCOME_AMBIGUOUS');
         }
-        const after = await readHostReceipt(actor, wake);
+        const after = await readHostReceipt(actor, request);
         if (after.kind !== 'durable') {
           await setOutcome(update, actor, wake, 'unknown');
           refuse(after.kind === 'conflict'

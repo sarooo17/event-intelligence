@@ -224,15 +224,14 @@ export interface LegacyScopedWakeIdentity extends LegacyRecoveryReceiptIdentity 
   eventId: string;
 }
 
-export interface LegacyHostReceiptLookup {
-  outcome: 'absent' | 'durable' | 'unknown';
-  state?: 'durable';
-  eventId?: string;
-  receiptId?: string;
-  wakeId?: string;
-  triggerId?: string;
-  triggerVersion?: string;
-}
+/** Host-owned namespace and wake identity for a scoped durable lookup/effect. */
+export type LegacyScopedEffectRequest = LegacyScopedWakeIdentity &
+  LegacyOfflineResetActor & { scopeId: 'default' };
+
+/** A durable row must expose its persisted binding, not echo the lookup. */
+export type LegacyHostReceiptLookup =
+  | { outcome: 'absent' | 'unknown' }
+  | (LegacyScopedEffectRequest & { outcome: 'durable'; state: 'durable' });
 
 export interface LegacyLiveAuthorityProof {
   exclusive: true;
@@ -264,8 +263,8 @@ export interface LegacyOfflineResetContract {
   dispatchScopedEffect(actor: LegacyOfflineResetActor & LegacyScopedWakeIdentity & {
     hostEffectContract: 'idempotent-durable-receipt';
     assertLiveAuthority: () => Promise<LegacyLiveAuthorityProof>;
-    lookupHostReceipt: (wake: LegacyScopedWakeIdentity) => Promise<LegacyHostReceiptLookup | null>;
-    performHostEffect: (wake: LegacyScopedWakeIdentity) => Promise<void>;
+    lookupHostReceipt: (request: LegacyScopedEffectRequest) => Promise<LegacyHostReceiptLookup | null>;
+    performHostEffect: (request: LegacyScopedEffectRequest) => Promise<void>;
   }): Promise<{
     outcome: 'confirmed';
     performed: boolean;
