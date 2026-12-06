@@ -2,7 +2,7 @@
 // No customer data, real effects, deployment, or claimed certification.
 import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
-import {mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
+import {cp,mkdir,mkdtemp,readFile,rm} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -116,6 +116,21 @@ try{
   assert.equal((await old.completeWakeDelivery(oldWake,{workerId:'old-worker',runtimeReceiptId:oldReceipt})).status,'delivered');
   await old.close();old=null;
   const preflight=await inspectLegacyJsonlStore(sourceDir,{declaredVersion:'0.11.0'});
+  // Verify an offline copy of the exact old EI archive and the separately
+  // committed host ledger before recording the test-only reset approval.
+  const backupDir=path.join(root,'sealed-old-copy');
+  await cp(sourceDir,backupDir,{recursive:true});
+  const backup=await inspectLegacyJsonlStore(backupDir,{declaredVersion:'0.11.0'});
+  assert.equal(backup.sourceSnapshotSha256,preflight.sourceSnapshotSha256);
+  db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+  db.close();db=null;
+  const hostBackup=path.join(root,'sealed-host.sqlite');
+  await cp(path.join(root,'host.sqlite'),hostBackup);
+  assert.equal(hash(await readFile(hostBackup)),hash(await readFile(path.join(root,'host.sqlite'))));
+  const backupDb=new DatabaseSync(hostBackup,{readOnly:true});
+  try{assert.equal(backupDb.prepare("SELECT count(*) AS n FROM effects WHERE generation='old'").get().n,1);}
+  finally{backupDb.close();}
+  db=openDb();
   const bind={expectedSourceSnapshotSha256:preflight.sourceSnapshotSha256,
     sourceIdentitySha256:hash(JSON.stringify([historical.eventId]))};
   const journalParams={directory:journalDir,tenantId,authorityEpoch,
@@ -184,7 +199,7 @@ try{
   assert.equal(coldReset.independentProviderCertified,false);
   console.log(JSON.stringify({schema:'ei.external-recovery-rehearsal.v1',provider:'MCPJam public demo',
     legacyVersion:pkg.version,remoteStableReplay:true,oldEffectCount:1,newEffectCount:1,
-    durableCheckpointReopened:true,archiveUnchanged:true,safeToResumeOrDeploy:false,
+    durableCheckpointReopened:true,archiveUnchanged:true,offlineBackupVerified:true,safeToResumeOrDeploy:false,
     independentProviderCertified:false,limitations:['ephemeral replay window','local isolated host',
       'no operator-attested completeness','no live activation','cold handle reopen, not OS process restart']}));
 }catch(error){
