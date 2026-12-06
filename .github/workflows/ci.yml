@@ -58,6 +58,34 @@ jobs:
         with:
           node-version: 24
       - run: node --test test/crypto-signature-suites.test.mjs test/crypto-envelope-v2.test.mjs test/crypto-ml-dsa65.test.mjs test/crypto-ml-dsa65-acvp.test.mjs
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Verify bidirectional ML-DSA-65 with independent CIRCL implementation
+        shell: bash
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+          GOPRIVATE: ''
+          GONOSUMDB: ''
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cp test/fixtures/crypto-circl-oracle.go "$work/main.go"
+          (
+            cd "$work"
+            go mod init ei-test-oracle
+            go get github.com/cloudflare/circl/sign/mldsa/mldsa65@v1.6.5
+            test "$(go list -m -f '{{.Version}}' github.com/cloudflare/circl)" = v1.6.5
+            go mod verify
+            go build -trimpath -mod=readonly -o "$work/oracle" .
+            go version -m "$work/oracle"
+          )
+          node test/fixtures/crypto-cross-provider.mjs "$work/oracle"
+
 
   postgres-ha:
     runs-on: ubuntu-latest
