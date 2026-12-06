@@ -208,9 +208,10 @@ try{
     authorizeReset:async request=>({...request,approvalId:'isolated-probe-stage',
       acceptsHistoricalLoss:true,acceptsDowntime:true,backupVerifiedByHost:true}),
     authorizeWatch:async()=>({owner:{type:'owner',principal_id:ownerPrincipalId,tenant_id:tenantId},
-      actor:{type:'agent',principal_id:ownerPrincipalId}}),
+      actor:{type:'agent',principal_id:ownerPrincipalId,tenant_id:tenantId}}),
   });
   assert.equal(candidate.safeToResumeOrDeploy,false);
+  stage='owner-scoped-host-start';
   let scopedPrincipal=ownerPrincipalId,scopedTenant=tenantId;
   const inspection=await createEventIntelligence({dataDir:candidateDir,
     env:{TYPESAFE_API_KEY:'',RUNTIME_WAKE_TARGETS_JSON:'{}',TEMPORAL_TICK_MS:'100000',WAKE_RETRY_TICK_MS:'100000'},
@@ -220,6 +221,7 @@ try{
         actor:{type:'agent',principal_id:scopedPrincipal,tenant_id:scopedTenant}}),
       control:()=>({action:'return',result:{ok:false,error:{code:'NO_MUTATIONS'}}})}});
   try{
+    stage='owner-scoped-tool-check';
     const tool=inspection.toolCatalog.get('trigger_inspect');
     assert.ok(tool);
     const owned=await tool.execute({trigger_id:triggerId},{});
@@ -255,7 +257,7 @@ try{
   // Never emit raw provider responses, cursor, auth token, assertion values,
   // or local store contents in public CI logs.
   console.error('External recovery probe refused at stage: '+stage+' ('+
-    (error?.code==='ERR_ASSERTION'?'assertion':error?.name==='TypeError'?'transport-or-type':'refusal')+')');
+    (error?.code==='ERR_ASSERTION'?'assertion':typeof error?.code==='string'&&/^[A-Z_]{1,80}$/.test(error.code)?error.code:error?.name==='TypeError'?'transport-or-type':'refusal')+')');
   process.exitCode=1;
 }finally{
   if(old)await old.close().catch(()=>{});
