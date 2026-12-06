@@ -313,6 +313,60 @@ identity fail without creating a candidate. Existing destinations are
 never overwritten. A failed or interrupted rehearsal does not authorize
 any watch activation; retain the original backup.
 
+## Recovery disposition matrix (experimental contract)
+
+The following dispositions describe the bounded offline rehearsal, not a
+public migration API. A lossless migration would preserve all watch semantics,
+pending candidates, temporal history, source progress, and effect identities
+across the version transition. No such conversion is implemented. The only
+supported public reconstruction is explicitly lossy and paused. Preserve the
+original archive and old executable independently of every candidate.
+
+| Legacy state or evidence | Required disposition | Owner of missing proof |
+| --- | --- | --- |
+| Authorized watch definition and scope | Recreate paused in a separate directory after snapshot-bound reset and watch approvals; refuse tenant reassignment. | Host authorization |
+| Pattern candidate/match/negative-event history and terminal deadlines | Archive, do not import or infer absence/finality. Record acknowledged historical loss in the reset decision. | Operator and host |
+| Pending deadline, claimed/pending receipt, ambiguous old row | Stop before staging/replay; reconcile using the old host and SDK, then take and approve a fresh snapshot. Never edit the sealed archive. | Host and operator |
+| Delivered historical receipt | Verify independently persisted host receipt against archived identity and automation principal; missing/conflicting proof blocks replay preparation. Keep original host ledger. | Host receipt store |
+| Old source cursor and archived event IDs | Archive cursor, prove source identity and continuity independently; first replay uses exact legacy cursor, subsequent replay uses exact acknowledged durable cursor. Archived IDs alone cannot prove completeness. | Provider and host |
+| Unknown continuity, truncation, collision, stale epoch or wrong checkpoint | Refuse progress; retain journal and archive. Do not invent a cursor, skip a gap or recreate a ready journal. | Provider and host authority/checkpoint stores |
+| New wake with explicit durable absence and pending intent | Allow only idempotent host receipt creation under live authority in isolated rehearsal; check committed scoped receipt before confirmation. | Host atomic effect boundary |
+| Existing durable scoped receipt | Reconcile without dispatch; receipt bindings must come from persisted data, not from the request. | Host receipt store |
+| Ambiguous/conflicting lookup or confirmed receipt later absent | Mark unknown and refuse; never redispatch or silently restore old state. Preserve ledger for operator reconciliation. | Host and operator |
+| No new receipt intent ever recorded | Pre-effect rollback may be recorded with matching approval. Restore only a verified offline copy; separately prove old source continuity. | Host and operator |
+| Any pending, unknown or confirmed intent | Refuse pre-effect rollback even if a callback failed. Fence writers and reconcile possible effects before any separately authorized disposition. | Host and operator |
+
+The host must enforce the exclusive epoch at its actual durable receipt and
+checkpoint commit boundaries. A callback returning an apparently valid proof
+does not make it true. An explicit absence must come from the authoritative
+ledger in the same scope; a timeout, null or stale replica is not absence.
+The recovery ledger does not erase ambiguous history or decide compensation.
+There is no automatic transition to a live state.
+
+### Evidence mapping
+
+The reference implementation at the audit base
+`30299a5b6a5cd9798af5ca810a5a826871a99f7b` has the following regression suites.
+This mapping identifies test coverage, not new independent certification.
+
+- `test/v011-portable-host-recovery.test.mjs`: two synthetic host shapes,
+  missing capabilities/receipts, stale attestations, initial cursor skip,
+  restart cursor substitution, persisted epoch mismatch, real local HTTP/SQLite
+  replay and truncation, and host PostgreSQL session fencing.
+- `test/v011-offline-reset-reconciliation.test.mjs`: historical replay
+  suppression, new scoped wake, missing/foreign receipt bindings, ambiguous
+  lookup, actual process death around durable receipt writes, cold reopen,
+  lost authority, pre-effect rollback and post-intent refusal.
+- Public API staging/refusal tests establish archive immutability and paused
+  reconstruction only; the separate compiled consumer fixture is additional
+  reference-host evidence, not the template or a real independent provider.
+
+Acceptance 7 of #426 still requires an independently operated source and
+host-owned durable effect ledger; acceptance 8 requires separate review and
+release qualification if the public contract changes.
+`safeToResumeOrDeploy:false` and `independentProviderCertified:false`
+remain invariant.
+
 ## Important limitations
 
 - This does **not** expand legacy recovery beyond single default-scope,
