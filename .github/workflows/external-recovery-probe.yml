@@ -1,0 +1,30 @@
+name: External Recovery Probe (bounded demo)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/external-recovery-probe.yml'
+      - 'test/fixtures/external-recovery-mcpjam.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: external-recovery-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  external-demo:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.title, '[external-recovery-probe]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Install exact published legacy SDK in isolated directory
+        run: npm install --prefix "$RUNNER_TEMP/ei-legacy-011" --ignore-scripts --no-audit --no-fund mcp-event-intelligence@0.11.0
+      - name: Observe isolated public demo and rehearse recovery with local durable ledger
+        env:
+          EI_V011_PACKAGE_ROOT: ${{ runner.temp }}/ei-legacy-011/node_modules/mcp-event-intelligence
+        run: node test/fixtures/external-recovery-mcpjam.mjs
