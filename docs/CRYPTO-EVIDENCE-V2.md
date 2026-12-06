@@ -173,6 +173,38 @@ cutoffs, renewal chain forks and rollback before any public release.
 Independent lifecycle/protocol review and deployed anchor evidence remain
 open. No acceptance or certification is completed by this design alone.
 
+
+## Private renewal-chain verification experiment
+
+`scripts/evidence/crypto-renewal-chain.mjs` verifies one original envelope
+and one to eight append-only renewal envelopes. It does not emit a new
+archive or activate a watch. The independently trusted host supplies the
+current authority public key, policy-history head digest/revision and
+ordered high-water sequence, plus an exact ordered list of anchor digests
+and the terminal envelope digest. Each anchor authenticates one observation
+against that SAME current history frontier; refreshed authority attestations
+are required for earlier observations when the frontier advances. An old
+valid authority signature alone cannot establish freshness.
+
+Each renewal envelope uses the existing experimental evidence transcript
+with the original checkpoint bytes and a canonical JSON link as its payload.
+The link field order is schema (`ei.experimental.evidence-renewal.v1`),
+purpose, scopeId, ordinal (one-based), originalPayloadDigest,
+originalCheckpointDigest, originalEnvelopeDigest, originalObservationDigest,
+predecessorEnvelopeDigest and predecessorObservationDigest. All digests are
+lowercase SHA-384 of exact bytes. Verification derives this link rather than
+trusting a sender's claimed predecessor. It requires strictly increasing
+observation sequences, nondecreasing policy revisions, and all signatures
+required by each historical policy. Missing, reordered or substituted links,
+wrong scope, stale/mixed authority frontier, and known compromise fail closed.
+The experiment intentionally refuses known compromised historical keys even
+if later renewal signatures are valid. It cannot renew evidence after its
+original authenticity has become unverifiable, and it does not implement
+algorithm-obsolescence migration, independently operated time authorities,
+a durable external anti-rollback store, or a public renewal/signing API.
+Host-authenticated pins are a precondition, not evidence produced by EI.
+The historical-only result never authorizes signing, replay or activation.
+
 ## Remaining work
 
 Independent protocol review, standard-format interoperability assessment
