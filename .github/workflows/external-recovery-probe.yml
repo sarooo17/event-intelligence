@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/external-recovery-probe.yml'
       - 'test/fixtures/external-recovery-mcpjam.mjs'
+      - 'test/fixtures/external-recovery-mcpjam-cold.mjs'
 permissions:
   contents: read
 concurrency:
