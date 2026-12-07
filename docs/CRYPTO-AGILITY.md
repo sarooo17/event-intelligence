@@ -278,6 +278,21 @@ fresh notes. Test/conformance candidates and installed dependency evidence
 remain separately accounted for. The scanner deliberately reports
 `semanticAuditComplete:false`.
 
+## Package boundary and fixture disposition
+
+The source inventory includes test and conformance code deliberately.
+A lexical candidate in a test does not imply a shipping primitive.
+The private package-boundary check compares the actual built npm dry-run
+file list with each source-pinned candidate and its expected TypeScript
+output path. It keeps unannotated, unshipped test paths distinct from exact
+review notes; shipped conformance files and other unresolved candidates
+remain visible. The test refuses shipping private crypto evidence
+experiments or test trees. It does not mark unshipped files as semantically
+reviewed, prove actual runtime reachability, authenticate a package tarball,
+or silently approve a new/changed source blob. Missing notes are reported
+for release review, not a new general branch-protection policy. Existing
+release-specific gates remain in force.
+
 ## Private suite boundary
 
 The current change resolves the only reviewed signature suite (Ed25519) from

@@ -1,6 +1,6 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "8e18bfe254eb8dc145ab146fd474610afbf1baa3",
+  "sourceCommit": "cf1c2d9fce036af5e06e460c50eaf053e4e2e998",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
     {
@@ -124,6 +124,12 @@
       "note": "Manual main/version confirmation, source-pinned release ledger, npm Trusted Publishing OIDC permission. npm CLI version range and OIDC provider trust remain external."
     },
     {
+      "path": ".github/workflows/published-v1-crypto-compat.yml",
+      "blob": "3ed6095445601f951226f44b4d0b24cc21448a0c",
+      "category": "fixture-compatibility-ci",
+      "note": "Isolated same-repo opt-in test installs exact published 1.1.0 with lifecycle scripts disabled and compares crypto behavior. No release or production access."
+    },
+    {
       "path": ".github/workflows/release.yml",
       "blob": "326583a37ce5576e037c12513fc1fc086c3a9421",
       "category": "release-oidc-boundary",
@@ -236,6 +242,12 @@
       "blob": "a84a914588b59d98b8f53e32e8372520fd0684bf",
       "category": "lexical-discovery",
       "note": "Regex categories and committed Git object inventory, exact blob annotations. No algorithm execution or semantic audit."
+    },
+    {
+      "path": "scripts/evidence/crypto-package-boundaries.mjs",
+      "blob": "67fb0c3ee529a425e4405bc46276d08526f9fbab",
+      "category": "package-scope-accounting",
+      "note": "Maps committed source candidate paths to actual npm dry-run package paths and expected compiled counterparts. Unshipped fixture exclusion is not semantic review; no package publication."
     },
     {
       "path": "scripts/evidence/crypto-pinned-history.mjs",
@@ -838,10 +850,22 @@
       "note": "Checks installed/locked versions, runtime/dev distinction and selected actual source candidates for TLS/SCRAM/JOSE/PKCE; no independent tarball or semantic audit."
     },
     {
+      "path": "test/crypto-package-boundaries.test.mjs",
+      "blob": "fa50e39c2341df3f6f1bfa62b95c15e1f3cbd01e",
+      "category": "test-package-boundaries",
+      "note": "Tests actual package excludes private evidence prototypes and test trees, reports unresolved shipped candidates, distinguishes fixture exclusion from exact notes."
+    },
+    {
       "path": "test/fixtures/crypto-circl-oracle.go",
       "blob": "4c920238fa68f0418dd1d846b9517249e082b94f",
       "category": "independent-test-oracle",
       "note": "CIRCL ML-DSA-65 public verification, ephemeral key generation and reverse signature."
+    },
+    {
+      "path": "test/fixtures/crypto-v1-release-compat.mjs",
+      "blob": "f2303040e6612797496beb038124bafacb4523d4",
+      "category": "test-legacy-wire-compatibility",
+      "note": "Seven baseline source blob identity pins; compare actual published v1 audit/source chains, byte-identical Ed25519 witnesses, RFC4231 MAC and exact wake packet. Ephemeral fixture keys only."
     },
     {
       "path": "test/pinned-registry-publisher.test.mjs",
