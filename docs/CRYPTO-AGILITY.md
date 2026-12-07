@@ -227,6 +227,33 @@ and annotate its re-export boundary separately. The source-pinned
 manifest records exact notes only, never automatic approval of a
 changed source blob. Independent test oracles remain separate.
 
+## Infrastructure, package and example boundary pass
+
+Source: `ff1a0070c7477331b2fbcc3c807617a294c921a6`. All 26 infrastructure candidates from the
+#471 inventory, the root package manifest candidate and three example
+candidates are classified by exact blob. Loopback database workloads and
+disposable S3 Object Lock do not establish production TLS or custody.
+Registry schema URLs are metadata only. The package lock remains a
+separate version/identity record rather than a lexical source candidate.
+The published package and its public interfaces are unchanged.
+
+#471's final isolated transport experiment observed Node 22.23.5,
+OpenSSL 3.5.9, pg 8.16.3, PostgreSQL 16.16 and TLS 1.3 with
+TLS_AES_256_GCM_SHA384. Peer certificate verification, SCRAM policy and
+plaintext rejection, store write and cold-pool reopen/dedup passed;
+wrong CA, wrong hostname, plaintext and wrong password were refused.
+See [exact-head CI](https://github.com/sarooo17/event-intelligence/actions/runs/47826550724/job/146654273493).
+This is host-owned isolated transport evidence, not production
+negotiation, PQ transport or independent deployment certification.
+
+Release OIDC and source-version approval are separate trust boundaries.
+The current release workflow downloads the MCP publisher from latest
+without the SHA-256 pin already used in launch CI. This is a concrete
+supply-chain gap, to be addressed by a separately reviewed change, not by
+publishing or changing historical releases. Other inherited tool versions,
+transitive implementation and actual deployment controls remain distinct
+evidence requirements.
+
 ## Private suite boundary
 
 The current change resolves the only reviewed signature suite (Ed25519) from
