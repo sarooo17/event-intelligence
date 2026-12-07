@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import {summarizeReviewedBoundaries} from './crypto-reviewed-coverage.mjs';
 
 // Source discovery, not semantic analysis or certification. Include comments
 // and strings deliberately, to catch indirect calls, aliases and CLI tools.
@@ -67,10 +68,15 @@ export function inventoryCrypto({cwd = process.cwd(), revision = 'HEAD'} = {}) {
   const raw = git(cwd,['ls-tree','-r','-z',commit],'utf8');
   const files = [];
   const skipped = [];
+  let reviewManifestBlob=null;
   for (const entry of raw.split('\0').filter(Boolean)) {
     const tab = entry.indexOf('\t');
     const [mode,type,blob] = entry.slice(0,tab).split(' ');
     const file = entry.slice(tab+1);
+    if(file==='docs/evidence/crypto-reviewed-boundaries.json'){
+      if(type!=='blob'||!['100644','100755'].includes(mode))throw Error('Invalid review manifest tree entry');
+      reviewManifestBlob=blob;
+    }
     if (!eligible(file)) continue;
     if (type !== 'blob' || !['100644','100755'].includes(mode)) {
       skipped.push({path:file,mode,reason:'non-regular-source'});
@@ -86,6 +92,13 @@ export function inventoryCrypto({cwd = process.cwd(), revision = 'HEAD'} = {}) {
   }
   files.sort((a,b)=>a.path.localeCompare(b.path));
   skipped.sort((a,b)=>a.path.localeCompare(b.path));
+  let reviewedCoverage;
+  if(reviewManifestBlob){
+    const bytes=git(cwd,['cat-file','blob',reviewManifestBlob]);
+    if(bytes.length>128*1024)throw Error('Reviewed manifest too large');
+    const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    reviewedCoverage=summarizeReviewedBoundaries(files,manifest,reviewManifestBlob);
+  }
   return {
     schema:'ei.crypto-inventory-candidates.v1',sourceCommit:commit,sourceTree:tree,
     limitations:[
@@ -94,7 +107,7 @@ export function inventoryCrypto({cwd = process.cwd(), revision = 'HEAD'} = {}) {
       'no cryptographic security or post-quantum certification',
     ],
     scannedFiles:files.length,filesWithCandidates:files.filter(x=>x.candidates.length>0).length,
-    skipped,files,
+    skipped,files,...(reviewedCoverage?{reviewedCoverage}:{}),
   };
 }
 
@@ -106,4 +119,5 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
   writeFileSync(args[1],JSON.stringify(report,null,2)+'\n');
   console.log('Crypto inventory candidates: '+report.filesWithCandidates+' / '+report.scannedFiles+
     ' tracked files; commit '+report.sourceCommit);
+  if(report.reviewedCoverage)console.log('Reviewed boundary coverage (not full audit): '+JSON.stringify(report.reviewedCoverage.byScope));
 }
