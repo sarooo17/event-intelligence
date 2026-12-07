@@ -205,6 +205,30 @@ a durable external anti-rollback store, or a public renewal/signing API.
 Host-authenticated pins are a precondition, not evidence produced by EI.
 The historical-only result never authorizes signing, replay or activation.
 
+
+## JOSE profile evaluation (test only)
+
+The Node 24 native CI lane evaluates General JWS with the exact existing
+lockfile-pinned dev-only transitive dependency jose 6.2.12. This is a new,
+separate test serialization of purpose/scope, policy revision/digest, exact
+checkpoint/archive digest and full required signer set. It does NOT relabel
+or accept the private v2 envelope as JWS. RFC 7515 signing input is
+base64url(protected header) + "." + base64url(payload); use fully identified
+Ed25519 (RFC 9864) and ML-DSA-65 (RFC 9964) algorithm names.
+The test independently creates JWS signatures with Node crypto and
+verifies via JOSE flattened verification, then reverses direction.
+Both may use the same primitive provider; CIRCL interoperability remains
+a distinct check. Every protected header is rebuilt from the trusted
+algorithm, key ID and profile type. Unprotected headers, alternative
+encodings, extra/missing/duplicate signatures, incorrect scope/revision,
+untrusted key URLs and altered payloads fail the all-required profile.
+The library's generalVerify intentionally succeeds on the first valid
+signature; the test demonstrates why EI must require all components
+instead of adopting that result as a hybrid policy. No runtime JOSE
+dependency or public protocol decision is made by this experiment.
+COSE and AKP key-exchange profiles, authority integration and independent
+protocol review remain separate work.
+
 ## Remaining work
 
 Independent protocol review, standard-format interoperability assessment
