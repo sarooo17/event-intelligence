@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash,createPublicKey,generateKeyPairSync,sign} from 'node:crypto';
-import {signExperimentalEvidence} from '../scripts/evidence/crypto-envelope-v2.mjs';
+import {signExperimentalEvidence,signPolicyBoundExperimentalEvidence} from '../scripts/evidence/crypto-envelope-v2.mjs';
 import {probeExperimentalMlDsa65} from '../scripts/evidence/crypto-experimental-suites.mjs';
-import {verifyExperimentalRenewalChain} from '../scripts/evidence/crypto-renewal-chain.mjs';
+import {verifyExperimentalRenewalChain,verifyPolicyBoundExperimentalRenewalChain} from '../scripts/evidence/crypto-renewal-chain.mjs';
 
 const encode=x=>Buffer.from(JSON.stringify(x));
 const digest=x=>createHash('sha384').update(x).digest('hex');
@@ -14,7 +14,7 @@ const key=(keyId,algorithm='Ed25519')=>{
     privateKeyPem:privateKey.export({format:'pem',type:'pkcs8'}).toString()};
 };
 const entry=({keyId,algorithm,publicKeyPem},status)=>({keyId,algorithm,publicKeyPem,status});
-function fixture({hybrid=false}={}){
+function fixture({hybrid=false,policyBound=false}={}){
   const a=key('a'),b=key('b'),c=key('c'),authority=key('authority');
   const d=hybrid?key('d','ML-DSA-65'):null;
   const purpose='audit-archive',scopeId='tenant-a';
@@ -35,10 +35,12 @@ function fixture({hybrid=false}={}){
       observationDigest:digest(observationBytes)};
     return encode({...transcript,signature:sign(null,encode(transcript),signer.privateKeyPem).toString('base64')});
   };
-  const makeRecord=(content,signer,policyRow,sequence)=>{
+  const makeRecord=(content,signer,policyRow,sequence,{bound=policyBound,signedRow=policyRow}={})=>{
     const signers=Array.isArray(signer)?signer:[signer];
     const policy={purpose,scopeId,requiredSigners:signers.map(s=>entry(s,'active')).map(({status,...k})=>k)};
-    const envelope=signExperimentalEvidence({payload:content,checkpoint,policy,
+    const signEvidence=bound?signPolicyBoundExperimentalEvidence:signExperimentalEvidence;
+    const envelope=signEvidence({payload:content,checkpoint,policy:bound?{...policy,
+      revision:signedRow.revision,revisionDigest:digest(encode(signedRow))}:policy,
       signers:signers.map(({keyId,privateKeyPem})=>({keyId,privateKeyPem}))});
     const observationBytes=encode({schema:'ei.experimental.evidence-observation.v1',purpose,scopeId,
       policyRevision:policyRow.revision,policyDigest:digest(encode(policyRow)),sequence,
@@ -58,7 +60,7 @@ function fixture({hybrid=false}={}){
     headEnvelopeDigest:digest(records.at(-1).envelope)});
   const inputs={historyBytes:encode(history),authorityTrust,chainTrust:pins([origin,renewal1,renewal2]),
     origin,renewals:[renewal1,renewal2],payload,checkpoint};
-  const verify=extra=>verifyExperimentalRenewalChain({...inputs,...extra});
+  const verify=extra=>(policyBound?verifyPolicyBoundExperimentalRenewalChain:verifyExperimentalRenewalChain)({...inputs,...extra});
   return {a,b,c,authority,history,first,second,third,revision,anchor,makeRecord,origin,renewal1,renewal2,link,pins,inputs,verify};
 }
 
@@ -130,6 +132,41 @@ test('native renewal from Ed25519 to an all-required Ed25519 + ML-DSA-65 policy'
   const parsed=JSON.parse(f.renewal2.envelope);
   assert.equal(parsed.signatures.length,2);
   // A fresh authority pin is not a substitute for the missing PQ signature.
+  const envelope=encode({...parsed,signatures:parsed.signatures.filter(s=>s.algorithm!=='ML-DSA-65')});
+  const observationBytes=encode({...JSON.parse(f.renewal2.observationBytes),envelopeDigest:digest(envelope)});
+  const stripped={envelope,observationBytes,anchorBytes:f.anchor(observationBytes)};
+  assert.equal(f.verify({renewals:[f.renewal1,stripped],chainTrust:f.pins([f.origin,f.renewal1,stripped])}).verified,false);
+});
+
+
+test('policy-bound renewal selects one profile for the entire chain and refuses mixed or relabelled records',()=>{
+  const f=fixture({policyBound:true});
+  assert.equal(f.verify({}).verified,true);
+  assert.equal(verifyExperimentalRenewalChain(f.inputs).verified,false);
+  const old=fixture();
+  assert.equal(verifyPolicyBoundExperimentalRenewalChain(old.inputs).verified,false);
+  for(const candidate of [
+    f.makeRecord(f.link(2,f.renewal1),f.c,f.third,60,{bound:false}),
+    f.makeRecord(f.link(2,f.renewal1),f.c,f.third,60,{signedRow:f.second}),
+  ])assert.equal(f.verify({renewals:[f.renewal1,candidate],
+    chainTrust:f.pins([f.origin,f.renewal1,candidate])}).verified,false);
+  const compromised=f.revision(4,75,digest(encode(f.third)),
+    [entry(f.a,'compromised'),entry(f.b,'revoked'),entry(f.c,'active')]);
+  const trust={...f.inputs.authorityTrust,headRevision:4,headDigest:digest(encode(compromised)),asOfSequence:80};
+  const records=[f.origin,f.renewal1,f.renewal2].map(record=>({...record,
+    anchorBytes:f.anchor(record.observationBytes,trust)}));
+  assert.equal(f.verify({authorityTrust:trust,historyBytes:encode([...f.history,compromised]),
+    origin:records[0],renewals:records.slice(1),chainTrust:f.pins(records)}).verified,false);
+});
+test('policy-bound lifecycle native hybrid renewal requires both signatures after independent re-anchoring',()=>{
+  if(!probeExperimentalMlDsa65()){
+    if(process.env.EI_REQUIRE_ML_DSA65==='1')assert.fail('Mandatory native ML-DSA-65 capability unavailable');
+    return;
+  }
+  const f=fixture({hybrid:true,policyBound:true});
+  assert.equal(f.verify({}).verified,true);
+  const parsed=JSON.parse(f.renewal2.envelope);
+  assert.equal(parsed.signatures.length,2);
   const envelope=encode({...parsed,signatures:parsed.signatures.filter(s=>s.algorithm!=='ML-DSA-65')});
   const observationBytes=encode({...JSON.parse(f.renewal2.observationBytes),envelopeDigest:digest(envelope)});
   const stripped={envelope,observationBytes,anchorBytes:f.anchor(observationBytes)};
