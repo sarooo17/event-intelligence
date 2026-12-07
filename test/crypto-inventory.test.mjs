@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import {summarizeReviewedBoundaries} from '../scripts/evidence/crypto-reviewed-coverage.mjs';
 import { classifyCryptoCandidates, inventoryCrypto } from '../scripts/evidence/crypto-inventory.mjs';
 
 test('crypto discovery reports only category and line, not raw text',()=>{
@@ -59,4 +60,78 @@ test('real repository inventory covers known cryptographic and external boundari
   assert.equal(find('scripts/validation/standalone-mcp-source-oracle.mjs','key-handling'),true);
   assert.equal(report.files.some(x=>x.path==='package-lock.json'&&x.scope==='dependency-manifest'),true);
   assert.equal(report.files.some(x=>x.path==='.github/workflows/publish-npm.yml'&&x.scope==='infrastructure'),true);
+});
+
+test('Go cross-provider oracle and deployment/auth configuration are in discovery scope',()=>{
+  const text="import \"crypto/rand\"\nimport \"github.com/cloudflare/circl/sign/mldsa/mldsa65\"\n"+
+    "pub, private, err := mldsa65.GenerateKey(rand.Reader)\n"+
+    "const sslmode = 'verify-full';\n";
+  const result=classifyCryptoCandidates(text);
+  assert.deepEqual(result.find(c=>c.category==='crypto-module').lines,[1,2]);
+  assert.deepEqual(result.find(c=>c.category==='asymmetric-signature').lines,[2,3]);
+  assert.deepEqual(result.find(c=>c.category==='randomness').lines,[3]);
+  assert.deepEqual(result.find(c=>c.category==='transport-or-auth').lines,[4]);
+  const report=inventoryCrypto();
+  const oracle=report.files.find(f=>f.path==='test/fixtures/crypto-circl-oracle.go');
+  assert.equal(oracle?.scope,'test-conformance');
+  assert.ok(oracle.candidates.some(c=>c.category==='asymmetric-signature'));
+  assert.ok(oracle.candidates.some(c=>c.category==='randomness'));
+  assert.equal(report.files.find(f=>f.path==='server.json')?.scope,'infrastructure');
+});
+
+test('review notes are exact-blob bound, stale/absent/unannotated candidates stay visible',()=>{
+  const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40);
+  const files=[
+    {path:'exact.mjs',blob:a,scope:'runtime-source',candidates:[{category:'digest',lines:[1]}]},
+    {path:'changed.mjs',blob:b,scope:'runtime-source',candidates:[{category:'digest',lines:[2]}]},
+    {path:'new.mjs',blob:c,scope:'runtime-source',candidates:[{category:'mac',lines:[1]}]},
+  ];
+  const record=path=>({path,blob:a,category:'test',note:'reviewed selected boundary'});
+  const manifest={schema:'ei.crypto-reviewed-boundaries.v1',sourceCommit:a,limitation:'Partial notes only',
+    records:[record('exact.mjs'),record('changed.mjs'),record('removed.mjs')]};
+  const result=summarizeReviewedBoundaries(files,manifest,b);
+  assert.deepEqual(result.annotatedFiles.map(f=>f.status),['exact-note','stale-note','absent-or-outside-scan']);
+  assert.deepEqual(result.byScope['runtime-source'],{candidateFiles:3,exactNotes:1,staleNotes:1,unannotated:1});
+  assert.deepEqual(result.candidatePathsWithoutExactNote,['changed.mjs','new.mjs']);
+  assert.equal(result.semanticAuditComplete,false);
+  assert.throws(()=>summarizeReviewedBoundaries(files,{...manifest,records:[record('exact.mjs'),record('exact.mjs')]},b));
+});
+test('committed repository manifest reports exact/stale reviewed archive and oracle blobs',()=>{
+  const report=inventoryCrypto();
+  const coverage=report.reviewedCoverage;
+  assert.ok(coverage);
+  assert.equal(coverage.semanticAuditComplete,false);
+  assert.ok(coverage.annotatedFiles.length>=30);
+  const notes=coverage.annotatedFiles;
+  for(const path of ['scripts/lib/github-webhook.mjs','test/fixtures/crypto-circl-oracle.go']){
+    const note=notes.find(x=>x.path===path);
+    const current=report.files.find(x=>x.path===path);
+    assert.ok(note&&current);
+    assert.equal(note.currentBlob,current.blob);
+    assert.equal(note.status,note.reviewedBlob===current.blob?'exact-note':'stale-note');
+  }
+  assert.ok(coverage.candidatePathsWithoutExactNote.length>0);
+});
+
+test('review manifest and source coverage are read from committed Git objects, not a dirty checkout',()=>{
+  const cwd=mkdtempSync(path.join(os.tmpdir(),'ei-reviewed-boundary-'));
+  const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
+  try{
+    git('init','-q');git('config','user.name','EI fixture');git('config','user.email','fixture@example.invalid');
+    writeFileSync(path.join(cwd,'example.mjs'),"const algorithm='SHA-256';\n");
+    git('add','.');git('commit','-qm','source');
+    const sourceCommit=git('rev-parse','HEAD'),blob=git('rev-parse','HEAD:example.mjs');
+    mkdirSync(path.join(cwd,'docs','evidence'),{recursive:true});
+    const manifestPath=path.join(cwd,'docs','evidence','crypto-reviewed-boundaries.json');
+    writeFileSync(manifestPath,JSON.stringify({schema:'ei.crypto-reviewed-boundaries.v1',sourceCommit,
+      limitation:'Selected boundary only',records:[{path:'example.mjs',blob,category:'digest',note:'Pinned review'}]}));
+    git('add','.');git('commit','-qm','review');
+    const report=inventoryCrypto({cwd});
+    assert.equal(report.reviewedCoverage.annotatedFiles[0].status,'exact-note');
+    writeFileSync(manifestPath,'invalid dirty manifest');
+    writeFileSync(path.join(cwd,'example.mjs'),"const algorithm='SHA-384';\n");
+    assert.deepEqual(inventoryCrypto({cwd}),report);
+    git('add','example.mjs');git('commit','-qm','source changed');
+    assert.equal(inventoryCrypto({cwd}).reviewedCoverage.annotatedFiles[0].status,'stale-note');
+  }finally{rmSync(cwd,{recursive:true,force:true});}
 });

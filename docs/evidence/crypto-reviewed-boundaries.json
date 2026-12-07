@@ -1,0 +1,277 @@
+{
+  "schema": "ei.crypto-reviewed-boundaries.v1",
+  "sourceCommit": "5105464227695ac0f710324bf7b49d2dcc2eccd6",
+  "limitation": "Selected file-level boundary notes, not full call-site audit, deployment evidence or certification.",
+  "records": [
+    {
+      "path": "package-lock.json",
+      "blob": "7616b4d38e1fdb5efac7cca7e4ef5b03755c920a",
+      "category": "dependency-manifest",
+      "note": "Pinned dependency versions and dev/runtime/optional responsibilities; not negotiated deployment."
+    },
+    {
+      "path": "scripts/embedded-host-kit.mjs",
+      "blob": "dfb9e119d53c3e269d6e3281fc233f05e7119296",
+      "category": "persisted-identity",
+      "note": "Deterministic host receipt ID, configured output length."
+    },
+    {
+      "path": "scripts/evidence/crypto-envelope-v2.mjs",
+      "blob": "79d9cc9cf5909af8198e21a1a4f9a9ca670c9d22",
+      "category": "private-evidence-experiment",
+      "note": "SHA-384 exact bytes, all-required signature transcript."
+    },
+    {
+      "path": "scripts/evidence/crypto-experimental-suites.mjs",
+      "blob": "600da7e9a5fa850356b7eb0fb445f3cbccfede82",
+      "category": "private-evidence-experiment",
+      "note": "Native ML-DSA-65 capability and strict key types."
+    },
+    {
+      "path": "scripts/evidence/crypto-pinned-history.mjs",
+      "blob": "4a76e40b85b27f11e86d6c4baa2a290c370fa5c1",
+      "category": "private-evidence-experiment",
+      "note": "History chain, independent authority signature and external freshness pins."
+    },
+    {
+      "path": "scripts/evidence/crypto-renewal-chain.mjs",
+      "blob": "2addc314d9e1f126dd4ef75fe1dd90c314b2b4c9",
+      "category": "private-evidence-experiment",
+      "note": "Append-only SHA-384 renewal links and authority frontier."
+    },
+    {
+      "path": "scripts/evidence/independent-provider-host-slo.mjs",
+      "blob": "90439cbae033420f770483edd2a12cd5b8b51e74",
+      "category": "independent-test-oracle",
+      "note": "Independent evidence signature and public key fingerprint."
+    },
+    {
+      "path": "scripts/lib/audit-proof-window.mjs",
+      "blob": "2227cf2b57c8c78c5b42a78915f9be6e510e1150",
+      "category": "persisted-integrity-chain",
+      "note": "Proof window verification relative to trusted checkpoint."
+    },
+    {
+      "path": "scripts/lib/causal-timeline.mjs",
+      "blob": "4bb83ff62736578508de25f4fa899556c16449ac",
+      "category": "observability",
+      "note": "Truncated digest is a pseudonymous reference, not anonymity."
+    },
+    {
+      "path": "scripts/lib/composite-wake-coordinator.mjs",
+      "blob": "4e6116fc4db0d4fa87760403e411a0e6a45c64a0",
+      "category": "persisted-identity",
+      "note": "Stable wake ID and random worker identifier."
+    },
+    {
+      "path": "scripts/lib/crypto-signature-suites.mjs",
+      "blob": "a7aff0548722b3b0e3dbd679d4895a4a3cd05965",
+      "category": "legacy-signature-and-integrity",
+      "note": "Closed version-pinned native Ed25519 suite."
+    },
+    {
+      "path": "scripts/lib/derived-contract-registry.mjs",
+      "blob": "89bb7a9068f8d8d03cd11a01b8b435bd845b78ac",
+      "category": "identity-and-integrity",
+      "note": "Canonical schema fingerprint."
+    },
+    {
+      "path": "scripts/lib/derived-event-coordinator.mjs",
+      "blob": "4fbdc1510f5eb1715c4e8cd100a6d8ee269360fd",
+      "category": "identity-and-integrity",
+      "note": "Derived event identity and payload consistency commitments."
+    },
+    {
+      "path": "scripts/lib/generic-runtime-wake.mjs",
+      "blob": "677db590a16268f1c2ba3c5bff5fc018625dba21",
+      "category": "external-mac-contract",
+      "note": "v1 HMAC-SHA256 and host receiver/TLS responsibility."
+    },
+    {
+      "path": "scripts/lib/github-webhook.mjs",
+      "blob": "cc7d34c17a505fc6acefea411b9c80b8394ba81e",
+      "category": "external-mac-contract",
+      "note": "Provider raw-body HMAC and timing-safe comparison."
+    },
+    {
+      "path": "scripts/lib/mcp-events-client.mjs",
+      "blob": "04c6c6cc7488381f29dd32c21f6bd05f53f21b07",
+      "category": "persisted-identity",
+      "note": "Source subscription identity, stable connection/event/argument binding."
+    },
+    {
+      "path": "scripts/lib/mcp-occurrence-archive-bundle.mjs",
+      "blob": "5eb41aff5409f92046608ec51844fbee11a4cc0a",
+      "category": "legacy-signature-and-integrity",
+      "note": "v1 witness and archive content digest, UUID staging."
+    },
+    {
+      "path": "scripts/lib/mcp-occurrence-archive-restore.mjs",
+      "blob": "92d841ae4cd7894610dad2b6f26d28848125236c",
+      "category": "persisted-integrity-chain",
+      "note": "Trusted checkpoint digest for restore evidence."
+    },
+    {
+      "path": "scripts/lib/mcp-occurrence-archive.mjs",
+      "blob": "680fcb31f36a845d2e335868aa7896ab694e4656",
+      "category": "persisted-integrity-chain",
+      "note": "SHA-256 genesis and scoped occurrence chain."
+    },
+    {
+      "path": "scripts/lib/pattern-v2-signature-contract.mjs",
+      "blob": "f86b7e5c9f67fcea39a369276d0eb58b3794c669",
+      "category": "coordination-randomness",
+      "note": "Semantic marker is not cryptographic signature; UUID exclusive staging."
+    },
+    {
+      "path": "scripts/lib/postgres-audit-archive-bundle.mjs",
+      "blob": "482a5a29aba6eb87fc819368fb09ff0530dd5c14",
+      "category": "legacy-signature-and-integrity",
+      "note": "v1 witness Ed25519, SHA-256 archive bytes, staging UUID."
+    },
+    {
+      "path": "scripts/lib/postgres-event-store.mjs",
+      "blob": "da7180ad455df87aed7e10f90f08f518f2b53e29",
+      "category": "identity-integrity-and-transport",
+      "note": "Source/cursor/frontier digests, audit chain, advisory lock noncrypto hash, migration claims, host-owned pool."
+    },
+    {
+      "path": "scripts/lib/postgres-pipeline-raw-evidence.mjs",
+      "blob": "a34afcff70159e5c6d7036614b8e8a73b0a8af31",
+      "category": "operator-integrity",
+      "note": "Raw evidence and reopened receipt digest, staging UUID."
+    },
+    {
+      "path": "scripts/lib/postgres-semantic-admission.mjs",
+      "blob": "2c52c9f5e87d96bcccc0bb7c8d6611508cd79118",
+      "category": "persisted-identity",
+      "note": "Reservation and provider request identity."
+    },
+    {
+      "path": "scripts/lib/semantic-provider-usage-reconciliation.mjs",
+      "blob": "a4cfc7829006c68c90b86e23c5b11fcca2e4892e",
+      "category": "persisted-identity",
+      "note": "Provider usage and reconciliation identities."
+    },
+    {
+      "path": "scripts/lib/trigger-control-plane.mjs",
+      "blob": "ad2e31e5fe60c94cd7229ae19a413767a3e22883",
+      "category": "persisted-identity",
+      "note": "Stable trigger IDs and worker UUID."
+    },
+    {
+      "path": "scripts/lib/trigger-planner.mjs",
+      "blob": "3ad98df79edf5c68b9a1e4fc7a02fd59cc1d629b",
+      "category": "persisted-identity",
+      "note": "Planned trigger identity, preserve SHA-256 input."
+    },
+    {
+      "path": "scripts/lib/v011-host-gap-journal.mjs",
+      "blob": "6c066702b665a785ab4ebf29947674ac51b9063f",
+      "category": "coordination-randomness",
+      "note": "Native UUID exclusive temporary path."
+    },
+    {
+      "path": "scripts/lib/v011-jsonl-upgrade-preflight.mjs",
+      "blob": "89c8617d3342bd7613805ab6b8861b6052d634df",
+      "category": "legacy-recovery-binding",
+      "note": "Exact file/snapshot manifest SHA-256."
+    },
+    {
+      "path": "scripts/lib/v011-legacy-receipt-source-fence.mjs",
+      "blob": "b36d8353297d30d7f3658e9c493c4c41f387ea4b",
+      "category": "legacy-recovery-binding",
+      "note": "Event-content and archived-ID set commitments."
+    },
+    {
+      "path": "scripts/lib/v011-offline-reset-reconciliation.mjs",
+      "blob": "68c0d101fe2747750ced5fd39e626d3d0e6dc3ab",
+      "category": "legacy-recovery-binding",
+      "note": "Archived IDs/receipts SHA-256 and journal staging UUID."
+    },
+    {
+      "path": "scripts/lib/wake-signature.mjs",
+      "blob": "da51552730129e36532436f1d04ff03bba272a04",
+      "category": "external-mac-contract",
+      "note": "Stable canonical wake packet serialization."
+    },
+    {
+      "path": "scripts/service.mjs",
+      "blob": "525ca0ea351d6460f3147a6b176abdb1fa3fd9a6",
+      "category": "transport-ownership",
+      "note": "Reference HTTP listener, bearer token, deployment-owned TLS."
+    },
+    {
+      "path": "scripts/validation/artifact.mjs",
+      "blob": "0b7e0592901e1165318ca66693bde8b656b683b2",
+      "category": "operator-integrity",
+      "note": "Sidecar checksum comparison; not authenticity."
+    },
+    {
+      "path": "scripts/validation/host-reference-integration-cost.mjs",
+      "blob": "8efff5ccc448e98a5b007c6d90f17f05fac84640",
+      "category": "git-compatibility",
+      "note": "SHA-1 Git blob reproduction only."
+    },
+    {
+      "path": "scripts/validation/mcp-source-frontier-attestation.mjs",
+      "blob": "4246cc1b995583ce54f9faee09e9739ca758476f",
+      "category": "legacy-signature-and-integrity",
+      "note": "Canonical frontier signature, proofRef, scope and argument digests."
+    },
+    {
+      "path": "scripts/validation/openai-responses-provider.mjs",
+      "blob": "2337a6ad4a21ed9162c43d6a3f61a4dca9fd84e0",
+      "category": "identity-and-transport",
+      "note": "Provider bearer and candidate/response digests."
+    },
+    {
+      "path": "scripts/validation/standalone-mcp-source-oracle.mjs",
+      "blob": "89c25b7e22799a86c459e53e34e5d091007cf892",
+      "category": "independent-test-oracle",
+      "note": "Separate proof signature and hash verifier."
+    },
+    {
+      "path": "scripts/validation/standalone-mcp-source.mjs",
+      "blob": "07ba05146ebdbf9ed148df09d963317ac4e26054",
+      "category": "independent-test-oracle",
+      "note": "Fixture source hash chain, key import, source-frontier signing, constant-time bearer."
+    },
+    {
+      "path": "src/composite/engine.ts",
+      "blob": "37f85764c7f377b5e7c6bbc689b7d77d59447ab7",
+      "category": "persisted-identity",
+      "note": "Match, candidate and buffer identity; no global digest replacement."
+    },
+    {
+      "path": "src/composite/runtimeSupport.ts",
+      "blob": "ce8bc89f4de94bbac8bf34095f9c12bf7a9f9bf7",
+      "category": "persisted-identity",
+      "note": "Deadline and runtime support identity; preserve derivation."
+    },
+    {
+      "path": "src/intelligenceProtocol/audit.ts",
+      "blob": "26e99e9b4a27bb3b6dfdf6601d2d85b9807e0c81",
+      "category": "persisted-integrity-chain",
+      "note": "Canonical v1 SHA-256 chain generation and verification."
+    },
+    {
+      "path": "src/intelligenceProtocol/canonical.ts",
+      "blob": "e38e59536f9a2723635b64ae89fa741ba0a2abf3",
+      "category": "canonical-sha256",
+      "note": "Public canonical digest helper; preserve input encoding and call-site semantics."
+    },
+    {
+      "path": "src/mcpEvents/consumer.ts",
+      "blob": "58c2656da3ad7f4ee114cbde40d55dcfcdc767d1",
+      "category": "identity-and-integrity",
+      "note": "Payload consistency fingerprint; not origin authentication."
+    },
+    {
+      "path": "test/fixtures/crypto-circl-oracle.go",
+      "blob": "4c920238fa68f0418dd1d846b9517249e082b94f",
+      "category": "independent-test-oracle",
+      "note": "CIRCL ML-DSA-65 public verification, ephemeral key generation and reverse signature."
+    }
+  ]
+}

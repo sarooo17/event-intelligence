@@ -110,6 +110,95 @@ deployment evidence. Keep acceptance 1 and 6 open until the respective
 scope is validated. Existing v1 signatures, hash chains, persisted
 identities, dependency versions and public APIs remain unchanged.
 
+
+## Archive, recovery and authority inventory — second semantic pass
+
+Immutable reviewed source: `5105464227695ac0f710324bf7b49d2dcc2eccd6`.
+The following are source call sites, not generic algorithm names. The
+discovery scanner now includes Go oracle sources, Go module manifests and
+relevant deployment configuration; the CIRCL interoperability oracle is
+test-only and was previously outside the scanner's extension allowlist.
+
+| Source at reviewed revision | Purpose and primitive | Transition invariant |
+| --- | --- | --- |
+| `scripts/lib/mcp-occurrence-archive.mjs`: 7, 13, 41 | SHA-256 genesis and chained occurrence commitments; exact JSON array includes schema, scope, previous hash and payload | Preserve v1 chains and scope; a trusted checkpoint is required; digest alone does not authenticate provenance |
+| `scripts/lib/mcp-occurrence-archive-bundle.mjs`: 216, 229–230, 282, 319 | v1 witness signs checkpoint, key ID and archive bytes digest with Ed25519; SHA-256 binding | Preserve exact witness bytes, key selection and archive validation; independent new evidence must not overwrite v1 |
+| `scripts/lib/postgres-audit-archive-bundle.mjs`: 174, 195, 235, 249–255 | v1 audit archive witness and SHA-256 content integrity; caller-provided trusted key | Preserve old signed transcript and checkpoint verification |
+| `scripts/lib/mcp-occurrence-archive-restore.mjs`: 104–105 | SHA-256 digest of trusted checkpoint JSON for restore evidence | Preserve the restore contract; no automatic digest migration or recovery activation |
+| `scripts/lib/postgres-pipeline-raw-evidence.mjs`: 139–151 | Saved raw bytes and reopened receipt list SHA-256 evidence; random UUID temporary path | Digest is not a trusted external receipt or signature |
+| `scripts/lib/v011-jsonl-upgrade-preflight.mjs`: 37, 174, 247 | Per-file SHA-256 and aggregate snapshot binding for diagnosis/reset authorization | Preserve snapshot bytes and sorted manifest; no marker rewrite |
+| `scripts/lib/v011-legacy-receipt-source-fence.mjs`: 15, 51, 277 | Archived event-content collision detection, sorted event-ID set SHA-256 | Preserve replay fence and external source attestation; a matching digest does not prove complete replay |
+| `scripts/lib/v011-offline-reset-reconciliation.mjs`: 23, 335, 351, 569, 597 | Historical receipt and archived event ID commitments; scoped offline reset journal | Preserve receipt and source bindings; never claim lossless recovery |
+| `scripts/lib/postgres-event-store.mjs`: 3800, 3877, 4064 | Persisted predecessor integrity, audit checkpoint validation and full chain verification | Keep v1 canonical JSON and digest; protect independently trusted checkpoint |
+| `scripts/validation/mcp-source-frontier-attestation.mjs`: 10, 73, 75, 84–86 | Signature verification, proof reference and scope/arguments digests | Preserve independently trusted key and canonical claim/expiry; no sender fallback |
+| `scripts/validation/standalone-mcp-source.mjs`: 8, 25, 71, 110, 216–217, 244, 262–265 | Independent fixture source hash chain, private key import, frontier attestation and constant-time bearer comparison | Preserve separate oracle and fixture trust domain; not deployed provider evidence |
+| `scripts/validation/standalone-mcp-source-oracle.mjs`: 3, 32, 75, 81–82 | Separate proof verifier and SHA-256 bindings | Never replace independent oracle with implementation under test |
+| `scripts/evidence/independent-provider-host-slo.mjs`: 10, 23–28 | Independent evidence signature and public key fingerprint | Keep verification independent; no production certification inferred |
+| `scripts/validation/openai-responses-provider.mjs`: 10, 48, 138, 163, 197, 206 | Provider request bearer credential, candidate and response-ID digest for reconciliation | Host/provider owns credential and transport; hashes not proof of provider usage |
+| `scripts/evidence/crypto-pinned-history.mjs`, `crypto-renewal-chain.mjs`, `crypto-envelope-v2.mjs`, `crypto-experimental-suites.mjs` | Private SHA-384 commitments, Ed25519/optional ML-DSA-65, separately pinned authority and renewal verification | Unpublished; no state ID or public format migration; independent trust inputs mandatory |
+
+### Randomness and key custody
+
+At the same source revision, `randomUUID()` is used for exclusive temporary
+paths in archive bundles (69 / 84), raw evidence (151), gap journal (110),
+reset journal (509) and Pattern marker (61); worker identities in
+`composite-wake-coordinator.mjs` (29) and
+`trigger-control-plane.mjs` (157); and PostgreSQL migration claims
+(513, 971, 1095). These are uniqueness/ownership coordination tokens, not
+proof of authorization. Retain native CSPRNG; preserve persistent worker
+and claim semantics. Reference benchmark/random fixture generation and
+ephemeral capability probes are separate from production signing keys.
+Private keys in legacy witness/standalone validation callers are
+host-provided PEM; native crypto import and operation are suite-restricted.
+Do not place operational keys in CI, inventory artifacts, or an EI-owned
+global keystore. Future delegated signer APIs require explicit reviewed
+purpose, scope, key, suite and message authorization.
+
+### MAC, transport and inherited dependencies
+
+The exact `scripts/lib/generic-runtime-wake.mjs` (30–42) v1 MAC covers
+timestamp + canonical packet; `wake-signature.mjs` defines the unchanged
+canonicalization. The sender checks HTTPS or explicit loopback HTTP in
+configured targets (61–70); the host receiver owns freshness/replay and
+shared-secret rotation. `github-webhook.mjs` (10, 19) verifies the provider
+raw-body HMAC and constant-time comparison. Neither protocol is a free
+choice of algorithm. Do not send alternative MACs or change wire prefixes
+without a distinct, independently selected receiver protocol.
+
+`scripts/service.mjs` (1, 56, 140–155) is a reference HTTP listener using
+a configured bearer token; TLS termination and trusted ingress are
+deployment responsibilities, not implemented TLS at this listener. Its
+ordinary string comparison is not a claim of constant-time authentication.
+`scripts/lib/postgres-event-store.mjs` (200–241, 4070) uses a caller-supplied
+pool; actual PostgreSQL transport and server authentication are owned by
+that pool's configuration and host deployment. Embedded MCP connections
+are host-owned. A loopback fixture, an HTTPS URL, a successful database
+query or package lock is not negotiated TLS evidence.
+
+Lockfile blob `7616b4d38e1fdb5efac7cca7e4ef5b03755c920a` pins
+MCP client/server/core 2.0.0, jose 6.2.12 and pkce-challenge 5.0.1
+(client dev-only paths), pg 8.16.3, pg-connection-string 2.14.1,
+pg-pool 3.14.0, pg-protocol 1.16.1 and optional pg-cloudflare 1.4.1.
+Node 24.22.3/OpenSSL 3.5.9 and CIRCL 1.6.5 were actually observed in
+native test CI (#462/#466), not inferred from a manifest. CIRCL is a
+separate test oracle, not a shipping dependency. A specific production
+TLS cipher, certificate chain, PostgreSQL SCRAM/TLS state or OAuth
+algorithm cannot be inferred. No production endpoint, private credentials
+or TLS settings were read or modified.
+
+Remaining inventory work: disposition all executable candidate sites
+(including validation tooling and transitive implementations), actual deployed endpoint negotiation evidence where applicable. A separate
+machine-checked selected-boundary coverage manifest is now available:
+`docs/evidence/crypto-reviewed-boundaries.json` pins 45 file-level notes to
+exact Git blob IDs from the second audit baseline. The scanner reads the
+manifest from the same immutable checked-out Git tree, reports exact,
+stale and absent notes and lists candidate paths lacking exact notes by
+scope. Exact matches mean only that the noted boundary's bytes have not
+changed, not that every call site in the file was audited. The report's
+`semanticAuditComplete` flag remains false. These remain gaps rather than
+false claims of completeness. No persisted hash chain or third-party
+wire contract changes are proposed.
+
 ## Private suite boundary
 
 The current change resolves the only reviewed signature suite (Ed25519) from
