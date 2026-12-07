@@ -105,8 +105,7 @@ jobs:
 
       - name: Install mcp-publisher
         if: ${{ steps.channel.outputs.mcp_release == 'true' }}
-        run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+        run: bash scripts/evidence/install-pinned-mcp-publisher.sh
 
       - name: Validate server metadata
         if: ${{ steps.channel.outputs.mcp_release == 'true' }}
