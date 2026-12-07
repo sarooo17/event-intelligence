@@ -1,6 +1,6 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "f88c65b5554334c6e5367a259700d5deba98a7fe",
+  "sourceCommit": "c57e663a6ae64b1d6f7ff81c7629b6aba1e8edbe",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
     {
@@ -202,6 +202,18 @@
       "note": "Deterministic host receipt ID, configured output length."
     },
     {
+      "path": "scripts/evidence/cep-production-mutation-harness.mjs",
+      "blob": "eb579a53d60d9626e313795d19760cb1ee4ae781",
+      "category": "operator-integrity",
+      "note": "SHA-256 of mutation/compiled bytes for finite-oracle conformance evidence; not origin authentication."
+    },
+    {
+      "path": "scripts/evidence/compiled-runtime-attestation.mjs",
+      "blob": "89c3f132c8c255c897e799cd95ca3635cceacfad",
+      "category": "operator-integrity",
+      "note": "Trusted-root constrained executable JS file and aggregate SHA-256 manifest, symlinks rejected. Caller trust required; no signature or remote attestation."
+    },
+    {
       "path": "scripts/evidence/crypto-envelope-v2.mjs",
       "blob": "79d9cc9cf5909af8198e21a1a4f9a9ca670c9d22",
       "category": "private-evidence-experiment",
@@ -212,6 +224,12 @@
       "blob": "600da7e9a5fa850356b7eb0fb445f3cbccfede82",
       "category": "private-evidence-experiment",
       "note": "Native ML-DSA-65 capability and strict key types."
+    },
+    {
+      "path": "scripts/evidence/crypto-inventory.mjs",
+      "blob": "a84a914588b59d98b8f53e32e8372520fd0684bf",
+      "category": "lexical-discovery",
+      "note": "Regex categories and committed Git object inventory, exact blob annotations. No algorithm execution or semantic audit."
     },
     {
       "path": "scripts/evidence/crypto-pinned-history.mjs",
@@ -236,6 +254,132 @@
       "blob": "fda862cad8c3d51a9a54b6e148050210f591511d",
       "category": "publisher-artifact-integrity",
       "note": "Shared Linux amd64 exact v1.8.6 asset URL, HTTPS-only curl, pinned SHA-256 verification before extraction or execution; no publication or credentials."
+    },
+    {
+      "path": "scripts/evidence/mcp-events-upstream-discovery-poll.mjs",
+      "blob": "fc7d0dfe7ca405c118d5bb0210f3a211586796fb",
+      "category": "operator-integrity",
+      "note": "SHA-256 of provider/reference server source bytes and upstream repository references; preserves independent upstream identity, not proof of deployment."
+    },
+    {
+      "path": "scripts/evidence/pattern-v2-budget-evidence.mjs",
+      "blob": "00c1733fd8158717772fff1ee39e984f72a598d7",
+      "category": "operator-integrity",
+      "note": "SHA-256 definition and source hashes for budget case provenance, not authenticated origin."
+    },
+    {
+      "path": "scripts/evidence/pattern-v2-conformance.mjs",
+      "blob": "22a68b3618f3848550579dc26e7ebda983408093",
+      "category": "operator-integrity",
+      "note": "SHA-256 compiled runtime/helper/lock/input/replay fingerprints and helper byte recheck; test execution provenance, no trusted external signer."
+    },
+    {
+      "path": "scripts/evidence/postgres-durable-scale.mjs",
+      "blob": "40ddbb15d5cbeed0d9bec44479ff96dca8965a25",
+      "category": "fixture-identity-transport",
+      "note": "Random table prefix and operator-supplied PostgreSQL URL; load fixture only, no negotiated TLS claim."
+    },
+    {
+      "path": "scripts/evidence/postgres-external-worm-archive.mjs",
+      "blob": "27f0eeb52a0ec9b9917f36fb074802c279e8a5e8",
+      "category": "external-storage-integrity",
+      "note": "SHA-256 content and metadata equality, scoped hash/UUID object namespace and version/lock checks; S3 credentials, transport and independent custody are external."
+    },
+    {
+      "path": "scripts/evidence/postgres-inspector-100k.mjs",
+      "blob": "71f766f982b6d878e25e75d1d93a972b0b5b030c",
+      "category": "fixture-identity-transport",
+      "note": "Random table prefix and explicitly isolated PG DSN for inspector benchmark; not authentication evidence."
+    },
+    {
+      "path": "scripts/evidence/postgres-mcp-ingest-wake.mjs",
+      "blob": "3a67d9db80a362ddb9880907a1c3119acb7c49ae",
+      "category": "fixture-identity-integrity",
+      "note": "Random table/scope IDs, exact source Git provenance, raw-sample hash and supplied PG connection; no provider trust inference."
+    },
+    {
+      "path": "scripts/evidence/postgres-os-600s-gate.mjs",
+      "blob": "53155a72d4dd3cba40453303b67dfbb5e1ecb26a",
+      "category": "operator-integrity",
+      "note": "Raw evidence byte SHA-256 compared with manifest; no signature or independent timestamp."
+    },
+    {
+      "path": "scripts/evidence/postgres-os-600s-runner.mjs",
+      "blob": "68e49ebe3feb0cf0279d68f5d0dfa50417a55401",
+      "category": "operator-integrity",
+      "note": "SHA-256 original batch artifact and explicit supplied database URL; runner produces evidence, does not authenticate external origin."
+    },
+    {
+      "path": "scripts/evidence/postgres-os-chaos-soak.mjs",
+      "blob": "be010aabfadc13130e63daa8af2cf8d6a15a2b5b",
+      "category": "isolated-postgres-fixture",
+      "note": "Disposable PostgreSQL URL plus explicit confirmation; process soak is not TLS negotiation evidence."
+    },
+    {
+      "path": "scripts/evidence/postgres-physical-ei-ledger.mjs",
+      "blob": "5eb1a8d9c4aa3b21f7a334be03ca46324c48a5b8",
+      "category": "fixture-identity-integrity",
+      "note": "Canonical SHA-256 wake IDs and source match-ID ledger digest for physical failover evidence; preserve exact identity."
+    },
+    {
+      "path": "scripts/evidence/postgres-physical-failover-drill.mjs",
+      "blob": "695ef3a476cb078e68aefbe0059c992cc2a2131e",
+      "category": "fixture-integrity",
+      "note": "SHA-256 deterministic acknowledged-row payload and verification after promotion; no external signature."
+    },
+    {
+      "path": "scripts/evidence/postgres-physical-failover-run.sh",
+      "blob": "745a381a9d37c13c1d6e4aee366169f5edfc275f",
+      "category": "fixture-auth-policy",
+      "note": "Configures SCRAM-SHA-256 replication authentication in disposable physical failover setup; no production TLS/channel-binding claim."
+    },
+    {
+      "path": "scripts/evidence/postgres-production-slo-gate.mjs",
+      "blob": "8f04b09f9f5f42933cb43ec9854a6a426499ee8a",
+      "category": "evidence-reference-policy",
+      "note": "Validates GitHub Actions HTTPS evidence-reference shape; URL syntax does not independently authenticate evidence."
+    },
+    {
+      "path": "scripts/evidence/postgres-scale-matrix.mjs",
+      "blob": "4c63b4b969f9cd8995b5bbf1f4138ac0edd97dc5",
+      "category": "evidence-reference-policy",
+      "note": "Scale profile provenance/completeness classification; not a cryptographic primitive."
+    },
+    {
+      "path": "scripts/evidence/postgres-source-query-plan.mjs",
+      "blob": "c9d3ca19fb630b5606344c0b9642ffa0e4f378d7",
+      "category": "fixture-identity-transport",
+      "note": "Random test table prefix, supplied PG URL and EXPLAIN provenance; no deployed transport proof."
+    },
+    {
+      "path": "scripts/evidence/postgres-steady-soak-gate.mjs",
+      "blob": "0d47c3367dbfb8c9959a9276eb83a20c665aa879",
+      "category": "operator-integrity",
+      "note": "Exact-head provenance and raw sample SHA-256 check; no proof of independent source custody."
+    },
+    {
+      "path": "scripts/evidence/postgres-worker-chaos-aggregate.mjs",
+      "blob": "708b6e17a6a5cca0a5fdefd79423877dce4703e5",
+      "category": "operator-integrity",
+      "note": "SHA-256 of TAP evidence file bytes; artifact equality only."
+    },
+    {
+      "path": "scripts/evidence/semantic-real-redacted-fixtures.mjs",
+      "blob": "3484460b1bd71f9ebc8b0feac823f97fb766be6f",
+      "category": "lexical-source-reference",
+      "note": "Static redacted corpus HTTPS issue links; source attribution metadata, not transport or authentication."
+    },
+    {
+      "path": "scripts/evidence/v1-release-readiness.mjs",
+      "blob": "5c8c09140267d3140a5fa4d78f589638d1f68c70",
+      "category": "release-evidence-policy",
+      "note": "Reviewed source ancestry and immutable historical ledger, evidence reference shape, anti-self-attestation checks. Git references and approval policy not a detached signature protocol."
+    },
+    {
+      "path": "scripts/evidence/verify-postgres-os-chaos.mjs",
+      "blob": "b2507884ee8741131fb988417f47374ca596e052",
+      "category": "evidence-reference-policy",
+      "note": "Host/runtime/log provenance checks explicitly not cryptographic attestation of Actions or provider/WAN chaos."
     },
     {
       "path": "scripts/lib/audit-proof-window.mjs",
@@ -430,10 +574,124 @@
       "note": "Sidecar checksum comparison; not authenticity."
     },
     {
+      "path": "scripts/validation/benchmark-service.mjs",
+      "blob": "116de62f7756a1a476ed832ddd0b33cecaaf2034",
+      "category": "identity-integrity-transport",
+      "note": "SHA-256 deterministic wake receipts, artifact/raw sample sidecars and UUID names; supplied database and worker bearer credentials. Host owns transport."
+    },
+    {
+      "path": "scripts/validation/campaign-cli.mjs",
+      "blob": "70bd36e5651d92836a628820cbd1ea1b123bcbca",
+      "category": "operator-integrity-transport",
+      "note": "Bearer-authenticated campaign calls and sidecar checksum validation; endpoint trust and credential custody external."
+    },
+    {
+      "path": "scripts/validation/common.mjs",
+      "blob": "aaa736d4d21805745d6630b0e587dbdf8e3c6864",
+      "category": "transport-authentication",
+      "note": "Bearer prefix and equal-length timingSafeEqual token comparison; redaction helper is not comprehensive DLP. Transport handled externally."
+    },
+    {
+      "path": "scripts/validation/deployed-host-security-preflight.mjs",
+      "blob": "d257aa8b6bae5bf4e6aeb68ed53ab8aa6fef0b2b",
+      "category": "evidence-policy",
+      "note": "Rejects code-only self-attestation as real-host certification; no cryptographic primitive."
+    },
+    {
+      "path": "scripts/validation/e47c-bounded-worker-ingress.mjs",
+      "blob": "3186c0777ece2650aa50b9fdc6257d6355c4f653",
+      "category": "credential-boundary",
+      "note": "Do not persist endpoint URLs, bearer tokens or returned external effect payloads in bounded ingress evidence."
+    },
+    {
+      "path": "scripts/validation/e47c-independent-pilot-recheck.mjs",
+      "blob": "accb33321b044a2930084dedf1c009b3a1b330a7",
+      "category": "legacy-signature-integrity",
+      "note": "SHA-256 artifact reference checks plus delegated Ed25519 source-log proof verification; event hashes alone not signatures."
+    },
+    {
+      "path": "scripts/validation/e47c-progressive-1k-recheck.mjs",
+      "blob": "834c8b2486763614962206ed08a667693c7e3346",
+      "category": "legacy-signature-integrity",
+      "note": "Progressive workload artifact SHA-256 and delegated independent Ed25519 source proof, not per-event origin signature."
+    },
+    {
+      "path": "scripts/validation/e47c-progressive-1k-stage-once.mjs",
+      "blob": "3d6c92e3642b3d07151b492ccfb1fd45e1b1e678",
+      "category": "legacy-signature-integrity-transport",
+      "note": "UUID run, archive/reference SHA-256 and delegated source frontier proof; operator DSN and source bearer credentials."
+    },
+    {
+      "path": "scripts/validation/e47c-source-linked-evidence.mjs",
+      "blob": "907e24e8989de17616d1c2dd0d38420a70551092",
+      "category": "operator-integrity",
+      "note": "Known evidence filename, exact byte length and SHA-256 validation; does not itself authenticate source."
+    },
+    {
+      "path": "scripts/validation/e48b-inspector-profile.mjs",
+      "blob": "762432d2c4ea636b7dbb495ba7d4b446cac17df5",
+      "category": "operator-integrity-helper",
+      "note": "Exported SHA-256 helper for inspector evidence, workload measurement separate from cryptographic authentication."
+    },
+    {
+      "path": "scripts/validation/host-adapter-ergonomics-report.mjs",
+      "blob": "2f7041399cd406d76bee680fbabd49c8f14e4e45",
+      "category": "git-compatibility",
+      "note": "SHA-1 Git blob reproduction for reference-source cost analysis only, not a signing algorithm."
+    },
+    {
+      "path": "scripts/validation/host-graph-osworker.mjs",
+      "blob": "810aa897a6e80cbc16d89bbcb830f89c929a20bf",
+      "category": "fixture-transport",
+      "note": "Supplied test PostgreSQL URL for worker fixture; no negotiated TLS evidence."
+    },
+    {
       "path": "scripts/validation/host-reference-integration-cost.mjs",
       "blob": "8efff5ccc448e98a5b007c6d90f17f05fac84640",
       "category": "git-compatibility",
       "note": "SHA-1 Git blob reproduction only."
+    },
+    {
+      "path": "scripts/validation/inspector-profile.mjs",
+      "blob": "d9b39a8ade60b9540a13ad7f5d5bf4e819e2ea53",
+      "category": "observability",
+      "note": "SHA-256 scope reference in profiling report; pseudonymous reference is not anonymity or authentication."
+    },
+    {
+      "path": "scripts/validation/live-e47c-source-linked-pilot-once.mjs",
+      "blob": "0e2df267e275ba251adfe891e1a03818dcbad4a6",
+      "category": "legacy-signature-integrity-transport",
+      "note": "Run UUID, exact archive/manifest digests and delegated source proof verification, externally supplied DB and bearer token."
+    },
+    {
+      "path": "scripts/validation/live-e48-bound-source-once.mjs",
+      "blob": "cfc13ee45954f850ac3035a817c1ad71988a554d",
+      "category": "legacy-signature-integrity-transport",
+      "note": "Pins source signer PEM digest and scoped source key, verifies archive bytes and delegated frontier proof, uses supplied DSN/token."
+    },
+    {
+      "path": "scripts/validation/live-e48-http-faults-once.mjs",
+      "blob": "b2723bd9dd15d8a66e690cc162a4b2d256bb603a",
+      "category": "legacy-signature-integrity-transport",
+      "note": "UUID, source archive/head/signed-claim and PG evidence hashes, delegated proof verification, supplied DB/source bearer."
+    },
+    {
+      "path": "scripts/validation/live-e48b-inspector-once.mjs",
+      "blob": "37a37ce087b688a893c90eb7de377570d99e47b8",
+      "category": "identity-integrity-transport",
+      "note": "Run UUID and SHA-256 SQL/wake/receipt references, stage and artifact digests, externally provided DB and worker bearer."
+    },
+    {
+      "path": "scripts/validation/live-source-fault-matrix-once.mjs",
+      "blob": "5719bd7b756042424536ae9262a2067f507d241d",
+      "category": "legacy-signature-negative-controls",
+      "note": "UUID and source archive SHA-256, generated negative-control key and malformed signature, delegated proof verification, bearer token."
+    },
+    {
+      "path": "scripts/validation/live-source-pg-oracle-once.mjs",
+      "blob": "ac8f459eff00db94bc82b8672fc5cd9c8ce9c307",
+      "category": "legacy-signature-integrity-transport",
+      "note": "Externally expected public key SHA-256, UUID scope, archive digest and delegated frontier proof, operator DB/token."
     },
     {
       "path": "scripts/validation/mcp-source-frontier-attestation.mjs",
@@ -442,10 +700,40 @@
       "note": "Canonical frontier signature, proofRef, scope and argument digests."
     },
     {
+      "path": "scripts/validation/openai-project-costs.mjs",
+      "blob": "e6768266e2f51d73edd7e60bfeaf75d1b3577b4f",
+      "category": "external-transport-auth",
+      "note": "HTTPS OpenAI organization costs endpoint and admin bearer credential; provider and host own auth/TLS."
+    },
+    {
       "path": "scripts/validation/openai-responses-provider.mjs",
       "blob": "2337a6ad4a21ed9162c43d6a3f61a4dca9fd84e0",
       "category": "identity-and-transport",
       "note": "Provider bearer and candidate/response digests."
+    },
+    {
+      "path": "scripts/validation/postgres-no-prune-retention-v1.mjs",
+      "blob": "beca43126dd0c569826a98d268551758b1fd8c7e",
+      "category": "semantic-provenance",
+      "note": "Durable match provenance completeness assertions, not a signature or digest operation."
+    },
+    {
+      "path": "scripts/validation/run-openai-admin-cost-witness.mjs",
+      "blob": "f58901b16533746818fb0d8dd1fbefafbd5c7832",
+      "category": "observability",
+      "note": "SHA-256 project ID reference in cost witness, not anonymization or independent provider signature."
+    },
+    {
+      "path": "scripts/validation/run-openai-live.mjs",
+      "blob": "8587ea567091430e76779bc683c0ed1e11d950ee",
+      "category": "external-transport-auth",
+      "note": "Requires supplied DB and API credentials; delegates provider execution and connection, no cryptographic negotiation proof."
+    },
+    {
+      "path": "scripts/validation/run-standalone-mcp-source.mjs",
+      "blob": "3ccd3270030b8ca5077876625b92a50b2d03f314",
+      "category": "key-custody-transport",
+      "note": "Supplied private PEM, source-key digest and control token passed to standalone source, loopback bind by default; host-owned secrets."
     },
     {
       "path": "scripts/validation/standalone-mcp-source-oracle.mjs",
@@ -458,6 +746,24 @@
       "blob": "07ba05146ebdbf9ed148df09d963317ac4e26054",
       "category": "independent-test-oracle",
       "note": "Fixture source hash chain, key import, source-frontier signing, constant-time bearer."
+    },
+    {
+      "path": "scripts/validation/verify-e48b-raw-evidence-once.mjs",
+      "blob": "83391d9843110b1e5f2983be47f4a04fd7faf123",
+      "category": "operator-integrity",
+      "note": "SHA-256 persisted receipt references and exact raw file digests; not authenticity or independent custody."
+    },
+    {
+      "path": "scripts/validation/verify-standalone-oracle-cli.mjs",
+      "blob": "0a9e450a8c1939c66c0f06c98cf476c265522ecb",
+      "category": "independent-oracle-wrapper",
+      "note": "Calls separate source oracle on supplied private fixture inputs, prints bounded result without bearer/signature; third-party completeness remains false."
+    },
+    {
+      "path": "scripts/validation/worker-service.mjs",
+      "blob": "5cdef57c5733797fb76322318e4b24e4a6de3914",
+      "category": "external-transport-auth",
+      "note": "Supplied DB URL and callback bearer token; validation service transport and credential lifecycle host-owned."
     },
     {
       "path": "server.json",
