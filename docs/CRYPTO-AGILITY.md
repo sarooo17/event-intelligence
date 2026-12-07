@@ -247,10 +247,13 @@ This is host-owned isolated transport evidence, not production
 negotiation, PQ transport or independent deployment certification.
 
 Release OIDC and source-version approval are separate trust boundaries.
-The current release workflow downloads the MCP publisher from latest
-without the SHA-256 pin already used in launch CI. This is a concrete
-supply-chain gap, to be addressed by a separately reviewed change, not by
-publishing or changing historical releases. Other inherited tool versions,
+The earlier release workflow downloaded the MCP publisher from latest
+without the SHA-256 pin already used in launch CI. Both workflows now use
+one shared installer for the exact v1.8.6 Linux amd64 asset, verify its
+SHA-256 before extraction and reject non-HTTPS downloads and redirects.
+This addresses the identified bootstrap gap without publishing or changing
+historical releases. The checksum pin is integrity evidence, not an audit
+of the upstream executable. Other inherited tool versions,
 transitive implementation and actual deployment controls remain distinct
 evidence requirements.
 
