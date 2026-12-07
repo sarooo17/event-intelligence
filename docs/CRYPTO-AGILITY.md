@@ -189,7 +189,7 @@ or TLS settings were read or modified.
 Remaining inventory work: disposition all executable candidate sites
 (including validation tooling and transitive implementations), actual deployed endpoint negotiation evidence where applicable. A separate
 machine-checked selected-boundary coverage manifest is now available:
-`docs/evidence/crypto-reviewed-boundaries.json` pins 45 file-level notes to
+`docs/evidence/crypto-reviewed-boundaries.json` pins selected file-level notes to
 exact Git blob IDs from the second audit baseline. The scanner reads the
 manifest from the same immutable checked-out Git tree, reports exact,
 stale and absent notes and lists candidate paths lacking exact notes by
@@ -198,6 +198,34 @@ changed, not that every call site in the file was audited. The report's
 `semanticAuditComplete` flag remains false. These remain gaps rather than
 false claims of completeness. No persisted hash chain or third-party
 wire contract changes are proposed.
+
+
+## Runtime candidate disposition (third source-pinned pass)
+
+Source: `431604fa75ba84ab00609aabb4398ff24f1db8be`. The ten remaining runtime lexical candidates
+from the previous inventory are now annotated: CLI authentication help,
+trigger inspection wake ID, observability credential redaction, legacy
+startup marker/provenance, Pattern evaluator's exact candidate identity,
+embedded receipt type declaration, both public archive witness type
+declarations, exact MCP gap-state encoding and the TypeSafe evaluator's
+HTTPS default/bearer request. The latter permits a caller-provided URL
+and fetch implementation: actual transport trust is a host concern and
+must not be inferred from the default URL. The gap snapshot is exact
+sorted JSON, not a cryptographic digest. Pattern semantic signatures
+and provenance labels do not establish origin authenticity. The
+declaration files describe the legacy contract rather than performing
+cryptographic operations.
+
+The coverage report now emits candidate paths without exact notes by
+scope to make gaps actionable directly from CI logs (no raw source or
+credential values). All existing runtime candidates have a file-level
+disposition; this is not proof of complete semantic or transitive
+coverage. In particular lexical discovery can miss wrapper calls,
+aliases and new language-specific primitives. To guard against that
+specific blind spot, include the public `sha256Hex` helper in discovery
+and annotate its re-export boundary separately. The source-pinned
+manifest records exact notes only, never automatic approval of a
+changed source blob. Independent test oracles remain separate.
 
 ## Private suite boundary
 

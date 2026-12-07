@@ -135,3 +135,10 @@ test('review manifest and source coverage are read from committed Git objects, n
     assert.equal(inventoryCrypto({cwd}).reviewedCoverage.annotatedFiles[0].status,'stale-note');
   }finally{rmSync(cwd,{recursive:true,force:true});}
 });
+
+test('lexical discovery includes the public canonical digest helper and re-export',()=>{
+  const results=classifyCryptoCandidates('export { sha256Hex } from "./canonical.js";\nconst key=await sha256Hex(input);');
+  assert.deepEqual(results.find(x=>x.category==='digest').lines,[1,2]);
+  const report=inventoryCrypto();
+  assert.ok(report.files.find(f=>f.path==='src/intelligenceProtocol/index.ts').candidates.some(c=>c.category==='digest'));
+});
