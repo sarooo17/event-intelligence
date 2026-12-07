@@ -1,6 +1,6 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "ff1a0070c7477331b2fbcc3c807617a294c921a6",
+  "sourceCommit": "f88c65b5554334c6e5367a259700d5deba98a7fe",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
     {
@@ -29,9 +29,9 @@
     },
     {
       "path": ".github/workflows/mcp-launch-check.yml",
-      "blob": "e380c9d9c892a711b7491535a991dc464b7aba34",
+      "blob": "dbddd211e975da66a61ecd1276ade9d32fc64f2e",
       "category": "publisher-artifact-integrity",
-      "note": "MCP publisher v1.8.6 Linux amd64 asset SHA-256 verified before extraction, metadata validate only."
+      "note": "Validation uses shared exact checksum-verified publisher v1.8.6 installer, metadata validation only."
     },
     {
       "path": ".github/workflows/postgres-active-1000-evidence.yml",
@@ -125,9 +125,9 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "blob": "f1f0392e3dfd390a4f80c9b5c885f46372c45696",
+      "blob": "326583a37ce5576e037c12513fc1fc086c3a9421",
       "category": "release-oidc-boundary",
-      "note": "Successful explicit npm workflow gates registry OIDC and tags. Gap: latest mcp-publisher download currently lacks digest pin, unlike launch check. Separate remediation."
+      "note": "Successful explicit npm workflow gates registry OIDC and tags. Shared exact publisher installer verifies SHA-256 before extraction; no floating latest download."
     },
     {
       "path": ".github/workflows/semantic-provider-cost-witness.yml",
@@ -230,6 +230,12 @@
       "blob": "90439cbae033420f770483edd2a12cd5b8b51e74",
       "category": "independent-test-oracle",
       "note": "Independent evidence signature and public key fingerprint."
+    },
+    {
+      "path": "scripts/evidence/install-pinned-mcp-publisher.sh",
+      "blob": "fda862cad8c3d51a9a54b6e148050210f591511d",
+      "category": "publisher-artifact-integrity",
+      "note": "Shared Linux amd64 exact v1.8.6 asset URL, HTTPS-only curl, pinned SHA-256 verification before extraction or execution; no publication or credentials."
     },
     {
       "path": "scripts/lib/audit-proof-window.mjs",
@@ -518,6 +524,12 @@
       "blob": "4c920238fa68f0418dd1d846b9517249e082b94f",
       "category": "independent-test-oracle",
       "note": "CIRCL ML-DSA-65 public verification, ephemeral key generation and reverse signature."
+    },
+    {
+      "path": "test/pinned-registry-publisher.test.mjs",
+      "blob": "2bb0fe2dd2c2893ac3216b944e41b30ed6b4623c",
+      "category": "test-release-integrity",
+      "note": "Source regression confirms one shared installer, pin shape, checksum/extraction order and preserved stable release source gate; no real release."
     }
   ]
 }
