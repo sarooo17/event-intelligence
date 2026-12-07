@@ -1,6 +1,6 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "9f9518957e3caecf1dc6c8928a74ee6a669ffdac",
+  "sourceCommit": "fb299ae8eb12296e8e36f38cc4cb5d4e95704cd7",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
     {
@@ -251,15 +251,15 @@
     },
     {
       "path": "scripts/evidence/crypto-pinned-history.mjs",
-      "blob": "4a76e40b85b27f11e86d6c4baa2a290c370fa5c1",
+      "blob": "21b9c413d328371bbcfcb16882e25ded4e7157dd",
       "category": "private-evidence-experiment",
-      "note": "History chain, independent authority signature and external freshness pins."
+      "note": "Authenticated history chain, independent authority signature and external freshness pins. Explicit policy-bound verification derives exact revision and digest from verified history row; no sender fallback."
     },
     {
       "path": "scripts/evidence/crypto-renewal-chain.mjs",
-      "blob": "2addc314d9e1f126dd4ef75fe1dd90c314b2b4c9",
+      "blob": "d8d745b4612d1dd25ce831ed6d53f890706403fe",
       "category": "private-evidence-experiment",
-      "note": "Append-only SHA-384 renewal links and authority frontier."
+      "note": "Append-only SHA-384 renewal links and common authority frontier, strict caller-selected original or policy-bound profile across entire chain; no mixed-profile migration."
     },
     {
       "path": "scripts/evidence/independent-provider-host-slo.mjs",
@@ -856,10 +856,22 @@
       "note": "Tests actual package excludes private evidence prototypes and test trees, reports unresolved shipped candidates, distinguishes fixture exclusion from exact notes."
     },
     {
+      "path": "test/crypto-pinned-history.test.mjs",
+      "blob": "1c4f75c9438b4130932f834b5e487c337fbe0799",
+      "category": "test-private-history",
+      "note": "Scoped history and authority tests, immutable keys, compromise and same-key revision relabelling refusal with independently refreshed test authority signature."
+    },
+    {
       "path": "test/crypto-policy-bound-envelope.test.mjs",
       "blob": "06ceba9fe2641b64b6586eeed72fa92b126e9eb0",
       "category": "test-private-policy-bound-profile",
       "note": "Independent native transcript/signature assembly, same-key revision replay, schema downgrade and hybrid stripping tests; no human review or deployed trust claim."
+    },
+    {
+      "path": "test/crypto-renewal-chain.test.mjs",
+      "blob": "f76732f16139f273d67975ef195fb70cca3e04bd",
+      "category": "test-private-renewal",
+      "note": "Append-only and native hybrid renewal regressions, explicit profile selection, mixed-profile and signed revision substitution refusal; test-only authority pins."
     },
     {
       "path": "test/fixtures/crypto-circl-oracle.go",
