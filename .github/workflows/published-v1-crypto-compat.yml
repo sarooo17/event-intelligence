@@ -1,0 +1,33 @@
+name: Published v1 Crypto Compatibility Probe
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/published-v1-crypto-compat.yml'
+      - 'test/fixtures/crypto-v1-release-compat.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: v1-crypto-compat-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  compare-published:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.title, '[v1-crypto-compat]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Install exact published stable package into isolated prefix
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ei-v1-crypto-baseline"
+          npm install --prefix "$RUNNER_TEMP/ei-v1-crypto-baseline" --ignore-scripts --no-audit --no-fund --save-exact mcp-event-intelligence@1.1.0
+      - name: Compare legacy archive bytes, identity and wire MACs
+        env:
+          EI_V1_CRYPTO_BASELINE: ${{ runner.temp }}/ei-v1-crypto-baseline/node_modules/mcp-event-intelligence
+        run: node test/fixtures/crypto-v1-release-compat.mjs
