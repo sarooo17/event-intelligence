@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {verifyAuthorityAnchoredHistoricalEvidence} from './crypto-pinned-history.mjs';
+import {verifyAuthorityAnchoredHistoricalEvidence,verifyPolicyBoundAuthorityAnchoredHistoricalEvidence} from './crypto-pinned-history.mjs';
 
 // Private verification-only experiment. A trusted host supplies the exact
 // latest authority frontier and independently authenticated chain pins.
@@ -26,9 +26,9 @@ const decode=bytes=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(byte
  * chain length, order and anchor identity, not merely a candidate's claimed
  * terminal digest. The host must authenticate these pins out of band.
  */
-export function verifyExperimentalRenewalChain({
+function verifyRenewalChain({
   historyBytes,authorityTrust,chainTrust,origin,renewals,payload,checkpoint,
-}={}){
+}={},policyBound){
   const failed={verified:false,historicalOnly:true,authorizedToSignOrReplay:false};
   try{
     if(!exact(authorityTrust,['purpose','scopeId','keyId','algorithm','publicKeyPem',
@@ -65,7 +65,8 @@ export function verifyExperimentalRenewalChain({
         predecessorEnvelopeDigest:digest(previous.envelope),
         predecessorObservationDigest:digest(previous.observationBytes),
       });
-      const result=verifyAuthorityAnchoredHistoricalEvidence({
+      const verify=policyBound?verifyPolicyBoundAuthorityAnchoredHistoricalEvidence:verifyAuthorityAnchoredHistoricalEvidence;
+      const result=verify({
         historyBytes,anchorBytes:record.anchorBytes,observationBytes:record.observationBytes,
         envelope:record.envelope,payload:link,checkpoint,
         authorityPolicy:{purpose:authorityTrust.purpose,scopeId:authorityTrust.scopeId,
@@ -80,4 +81,14 @@ export function verifyExperimentalRenewalChain({
     }
     return {...failed,verified:true,renewals:renewals.length,headEnvelopeDigest:chainTrust.headEnvelopeDigest};
   }catch{return failed;}
+}
+
+
+// Every record in a chain must use the explicitly selected profile.
+// Mixed-profile migrations are deliberately outside this experiment.
+export function verifyExperimentalRenewalChain(input){
+  return verifyRenewalChain(input,false);
+}
+export function verifyPolicyBoundExperimentalRenewalChain(input){
+  return verifyRenewalChain(input,true);
 }

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash,createPublicKey,generateKeyPairSync,sign} from 'node:crypto';
-import {signExperimentalEvidence} from '../scripts/evidence/crypto-envelope-v2.mjs';
-import {verifyPinnedHistoricalEvidence,verifyAuthorityAnchoredHistoricalEvidence} from '../scripts/evidence/crypto-pinned-history.mjs';
+import {signExperimentalEvidence,signPolicyBoundExperimentalEvidence} from '../scripts/evidence/crypto-envelope-v2.mjs';
+import {verifyPinnedHistoricalEvidence,verifyAuthorityAnchoredHistoricalEvidence,verifyPolicyBoundPinnedHistoricalEvidence,verifyPolicyBoundAuthorityAnchoredHistoricalEvidence} from '../scripts/evidence/crypto-pinned-history.mjs';
 
 const encode=x=>Buffer.from(JSON.stringify(x));
 const hash=x=>createHash('sha384').update(x).digest('hex');
@@ -142,4 +142,41 @@ test('archive signer cannot act as its own historical authority, even under a di
   assert.equal(verifyAuthorityAnchoredHistoricalEvidence({...f.inputs,...a}).verified,false);
   const b=signedAnchor(f,{...f.next,keyId:'pretend-independent'});
   assert.equal(verifyAuthorityAnchoredHistoricalEvidence({...f.inputs,...b}).verified,false);
+});
+
+
+test('policy-bound history derives exact revision from authenticated history, never from envelope or caller override',()=>{
+  const f=fixture(),authority=key('independent-authority');
+  // A second legitimate policy revision deliberately retains the same key.
+  const second=f.revision(2,30,hash(encode(f.first)),[entry(f.old)]);
+  const history=f.history([f.first,second],50);
+  const policy={purpose:f.first.purpose,scopeId:f.first.scopeId,
+    requiredSigners:[{keyId:f.old.keyId,algorithm:f.old.algorithm,publicKeyPem:f.old.publicKeyPem}],
+    revision:1,revisionDigest:hash(encode(f.first))};
+  const signers=[{keyId:f.old.keyId,privateKeyPem:f.old.privateKeyPem}];
+  const {payload,checkpoint}=f.inputs;
+  const envelope=signPolicyBoundExperimentalEvidence({payload,checkpoint,policy,signers});
+  const firstObservation={...f.observation,envelopeDigest:hash(envelope)};
+  const original={...history,...f.observed(firstObservation),payload,checkpoint,envelope};
+  assert.equal(verifyPolicyBoundPinnedHistoricalEvidence(original).verified,true);
+  assert.equal(verifyPinnedHistoricalEvidence(original).verified,false);
+  const anchor=signedAnchor({inputs:original},authority);
+  assert.equal(verifyPolicyBoundAuthorityAnchoredHistoricalEvidence({...original,...anchor}).verified,true);
+  assert.equal(verifyAuthorityAnchoredHistoricalEvidence({...original,...anchor}).verified,false);
+  // Authority independently signs a new observation, with the same exact
+  // evidence bytes. Its valid signature does not rebind the archive signer.
+  const relabelled={...original,...f.observed({...firstObservation,policyRevision:2,
+    policyDigest:hash(encode(second)),sequence:40})};
+  const relabelledAnchor=signedAnchor({inputs:relabelled},authority);
+  assert.equal(verifyPolicyBoundPinnedHistoricalEvidence(relabelled).verified,false);
+  assert.equal(verifyPolicyBoundAuthorityAnchoredHistoricalEvidence({...relabelled,...relabelledAnchor}).verified,false);
+  const correctEnvelope=signPolicyBoundExperimentalEvidence({payload,checkpoint,
+    policy:{...policy,revision:2,revisionDigest:hash(encode(second))},signers});
+  const current={...relabelled,envelope:correctEnvelope,...f.observed({...firstObservation,
+    policyRevision:2,policyDigest:hash(encode(second)),sequence:40,envelopeDigest:hash(correctEnvelope)})};
+  assert.equal(verifyPolicyBoundAuthorityAnchoredHistoricalEvidence({...current,
+    ...signedAnchor({inputs:current},authority)}).verified,true);
+  const legacy={...history,...f.observed(f.observation),payload,checkpoint,envelope:f.inputs.envelope};
+  assert.equal(verifyPinnedHistoricalEvidence(legacy).verified,true);
+  assert.equal(verifyPolicyBoundPinnedHistoricalEvidence(legacy).verified,false);
 });

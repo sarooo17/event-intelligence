@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {getExperimentalSignatureSuite} from './crypto-experimental-suites.mjs';
-import {verifyExperimentalEvidence} from './crypto-envelope-v2.mjs';
+import {verifyExperimentalEvidence,verifyPolicyBoundExperimentalEvidence} from './crypto-envelope-v2.mjs';
 
 // Private offline prototype. The host MUST authenticate the exact history
 // head digest/revision, authority high-water mark and observation digest
@@ -92,9 +92,9 @@ function parseHistory(historyBytes,trust){
 // Cryptographic validity is deliberately separate from historical trust.
 // The caller supplies independent pins, not hashes copied from the candidate
 // archive. A successful result grants historical inspection only.
-export function verifyPinnedHistoricalEvidence({
+function verifyPinnedHistory({
   historyBytes,trust,observationBytes,observationDigest,envelope,payload,checkpoint,
-}={}){
+}={},policyBound){
   const result={verified:false,historicalOnly:true,authorizedToSignOrReplay:false};
   try{
     if(!valid(observationDigest,HASH)||!bounded(envelope,32768)||!bounded(checkpoint,65536))return result;
@@ -123,7 +123,10 @@ export function verifyPinnedHistoricalEvidence({
       if(!status||status.status==='compromised'||
          (status.inactiveAt!==null&&o.sequence>=status.inactiveAt))return result;
     }
-    if(!verifyExperimentalEvidence({envelope,payload,checkpoint,policy:revision.policy}))return result;
+    const policy=policyBound?{...revision.policy,revision:revision.canonical.revision,
+      revisionDigest:revision.digest}:revision.policy;
+    const verify=policyBound?verifyPolicyBoundExperimentalEvidence:verifyExperimentalEvidence;
+    if(!verify({envelope,payload,checkpoint,policy}))return result;
     return {...result,verified:true,policyRevision:o.policyRevision};
   }catch{return result;}
 }
@@ -133,9 +136,9 @@ export function verifyPinnedHistoricalEvidence({
 // trusted host pins BOTH the authority key and the latest record digest in
 // independently protected state. Authentication alone cannot detect an old
 // but valid record if that external anti-rollback state is lost.
-export function verifyAuthorityAnchoredHistoricalEvidence({
+function verifyAnchoredHistory({
   historyBytes,anchorBytes,authorityPolicy,observationBytes,envelope,payload,checkpoint,
-}={}){
+}={},policyBound){
   const failed={verified:false,historicalOnly:true,authorizedToSignOrReplay:false};
   try{
     if(!exact(authorityPolicy,['purpose','scopeId','keyId','algorithm','publicKeyPem',
@@ -173,7 +176,24 @@ export function verifyAuthorityAnchoredHistoricalEvidence({
     // even if the authority attempts to use a different key ID.
     const {known}=parseHistory(historyBytes,trust);
     if([...known.values()].some(entry=>entry.keyFingerprint===fingerprint))return failed;
-    return verifyPinnedHistoricalEvidence({historyBytes,trust,observationBytes,
-      observationDigest:a.observationDigest,envelope,payload,checkpoint});
+    return verifyPinnedHistory({historyBytes,trust,observationBytes,
+      observationDigest:a.observationDigest,envelope,payload,checkpoint},policyBound);
   }catch{return failed;}
+}
+
+
+// The caller chooses the private profile, not the candidate bytes. A
+// freshly authenticated observation cannot change the signed policy
+// revision of a policy-bound envelope or permit fallback to legacy.
+export function verifyPinnedHistoricalEvidence(input){
+  return verifyPinnedHistory(input,false);
+}
+export function verifyPolicyBoundPinnedHistoricalEvidence(input){
+  return verifyPinnedHistory(input,true);
+}
+export function verifyAuthorityAnchoredHistoricalEvidence(input){
+  return verifyAnchoredHistory(input,false);
+}
+export function verifyPolicyBoundAuthorityAnchoredHistoricalEvidence(input){
+  return verifyAnchoredHistory(input,true);
 }

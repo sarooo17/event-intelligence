@@ -250,11 +250,17 @@ and signatures in both directions, including identical signer sets with
 changed policy revisions, unknown fields, duplicate names, cross-profile
 substitution and hybrid signature stripping. Independent transcript
 construction here is a separate implementation in test code using the
-same native primitive provider, NOT a human protocol review. The previous
-private historical and renewal verifiers continue to consume their
-original schema only. No public profile is selected; integrating
-revision-bound history, choosing standard serialization and qualifying
-host-controlled trust inputs remain explicit separate decisions.
+same native primitive provider, NOT a human protocol review. The original private historical and renewal entry points continue to
+consume their original schema only. Explicit policy-bound historical,
+authority-anchored and renewal entry points derive the signed revision
+and digest from the authenticated history row, not from an envelope
+or caller override. All records of a policy-bound renewal chain must
+use that profile; mixed-profile migration is not supported. Tests
+cover same-key revision relabelling even under a freshly signed authority
+observation, full renewal, stale revision, compromise, mixed-profile
+substitution and hybrid stripping. No public profile is selected;
+choosing standard serialization and qualifying host-controlled trust
+inputs remain explicit separate decisions.
 
 ## Remaining work
 
