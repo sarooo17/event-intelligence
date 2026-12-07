@@ -11,7 +11,7 @@ const RULES = Object.freeze([
   ['asymmetric-signature', /\b(?:ed25519|ed448|ecdsa|rsa(?:-pss)?|mldsa\d+|ml-dsa(?:-\d+)?|slh-dsa|dilithium|createSign|createVerify|signPostgresAuditArchiveWitness|signMcpOccurrenceArchiveWitness|getSignatureSuite)\b/i],
   ['key-handling', /\b(?:createPrivateKey|createPublicKey|generateKeyPair(?:Sync)?|KeyObject|privateKeyPem|trustedPublicKeyPem|kms|hsm|keyId)\b/i],
   ['mac', /\b(?:createHmac|hmac(?:-sha\d+)?|x-hub-signature-256|X-Event-Wake-Signature)\b/i],
-  ['digest', /\b(?:createHash|sha-?(?:1|224|256|384|512)|sha3(?:-\d+)?|blake[23]|md5|digest|hashtextextended)\b/i],
+  ['digest', /\b(?:sha256Hex|createHash|sha-?(?:1|224|256|384|512)|sha3(?:-\d+)?|blake[23]|md5|digest|hashtextextended)\b/i],
   ['symmetric-or-kdf', /\b(?:createCipheriv|createDecipheriv|encrypt|decrypt|aes(?:-\w+)?|chacha20|hkdf|pbkdf2|scrypt|argon2)\b/i],
   ['randomness', /\b(?:randomUUID|randomBytes|randomInt|getRandomValues|rand\.Reader|Math\.random)\b/],
   ['constant-time', /\b(?:timingSafeEqual|constantTimeEqual|ConstantTimeCompare)\b/],
@@ -119,5 +119,12 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
   writeFileSync(args[1],JSON.stringify(report,null,2)+'\n');
   console.log('Crypto inventory candidates: '+report.filesWithCandidates+' / '+report.scannedFiles+
     ' tracked files; commit '+report.sourceCommit);
-  if(report.reviewedCoverage)console.log('Reviewed boundary coverage (not full audit): '+JSON.stringify(report.reviewedCoverage.byScope));
+  if(report.reviewedCoverage){
+    console.log('Reviewed boundary coverage (not full audit): '+JSON.stringify(report.reviewedCoverage.byScope));
+    const missing=new Set(report.reviewedCoverage.candidatePathsWithoutExactNote);
+    for(const scope of Object.keys(report.reviewedCoverage.byScope)){
+      const paths=report.files.filter(f=>f.scope===scope&&missing.has(f.path)).map(f=>f.path);
+      if(paths.length)console.log('Crypto candidates needing notes ['+scope+']: '+JSON.stringify(paths));
+    }
+  }
 }

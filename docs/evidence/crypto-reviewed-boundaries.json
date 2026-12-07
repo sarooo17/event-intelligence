@@ -1,13 +1,25 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "5105464227695ac0f710324bf7b49d2dcc2eccd6",
-  "limitation": "Selected file-level boundary notes, not full call-site audit, deployment evidence or certification.",
+  "sourceCommit": "431604fa75ba84ab00609aabb4398ff24f1db8be",
+  "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
+    {
+      "path": "bin/mcp-event-intelligence.mjs",
+      "blob": "6544fed6e3f8741d7124ea776b637bbf7c1dc960",
+      "category": "transport-contract-documentation",
+      "note": "CLI help advertises host-provided SERVICE_AUTH_TOKEN, GitHub webhook and callback secrets; no key generation or verification here."
+    },
     {
       "path": "package-lock.json",
       "blob": "7616b4d38e1fdb5efac7cca7e4ef5b03755c920a",
       "category": "dependency-manifest",
       "note": "Pinned dependency versions and dev/runtime/optional responsibilities; not negotiated deployment."
+    },
+    {
+      "path": "scripts/embedded-host-kit.d.mts",
+      "blob": "7ad3ad6723816a38dd609dd3ad653bda6cafaf37",
+      "category": "public-identity-contract",
+      "note": "Public type declaration for deterministic SHA-256 receipt namespace and host approval provenance; implementation and authority are separate."
     },
     {
       "path": "scripts/embedded-host-kit.mjs",
@@ -100,6 +112,12 @@
       "note": "Source subscription identity, stable connection/event/argument binding."
     },
     {
+      "path": "scripts/lib/mcp-occurrence-archive-bundle.d.mts",
+      "blob": "d8a0a05b9e43de8596da1491d60d02494716779a",
+      "category": "public-legacy-witness-contract",
+      "note": "Type declaration pins detached Ed25519 witness, caller-supplied key and independent full checkpoint; retain published v1 interface."
+    },
+    {
       "path": "scripts/lib/mcp-occurrence-archive-bundle.mjs",
       "blob": "5eb41aff5409f92046608ec51844fbee11a4cc0a",
       "category": "legacy-signature-and-integrity",
@@ -118,10 +136,22 @@
       "note": "SHA-256 genesis and scoped occurrence chain."
     },
     {
+      "path": "scripts/lib/observability.mjs",
+      "blob": "d0012806e1cc3e0d8d7b33d470ef5e7b62823311",
+      "category": "credential-redaction",
+      "note": "Bearer and secret-pattern redaction of scalar telemetry; no encryption, MAC or identity verification. Redaction is not a comprehensive DLP guarantee."
+    },
+    {
       "path": "scripts/lib/pattern-v2-signature-contract.mjs",
       "blob": "f86b7e5c9f67fcea39a369276d0eb58b3794c669",
       "category": "coordination-randomness",
       "note": "Semantic marker is not cryptographic signature; UUID exclusive staging."
+    },
+    {
+      "path": "scripts/lib/postgres-audit-archive-bundle.d.mts",
+      "blob": "ebf701d6393a1620a4d2573baf54afc2f5b0dbb5",
+      "category": "public-legacy-witness-contract",
+      "note": "Public audit witness declaration binds exact bytes, independent checkpoint, operator-held PKCS8 PEM and pinned Ed25519 SPKI key."
     },
     {
       "path": "scripts/lib/postgres-audit-archive-bundle.mjs",
@@ -160,6 +190,12 @@
       "note": "Stable trigger IDs and worker UUID."
     },
     {
+      "path": "scripts/lib/trigger-inspector.mjs",
+      "blob": "fccaed8bf3fd13f90a89e5816adda6ac9488930c",
+      "category": "persisted-identity",
+      "note": "Uses sha256Hex for deterministic fallback wake identifier; derived provenance is scalar metadata, not authenticated proof."
+    },
+    {
       "path": "scripts/lib/trigger-planner.mjs",
       "blob": "3ad98df79edf5c68b9a1e4fc7a02fd59cc1d629b",
       "category": "persisted-identity",
@@ -182,6 +218,12 @@
       "blob": "b36d8353297d30d7f3658e9c493c4c41f387ea4b",
       "category": "legacy-recovery-binding",
       "note": "Event-content and archived-ID set commitments."
+    },
+    {
+      "path": "scripts/lib/v011-legacy-startup-disposition.mjs",
+      "blob": "92f461171bb7ac265ad08b005be24babb9ec8d2b",
+      "category": "semantic-marker",
+      "note": "Package provenance and writer quiescence are not established by legacy bytes or Pattern signature markers. Never rewrite marker to bypass startup refusal."
     },
     {
       "path": "scripts/lib/v011-offline-reset-reconciliation.mjs",
@@ -244,6 +286,12 @@
       "note": "Match, candidate and buffer identity; no global digest replacement."
     },
     {
+      "path": "src/composite/gapFingerprint.ts",
+      "blob": "ca8c387d15af938de4a0c60f67f94bad334a95bb",
+      "category": "exact-state-encoding",
+      "note": "Sorted exact JSON encoding of scope-local delivery completeness, not a hash or cryptographic signature; cannot prove provider replay attestation."
+    },
+    {
       "path": "src/composite/runtimeSupport.ts",
       "blob": "ce8bc89f4de94bbac8bf34095f9c12bf7a9f9bf7",
       "category": "persisted-identity",
@@ -262,10 +310,28 @@
       "note": "Public canonical digest helper; preserve input encoding and call-site semantics."
     },
     {
+      "path": "src/intelligenceProtocol/index.ts",
+      "blob": "0013d8eecccc735f185fab4c9ba0aa900e0a971a",
+      "category": "public-digest-reexport",
+      "note": "Re-exports sha256Hex canonical helper; implementation and persisted caller semantics must stay compatible."
+    },
+    {
       "path": "src/mcpEvents/consumer.ts",
       "blob": "58c2656da3ad7f4ee114cbde40d55dcfcdc767d1",
       "category": "identity-and-integrity",
       "note": "Payload consistency fingerprint; not origin authentication."
+    },
+    {
+      "path": "src/patternV2/evaluator.ts",
+      "blob": "8436f505d84de12ab94901d9265d00d61a3bbb62",
+      "category": "persisted-semantic-identity",
+      "note": "Stable self-delimiting candidate and event identity encodings; provenance metadata is not a cryptographic signature. Preserve replay/dedup semantics."
+    },
+    {
+      "path": "src/semantic/typesafeJevEvaluator.ts",
+      "blob": "1ca51306faf472626de5864ee7fe68a403026bff",
+      "category": "transport-ownership",
+      "note": "HTTPS default URL and bearer API key; caller-configured baseUrl/fetchFn determine actual transport. No assumption of validated TLS or OAuth algorithm; no custom crypto."
     },
     {
       "path": "test/fixtures/crypto-circl-oracle.go",
