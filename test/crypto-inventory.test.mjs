@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import {summarizeReviewedBoundaries} from '../scripts/evidence/crypto-reviewed-coverage.mjs';
 import { classifyCryptoCandidates, inventoryCrypto } from '../scripts/evidence/crypto-inventory.mjs';
 
 test('crypto discovery reports only category and line, not raw text',()=>{
@@ -76,4 +77,32 @@ test('Go cross-provider oracle and deployment/auth configuration are in discover
   assert.ok(oracle.candidates.some(c=>c.category==='asymmetric-signature'));
   assert.ok(oracle.candidates.some(c=>c.category==='randomness'));
   assert.equal(report.files.find(f=>f.path==='server.json')?.scope,'infrastructure');
+});
+
+test('review notes are exact-blob bound, stale/absent/unannotated candidates stay visible',()=>{
+  const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40);
+  const files=[
+    {path:'exact.mjs',blob:a,scope:'runtime-source',candidates:[{category:'digest',lines:[1]}]},
+    {path:'changed.mjs',blob:b,scope:'runtime-source',candidates:[{category:'digest',lines:[2]}]},
+    {path:'new.mjs',blob:c,scope:'runtime-source',candidates:[{category:'mac',lines:[1]}]},
+  ];
+  const record=path=>({path,blob:a,category:'test',note:'reviewed selected boundary'});
+  const manifest={schema:'ei.crypto-reviewed-boundaries.v1',sourceCommit:a,limitation:'Partial notes only',
+    records:[record('exact.mjs'),record('changed.mjs'),record('removed.mjs')]};
+  const result=summarizeReviewedBoundaries(files,manifest,b);
+  assert.deepEqual(result.annotatedFiles.map(f=>f.status),['exact-note','stale-note','absent-or-outside-scan']);
+  assert.deepEqual(result.byScope['runtime-source'],{candidateFiles:3,exactNotes:1,staleNotes:1,unannotated:1});
+  assert.deepEqual(result.candidatePathsWithoutExactNote,['changed.mjs','new.mjs']);
+  assert.equal(result.semanticAuditComplete,false);
+  assert.throws(()=>summarizeReviewedBoundaries(files,{...manifest,records:[record('exact.mjs'),record('exact.mjs')]},b));
+});
+test('committed repository manifest binds exact reviewed archive and oracle blobs',()=>{
+  const coverage=inventoryCrypto().reviewedCoverage;
+  assert.ok(coverage);
+  assert.equal(coverage.semanticAuditComplete,false);
+  assert.ok(coverage.annotatedFiles.length>=30);
+  const notes=coverage.annotatedFiles;
+  assert.equal(notes.find(x=>x.path==='scripts/lib/github-webhook.mjs')?.status,'exact-note');
+  assert.equal(notes.find(x=>x.path==='test/fixtures/crypto-circl-oracle.go')?.status,'exact-note');
+  assert.ok(coverage.candidatePathsWithoutExactNote.length>0);
 });
