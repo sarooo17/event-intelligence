@@ -257,6 +257,27 @@ of the upstream executable. Other inherited tool versions,
 transitive implementation and actual deployment controls remain distinct
 evidence requirements.
 
+## Operator and validation tooling boundary pass
+
+Source: `c57e663a6ae64b1d6f7ff81c7629b6aba1e8edbe`. The 51 previously unannotated operator/evidence/
+validation candidates from the #472 inventory now have selected exact
+blob notes, distinguishing cryptographic primitives and witness/oracle
+callers from ordinary checksums, semantic provenance, metadata, credential
+forwarding, and temporary identity generation. SHA-1 in the host adapter
+cost tool reproduces Git blob IDs only. Raw artifact hashes and CI source
+references do not authenticate the evidence's producer. Preserve the
+independent source oracle, existing v1 transcript and explicit host-owned
+credential/TLS boundaries. No production service or private credential
+was accessed for this review.
+
+Evidence tools include both shipped validation paths and repository-only
+experiments; packaging and deployment ownership remain distinct. The
+manifest is a bounded file-level disposition of detected candidates, not
+a comprehensive call-site audit. New or changed source blobs require
+fresh notes. Test/conformance candidates and installed dependency evidence
+remain separately accounted for. The scanner deliberately reports
+`semanticAuditComplete:false`.
+
 ## Private suite boundary
 
 The current change resolves the only reviewed signature suite (Ed25519) from
