@@ -1,0 +1,34 @@
+name: External RFC3161 Evidence Probe
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/external-timestamp-probe.yml'
+      - 'test/fixtures/crypto-external-tsa.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: external-tsa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  timestamp:
+    # Explicit, bounded, same-repository test only. One request per run,
+    # no retries or general CI dependency on a free third-party service.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.title, '[external-tsa-probe]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify live independent RFC3161 token and negative controls
+        env:
+          EI_TSA_EVIDENCE_OUT: tsa-evidence
+        run: node test/fixtures/crypto-external-tsa.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rfc3161-synthetic-evidence
+          path: tsa-evidence/
+          if-no-files-found: error
+          retention-days: 30
