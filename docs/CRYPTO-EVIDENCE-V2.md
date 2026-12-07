@@ -229,6 +229,33 @@ dependency or public protocol decision is made by this experiment.
 COSE and AKP key-exchange profiles, authority integration and independent
 protocol review remain separate work.
 
+## Policy-revision-bound private review candidate
+
+The earlier `ei.crypto-evidence.v2` transcript is preserved byte for byte
+for existing repository fixtures and the historical/renewal experiments.
+A separately selected, private `ei.crypto-evidence.policy-bound.v1` profile
+adds two signed fields immediately after scopeId: policyRevision (positive
+safe integer) and policyDigest (fixed SHA-384, lowercase 96 hex characters).
+The independently trusted policy supplies revision and revisionDigest.
+All other canonical fields, signer ordering, bounds, signature encodings
+and all-required verification are unchanged. The verifier entry point
+selects the schema before parsing received bytes: there is no fallback,
+sender negotiation or automatic conversion. The new profile requires
+externally authenticated exact policy revision bytes/digest and signer set;
+it binds that identity but does not authenticate the policy, check its
+freshness, authorize signing or validate archive completeness.
+
+The native CI lane compares exact independently assembled transcripts
+and signatures in both directions, including identical signer sets with
+changed policy revisions, unknown fields, duplicate names, cross-profile
+substitution and hybrid signature stripping. Independent transcript
+construction here is a separate implementation in test code using the
+same native primitive provider, NOT a human protocol review. The previous
+private historical and renewal verifiers continue to consume their
+original schema only. No public profile is selected; integrating
+revision-bound history, choosing standard serialization and qualifying
+host-controlled trust inputs remain explicit separate decisions.
+
 ## Remaining work
 
 Independent protocol review, standard-format interoperability assessment

@@ -5,6 +5,7 @@ import {getExperimentalSignatureSuite} from './crypto-experimental-suites.mjs';
 // archive-completeness proof. The host supplies independent trusted policy,
 // checkpoint bytes and the original payload. No sender-driven negotiation.
 const SCHEMA='ei.crypto-evidence.v2';
+const POLICY_BOUND_SCHEMA='ei.crypto-evidence.policy-bound.v1';
 const PURPOSES=new Set(['audit-archive','mcp-occurrence-archive']);
 const MAX_PAYLOAD=64*1024*1024;
 const MAX_CHECKPOINT=64*1024;
@@ -22,9 +23,12 @@ const compare=(a,b)=>a.keyId<b.keyId?-1:a.keyId>b.keyId?1:0;
 const bounded=(x,n)=>Buffer.isBuffer(x)&&x.length>0&&x.length<=n;
 const encode=x=>Buffer.from(JSON.stringify(x),'utf8');
 
-function prepare({payload,checkpoint,policy}){
+function prepare({payload,checkpoint,policy},policyBound){
+  const fields=['purpose','scopeId','requiredSigners',...(policyBound?['revision','revisionDigest']:[])];
   if(!bounded(payload,MAX_PAYLOAD)||!bounded(checkpoint,MAX_CHECKPOINT)||
-     !exact(policy,['purpose','scopeId','requiredSigners'])||
+     !exact(policy,fields)||
+     (policyBound&&(!Number.isSafeInteger(policy.revision)||policy.revision<1||
+       typeof policy.revisionDigest!=='string'||!/^[a-f0-9]{96}$/.test(policy.revisionDigest)))||
      !PURPOSES.has(policy.purpose)||!scope(policy.scopeId)||
      !Array.isArray(policy.requiredSigners)||policy.requiredSigners.length<1||
      policy.requiredSigners.length>MAX_SIGNERS)throw new TypeError('Invalid trusted evidence context');
@@ -41,7 +45,8 @@ function prepare({payload,checkpoint,policy}){
   // Hash exactly the supplied bytes synchronously; do not reserialize or
   // confuse a digest with an independently authenticated checkpoint.
   const body={
-    schema:SCHEMA,purpose:policy.purpose,scopeId:policy.scopeId,
+    schema:policyBound?POLICY_BOUND_SCHEMA:SCHEMA,purpose:policy.purpose,scopeId:policy.scopeId,
+    ...(policyBound?{policyRevision:policy.revision,policyDigest:{algorithm:'SHA-384',value:policy.revisionDigest}}:{}),
     checkpoint:{algorithm:'SHA-384',length:checkpoint.length,value:hash(checkpoint)},
     payload:{algorithm:'SHA-384',length:payload.length,value:hash(payload)},
     requiredSigners:required.map(({algorithm,keyId,keyFingerprint})=>({algorithm,keyId,keyFingerprint})),
@@ -50,8 +55,8 @@ function prepare({payload,checkpoint,policy}){
 }
 
 /** Local proof-of-concept signer only. Production keys remain host-owned. */
-export function signExperimentalEvidence({payload,checkpoint,policy,signers}={}){
-  const {body,required,message}=prepare({payload,checkpoint,policy});
+function signEvidence({payload,checkpoint,policy,signers}={},policyBound){
+  const {body,required,message}=prepare({payload,checkpoint,policy},policyBound);
   if(!Array.isArray(signers)||signers.length!==required.length||
      signers.some(x=>!exact(x,['keyId','privateKeyPem'])||!id(x.keyId)||!pem(x.privateKeyPem))||
      new Set(signers.map(x=>x.keyId)).size!==signers.length)
@@ -69,10 +74,10 @@ export function signExperimentalEvidence({payload,checkpoint,policy,signers}={})
 }
 
 /** All signers required by the independent policy must verify. No fallback. */
-export function verifyExperimentalEvidence({envelope,payload,checkpoint,policy}={}){
+function verifyEvidence({envelope,payload,checkpoint,policy}={},policyBound){
   try{
     if(!bounded(envelope,MAX_ENVELOPE))return false;
-    const {body,required,message}=prepare({payload,checkpoint,policy});
+    const {body,required,message}=prepare({payload,checkpoint,policy},policyBound);
     const snapshot=Buffer.from(envelope);
     const parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(snapshot));
     if(!exact(parsed,[...Object.keys(body),'signatures'])||
@@ -93,4 +98,22 @@ export function verifyExperimentalEvidence({envelope,payload,checkpoint,policy}=
     if(!encode({...body,signatures}).equals(snapshot))return false;
     return required.every((r,i)=>r.suite.verify(message,r.key,Buffer.from(signatures[i].value,'base64')));
   }catch{return false;}
+}
+
+
+// Callers select an exact protocol, never the received envelope. The old
+// private transcript is unchanged. The new profile authenticates the
+// independently supplied policy revision digest; it does not authenticate
+// the policy itself, establish freshness or resolve historical authority.
+export function signExperimentalEvidence(input){
+  return signEvidence(input,false);
+}
+export function verifyExperimentalEvidence(input){
+  return verifyEvidence(input,false);
+}
+export function signPolicyBoundExperimentalEvidence(input){
+  return signEvidence(input,true);
+}
+export function verifyPolicyBoundExperimentalEvidence(input){
+  return verifyEvidence(input,true);
 }
