@@ -103,7 +103,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
 
-      - name: Install exact verified MCP publisher
+      - name: Install mcp-publisher
         if: ${{ steps.channel.outputs.mcp_release == 'true' }}
         run: bash scripts/evidence/install-pinned-mcp-publisher.sh
 
