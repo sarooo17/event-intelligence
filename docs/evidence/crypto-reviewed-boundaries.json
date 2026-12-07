@@ -1,6 +1,6 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "c57e663a6ae64b1d6f7ff81c7629b6aba1e8edbe",
+  "sourceCommit": "8e18bfe254eb8dc145ab146fd474610afbf1baa3",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
     {
@@ -224,6 +224,12 @@
       "blob": "600da7e9a5fa850356b7eb0fb445f3cbccfede82",
       "category": "private-evidence-experiment",
       "note": "Native ML-DSA-65 capability and strict key types."
+    },
+    {
+      "path": "scripts/evidence/crypto-installed-dependency-inventory.mjs",
+      "blob": "2fafb42641e1e382b0694aae49b6671293854e6b",
+      "category": "installed-dependency-discovery",
+      "note": "Bounded lexical inventory of ten installed lockfile-selected dependencies; version and per-file SHA-256 identity, no execution or production/authentication proof."
     },
     {
       "path": "scripts/evidence/crypto-inventory.mjs",
@@ -824,6 +830,12 @@
       "blob": "1ca51306faf472626de5864ee7fe68a403026bff",
       "category": "transport-ownership",
       "note": "HTTPS default URL and bearer API key; caller-configured baseUrl/fetchFn determine actual transport. No assumption of validated TLS or OAuth algorithm; no custom crypto."
+    },
+    {
+      "path": "test/crypto-installed-dependency-inventory.test.mjs",
+      "blob": "741e1a9cfda3342ff99f25c3ebf98848428e7828",
+      "category": "test-dependency-inventory",
+      "note": "Checks installed/locked versions, runtime/dev distinction and selected actual source candidates for TLS/SCRAM/JOSE/PKCE; no independent tarball or semantic audit."
     },
     {
       "path": "test/fixtures/crypto-circl-oracle.go",
