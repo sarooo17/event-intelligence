@@ -1,0 +1,82 @@
+name: Isolated Crypto Transport Probe
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/crypto-transport-probe.yml'
+      - 'test/fixtures/crypto-postgres-tls.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: crypto-transport-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  postgres-tls:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.title, '[crypto-transport-probe]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Run isolated loopback PostgreSQL TLS and authentication fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          name="ei-pg-tls-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=EI isolated test CA' \
+            -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+            -keyout "$work/ca.key" -out "$work/ca.pem" >/dev/null 2>&1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=EI unrelated test CA' \
+            -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+            -keyout "$work/other.key" -out "$work/other.pem" >/dev/null 2>&1
+          openssl req -new -newkey rsa:2048 -nodes -subj '/CN=ei-postgres.invalid' \
+            -keyout "$work/server.key" -out "$work/server.csr" >/dev/null 2>&1
+          printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature,keyEncipherment' \
+            'extendedKeyUsage=serverAuth' 'subjectAltName=DNS:ei-postgres.invalid,IP:127.0.0.1' > "$work/leaf.ext"
+          openssl x509 -req -in "$work/server.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" \
+            -CAcreateserial -days 2 -sha256 -extfile "$work/leaf.ext" -out "$work/server.crt" >/dev/null 2>&1
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_DB=ei_tls_fixture
+          export POSTGRES_INITDB_ARGS='--auth-host=scram-sha-256 --auth-local=trust'
+          docker run -d --name "$name" -p 127.0.0.1::5432 \
+            -e POSTGRES_PASSWORD -e POSTGRES_DB -e POSTGRES_INITDB_ARGS postgres:16-alpine >/dev/null
+          ready() {
+            for i in $(seq 1 60); do
+              if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d ei_tls_fixture >/dev/null 2>&1; then
+                return 0
+              fi
+              sleep 1
+            done
+            return 1
+          }
+          ready
+          docker cp "$work/server.key" "$name:/tmp/ei-server.key"
+          docker cp "$work/server.crt" "$name:/tmp/ei-server.crt"
+          docker exec -u 0 "$name" sh -ec '
+            cp /tmp/ei-server.key "$PGDATA/server.key"
+            cp /tmp/ei-server.crt "$PGDATA/server.crt"
+            chown postgres:postgres "$PGDATA/server.key" "$PGDATA/server.crt"
+            chmod 600 "$PGDATA/server.key"
+            chmod 644 "$PGDATA/server.crt"
+            rm /tmp/ei-server.key /tmp/ei-server.crt
+          '
+          docker exec -u postgres "$name" sh -ec '
+            printf "\nssl = on\nssl_min_protocol_version = '\''TLSv1.2'\''\n" >> "$PGDATA/postgresql.conf"
+            printf "%s\n" "local all all trust" "hostssl all all all scram-sha-256" "hostnossl all all all reject" > "$PGDATA/pg_hba.conf"
+          '
+          docker restart "$name" >/dev/null
+          ready
+          export EI_TLS_FIXTURE=isolated-loopback
+          export EI_TLS_PORT="$(docker port "$name" 5432/tcp | sed -n 's/^127\.0\.0\.1://p')"
+          export EI_TLS_PASSWORD="$POSTGRES_PASSWORD"
+          export EI_TLS_CA="$work/ca.pem" EI_TLS_OTHER_CA="$work/other.pem" EI_TLS_CERT="$work/server.crt"
+          docker inspect --format 'PostgreSQL fixture image ID: {{.Image}}' "$name"
+          node test/fixtures/crypto-postgres-tls.mjs
