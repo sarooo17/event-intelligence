@@ -59,7 +59,7 @@ jobs:
           node-version: 24
       - name: Install exact lockfile-pinned JOSE test dependency
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test test/crypto-signature-suites.test.mjs test/crypto-envelope-v2.test.mjs test/crypto-ml-dsa65.test.mjs test/crypto-ml-dsa65-acvp.test.mjs test/crypto-pinned-history.test.mjs test/crypto-renewal-chain.test.mjs
+      - run: node --test test/crypto-signature-suites.test.mjs test/crypto-envelope-v2.test.mjs test/crypto-ml-dsa65.test.mjs test/crypto-ml-dsa65-acvp.test.mjs test/crypto-pinned-history.test.mjs test/crypto-renewal-chain.test.mjs test/crypto-policy-bound-envelope.test.mjs
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'

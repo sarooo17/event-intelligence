@@ -1,13 +1,13 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "cf1c2d9fce036af5e06e460c50eaf053e4e2e998",
+  "sourceCommit": "9f9518957e3caecf1dc6c8928a74ee6a669ffdac",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
     {
       "path": ".github/workflows/ci.yml",
-      "blob": "490c2aac8dff1cdceff8a19c2ff40c6d0e8ceab9",
+      "blob": "76f5378002c032be6f7c081b4d5a5a66c882f293",
       "category": "ci-crypto-evidence",
-      "note": "Lockfile install, native PQ and independent CIRCL Go module verification through sumdb, JOSE experiment, isolated PostgreSQL services. Not production transport."
+      "note": "Lockfile install, native PQ, separate policy-bound profile, independent CIRCL Go module verification through sumdb, JOSE experiment, isolated PostgreSQL services. Not production transport."
     },
     {
       "path": ".github/workflows/crypto-transport-probe.yml",
@@ -221,9 +221,9 @@
     },
     {
       "path": "scripts/evidence/crypto-envelope-v2.mjs",
-      "blob": "79d9cc9cf5909af8198e21a1a4f9a9ca670c9d22",
+      "blob": "735978b734a700bf6dcf79ed3e62409ab75d9364",
       "category": "private-evidence-experiment",
-      "note": "SHA-384 exact bytes, all-required signature transcript."
+      "note": "Private exact-byte SHA-384 commitments and all-required signatures; separate policy-bound schema authenticates external revision/digest, explicit entry points without fallback. Legacy private transcript unchanged."
     },
     {
       "path": "scripts/evidence/crypto-experimental-suites.mjs",
@@ -854,6 +854,12 @@
       "blob": "fa50e39c2341df3f6f1bfa62b95c15e1f3cbd01e",
       "category": "test-package-boundaries",
       "note": "Tests actual package excludes private evidence prototypes and test trees, reports unresolved shipped candidates, distinguishes fixture exclusion from exact notes."
+    },
+    {
+      "path": "test/crypto-policy-bound-envelope.test.mjs",
+      "blob": "06ceba9fe2641b64b6586eeed72fa92b126e9eb0",
+      "category": "test-private-policy-bound-profile",
+      "note": "Independent native transcript/signature assembly, same-key revision replay, schema downgrade and hybrid stripping tests; no human review or deployed trust claim."
     },
     {
       "path": "test/fixtures/crypto-circl-oracle.go",
