@@ -187,9 +187,15 @@ algorithm cannot be inferred. No production endpoint, private credentials
 or TLS settings were read or modified.
 
 Remaining inventory work: disposition all executable candidate sites
-(including validation tooling and transitive implementations), a
-machine-checked reviewed coverage manifest and actual deployed endpoint
-negotiation evidence where applicable. These remain gaps rather than
+(including validation tooling and transitive implementations), actual deployed endpoint negotiation evidence where applicable. A separate
+machine-checked selected-boundary coverage manifest is now available:
+`docs/evidence/crypto-reviewed-boundaries.json` pins 45 file-level notes to
+exact Git blob IDs from the second audit baseline. The scanner reads the
+manifest from the same immutable checked-out Git tree, reports exact,
+stale and absent notes and lists candidate paths lacking exact notes by
+scope. Exact matches mean only that the noted boundary's bytes have not
+changed, not that every call site in the file was audited. The report's
+`semanticAuditComplete` flag remains false. These remain gaps rather than
 false claims of completeness. No persisted hash chain or third-party
 wire contract changes are proposed.
 
