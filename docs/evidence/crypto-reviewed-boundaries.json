@@ -1,8 +1,140 @@
 {
   "schema": "ei.crypto-reviewed-boundaries.v1",
-  "sourceCommit": "431604fa75ba84ab00609aabb4398ff24f1db8be",
+  "sourceCommit": "ff1a0070c7477331b2fbcc3c807617a294c921a6",
   "limitation": "Selected file-level boundary notes, including declarations and lexical false positives. Not a complete call-site audit, deployment evidence or certification.",
   "records": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob": "490c2aac8dff1cdceff8a19c2ff40c6d0e8ceab9",
+      "category": "ci-crypto-evidence",
+      "note": "Lockfile install, native PQ and independent CIRCL Go module verification through sumdb, JOSE experiment, isolated PostgreSQL services. Not production transport."
+    },
+    {
+      "path": ".github/workflows/crypto-transport-probe.yml",
+      "blob": "0dcf6fe8305d9ff113a578291416e838c9b2bb77",
+      "category": "isolated-transport-evidence",
+      "note": "Ephemeral RSA CA and server leaf, random masked password, loopback-only PG16 TLS/SCRAM fixture, no real deployment secrets."
+    },
+    {
+      "path": ".github/workflows/external-worm-object-lock-e2e.yml",
+      "blob": "ea5f8102818fa3e69508d6bcad81e176225ae7b6",
+      "category": "isolated-external-storage",
+      "note": "Disposable MinIO loopback HTTP, fixture credentials, pinned S3 SDK version. Object Lock denial test does not demonstrate production storage TLS or independent custody."
+    },
+    {
+      "path": ".github/workflows/host-tool-runtime-lab.yml",
+      "blob": "9e170867c95e09d4cd172adf1131464c49b1a1c9",
+      "category": "package-integrity",
+      "note": "npm ci with lock integrity and explicit SHA-512 entry for published 0.12.0-next.0; local host lab not adoption evidence."
+    },
+    {
+      "path": ".github/workflows/mcp-launch-check.yml",
+      "blob": "e380c9d9c892a711b7491535a991dc464b7aba34",
+      "category": "publisher-artifact-integrity",
+      "note": "MCP publisher v1.8.6 Linux amd64 asset SHA-256 verified before extraction, metadata validate only."
+    },
+    {
+      "path": ".github/workflows/postgres-active-1000-evidence.yml",
+      "blob": "79e64b682773b7d65d6a624869f0ab5b7c22234d",
+      "category": "isolated-postgres-fixture",
+      "note": "Local service connection and disposable password; workload evidence, not TLS qualification."
+    },
+    {
+      "path": ".github/workflows/postgres-active-large-evidence.yml",
+      "blob": "c042ec2ae3cf5ffc74150820c209d7f8898b3ca9",
+      "category": "isolated-postgres-fixture",
+      "note": "Local service connection and recorded environment provenance; not signed production evidence."
+    },
+    {
+      "path": ".github/workflows/postgres-inspector-high-cardinality.yml",
+      "blob": "1612ca9690f074bf4a303d374066bf52d22069a4",
+      "category": "isolated-postgres-fixture",
+      "note": "Loopback PostgreSQL service, inspector load validation only."
+    },
+    {
+      "path": ".github/workflows/postgres-mcp-pipeline-evidence.yml",
+      "blob": "d081cad0d66cc6d808ace0da77cc26d0b1f357c2",
+      "category": "fixture-and-content-integrity",
+      "note": "Loopback database, exact reviewed source provenance, raw-sample SHA-256 consistency check; no independent witness."
+    },
+    {
+      "path": ".github/workflows/postgres-os-600s-continuous.yml",
+      "blob": "a3f939d913c60524ba23347efe6fe306f09e1296",
+      "category": "isolated-postgres-fixture",
+      "note": "Local PostgreSQL service credentials and continuous workload; not TLS evidence."
+    },
+    {
+      "path": ".github/workflows/postgres-os-chaos-manual.yml",
+      "blob": "b49f62e3aeadd2f1629ad1125bfcc0adc57bb3d0",
+      "category": "isolated-postgres-fixture",
+      "note": "Dedicated isolated local database credentials for process chaos; no deployment authentication claim."
+    },
+    {
+      "path": ".github/workflows/postgres-os-chaos-soak.yml",
+      "blob": "7af7d043fc846119ed7d13fd9be8baa9951d147c",
+      "category": "isolated-postgres-fixture",
+      "note": "Loopback database for chaos soak; fixture success does not prove transport trust."
+    },
+    {
+      "path": ".github/workflows/postgres-pipeline-1200-raw-samples.yml",
+      "blob": "c85cc33d66c346bc3cd48e83942567f9553d028e",
+      "category": "fixture-and-content-integrity",
+      "note": "Loopback database and raw sample SHA-256 validation; checks exact bytes not independent authenticity."
+    },
+    {
+      "path": ".github/workflows/postgres-post-host-effect-os-chaos.yml",
+      "blob": "37ebcc63d3bce382f61b4fb17726773d6a128bc7",
+      "category": "isolated-postgres-fixture",
+      "note": "Local database for post-effect process kill and recovery, no production transport assurance."
+    },
+    {
+      "path": ".github/workflows/postgres-scale-evidence.yml",
+      "blob": "84579921e5419b740f456782fa3e4d87a076594f",
+      "category": "isolated-postgres-fixture",
+      "note": "Local service connection for scale evidence only."
+    },
+    {
+      "path": ".github/workflows/postgres-source-query-plan.yml",
+      "blob": "fc02b8aafcddd82523d2a593504c1752b57f554b",
+      "category": "isolated-postgres-fixture",
+      "note": "Local service for query-plan evidence, no negotiated production transport."
+    },
+    {
+      "path": ".github/workflows/postgres-steady-600s-soak.yml",
+      "blob": "6c7a55588989e595e1d13c648f61e2532c60aebc",
+      "category": "isolated-postgres-fixture",
+      "note": "Local service for steady soak, fixture credentials only."
+    },
+    {
+      "path": ".github/workflows/postgres-worker-chaos-acceptance.yml",
+      "blob": "1484b2132f34142d17df9dd2d2f48d6177dcd966",
+      "category": "isolated-postgres-fixture",
+      "note": "Local service for competing worker tests; no production credential handling evidence."
+    },
+    {
+      "path": ".github/workflows/public-release-check.yml",
+      "blob": "03149ba5251b60d9a6ecb86539d89af32fb31ca7",
+      "category": "release-evidence-policy",
+      "note": "Historical source-bound release attestation checks and isolated database qualification; not a new release authorization."
+    },
+    {
+      "path": ".github/workflows/publish-npm.yml",
+      "blob": "4d830457ce9a2d4080b505f741dbf41976a5cd1d",
+      "category": "release-oidc-boundary",
+      "note": "Manual main/version confirmation, source-pinned release ledger, npm Trusted Publishing OIDC permission. npm CLI version range and OIDC provider trust remain external."
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "blob": "f1f0392e3dfd390a4f80c9b5c885f46372c45696",
+      "category": "release-oidc-boundary",
+      "note": "Successful explicit npm workflow gates registry OIDC and tags. Gap: latest mcp-publisher download currently lacks digest pin, unlike launch check. Separate remediation."
+    },
+    {
+      "path": ".github/workflows/semantic-provider-cost-witness.yml",
+      "blob": "3d929e86610ecb55503eac06c073a55128dc8859",
+      "category": "isolated-postgres-fixture",
+      "note": "Loopback database for semantic cost evidence; not production provider authentication."
+    },
     {
       "path": "bin/mcp-event-intelligence.mjs",
       "blob": "6544fed6e3f8741d7124ea776b637bbf7c1dc960",
@@ -10,10 +142,52 @@
       "note": "CLI help advertises host-provided SERVICE_AUTH_TOKEN, GitHub webhook and callback secrets; no key generation or verification here."
     },
     {
+      "path": "docs/examples/packed-legacy-recovery-consumer.mjs",
+      "blob": "0710ec0910422e60e37f3a7d81900457dd937526",
+      "category": "example-integrity",
+      "note": "Per-file SHA-256 snapshot to compare legacy archive exact bytes, not independent source attestation."
+    },
+    {
+      "path": "examples/host-adapter/portable-runtime-lab/cost-report.mjs",
+      "blob": "4856c466abe7d10a469957955b78f0be23299d71",
+      "category": "git-compatibility",
+      "note": "SHA-1 Git blob reproduction for reference footprint only, not a signature."
+    },
+    {
+      "path": "examples/host-adapter/portable-runtime-lab/host.mjs",
+      "blob": "c6433c577a5805597c03fdfd41998c0638ee34e7",
+      "category": "example-identity",
+      "note": "Truncated SHA-256 fixture scope and CSPRNG receipt UUID; in-memory host only, no durable receipt proof."
+    },
+    {
       "path": "package-lock.json",
       "blob": "7616b4d38e1fdb5efac7cca7e4ef5b03755c920a",
       "category": "dependency-manifest",
       "note": "Pinned dependency versions and dev/runtime/optional responsibilities; not negotiated deployment."
+    },
+    {
+      "path": "package.json",
+      "blob": "0018845332d8e007caf93492edd6a1c4fd81cdf6",
+      "category": "package-boundary",
+      "note": "Published export/file allowlist, npm package/build/test metadata and dependency boundaries; not a cryptographic primitive or deployed negotiation."
+    },
+    {
+      "path": "railway.json",
+      "blob": "bd2529d5968ba57ef2cf9e4ebb2ef3be8cfaa5bc",
+      "category": "deployment-metadata",
+      "note": "HTTPS schema reference and service startup only; no actual ingress certificates or environment secret values."
+    },
+    {
+      "path": "railway.validation-benchmark.json",
+      "blob": "e14d2153e19e4ae341d3f44128be383b6e9b7c6f",
+      "category": "deployment-metadata",
+      "note": "HTTPS schema reference, benchmark service build/start; deployment owns TLS and credentials."
+    },
+    {
+      "path": "railway.validation-worker.json",
+      "blob": "a837bd5339225426d87458545fcedf00cd29a96c",
+      "category": "deployment-metadata",
+      "note": "HTTPS schema reference, worker build/start, no actual negotiation or secret custody evidence."
     },
     {
       "path": "scripts/embedded-host-kit.d.mts",
@@ -278,6 +452,12 @@
       "blob": "07ba05146ebdbf9ed148df09d963317ac4e26054",
       "category": "independent-test-oracle",
       "note": "Fixture source hash chain, key import, source-frontier signing, constant-time bearer."
+    },
+    {
+      "path": "server.json",
+      "blob": "4a51a2830714d701c34f232eb91cdad1929ed0a4",
+      "category": "public-registry-metadata",
+      "note": "HTTPS schema/registry URLs, stdio transport, secret-marked host configuration names only. No TLS implementation."
     },
     {
       "path": "src/composite/engine.ts",
