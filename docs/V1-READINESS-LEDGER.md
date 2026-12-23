@@ -24,13 +24,15 @@ The immutable tagged release preserved **9/9 source-pinned required bounded SDK 
 
 Published npm `next` is `1.1.0-next.0` at commit `a66181733e81c79ad7f547b4b106e3520c13b39b`. Its ledger, `docs/releases/1.1.0-next.0-readiness.json`, is historical. Do not edit it or transfer its signoffs.
 
-The source tree now uses prepared stable package identity `1.1.0` and its own ledger, `docs/releases/1.1.0-readiness.json`. Every mandatory and optional row starts `blocked`. That file is **not** a publication: npm `latest` stays `1.0.0`, npm `next` stays `1.1.0-next.0`, and the Registry entry stays `1.0.0`. Exact `1.1.0` is the only stable version added to the reviewed policy. `1.0.1`, `1.1.1`, `1.2.0`, `2.0.0`, malformed versions and build metadata stay rejected. There is no SemVer allowlist. Published 1.0.0 signoffs, published 1.1.0-next.0 signoffs, and the abandoned unmerged 1.1.0-next.1 approvals do not transfer. The retired ledger `docs/releases/1.1.0-next.1-readiness.json` stays unsigned and unchanged as a historical file. `--review-attestations` may pass while 1.1.0 is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, republish `1.1.0-next.0`, or attempt to republish `1.0.0`. After a future npm `latest` publication, `^1.0.0` can select `1.1.0`. This tree does not publish it and does not change a consumer pin.
+Published stable `1.1.0` remains npm `latest` and the MCP Registry entry. Its ledger, `docs/releases/1.1.0-readiness.json`, is historical. Do not edit it or transfer its signoffs.
+
+The source tree now uses prepared stable package identity `1.1.1` and its own ledger, `docs/releases/1.1.1-readiness.json`. Every mandatory and optional row starts `blocked`. That file is **not** a publication: npm `latest` stays `1.1.0`, npm `next` stays `1.1.0-next.0`, and the Registry entry stays `1.1.0`. Exact `1.1.1` is the only additional stable version added to the reviewed policy. `1.0.1`, `1.1.2`, `1.2.0`, `2.0.0`, malformed versions and build metadata stay rejected. There is no SemVer allowlist. Published 1.0.0 signoffs, published 1.1.0 signoffs, published 1.1.0-next.0 signoffs, and the abandoned unmerged 1.1.0-next.1 approvals do not transfer. The retired ledger `docs/releases/1.1.0-next.1-readiness.json` stays unsigned and unchanged as a historical file. `--review-attestations` may pass while 1.1.1 is unsigned; `--strict` publication stays blocked. Do not weaken those checks, manufacture human certification, republish `1.1.0-next.0`, or attempt to republish `1.0.0` or `1.1.0`. After a future npm `latest` publication, `^1.1.0` and `^1.0.0` can select `1.1.1`. This tree does not publish it and does not change a consumer pin.
 
 The 2026-11-02 npm screenshot of `0.11.0` (`latest`) / `0.12.0-next.1` (`next`) is historical and superseded by the 2026-11-11 release. Use the [current published v1.0.0 compatibility matrix](releases/1.0.0-compatibility.md) for installation and operator migration.
 
 ```sh
 # Read-only report for the package.json version. On this tree that is
-# prepared stable 1.1.0, not a 1.0.0 or 1.1.0-next.0 authorization.
+# prepared stable 1.1.1, not a 1.0.0, 1.1.0 or 1.1.0-next.0 authorization.
 node scripts/evidence/v1-release-readiness.mjs --report
 
 # Published 1.0.0 tag and ledger provenance. Does not authorize this tree.
@@ -39,9 +41,9 @@ node scripts/evidence/v1-release-readiness.mjs --historical
 # Source-pinned strict preflight (NOT a publish command). Requires every
 # mandatory row of the version-scoped ledger, a prior reviewed main
 # ancestor, zero post-review drift outside that ledger, and exact HEAD.
-# Unsigned stable 1.1.0 fails here. Exact 1.0.0 still uses
+# Unsigned stable 1.1.1 fails here. Exact 1.0.0 still uses
 # docs/releases/v1-readiness.json and cannot be rebuilt from drifted source.
-# 1.1.0 excludes only docs/releases/1.1.0-readiness.json.
+# 1.1.1 excludes only docs/releases/1.1.1-readiness.json.
 EI_RELEASE_SOURCE_SHA="$(git rev-parse HEAD)" \
   node scripts/evidence/v1-release-readiness.mjs --strict
 ```

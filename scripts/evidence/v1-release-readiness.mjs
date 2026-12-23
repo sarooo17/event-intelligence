@@ -77,6 +77,11 @@ const PUBLISHED_V1_SOURCE_SHAS = new Set([
   PUBLISHED_V1_RELEASE.ledgerCommitSha,
 ]);
 
+const PUBLISHED_STABLE_11_SOURCE_SHAS = new Set([
+  PUBLISHED_STABLE_11_RELEASE.releaseCommitSha,
+  PUBLISHED_STABLE_11_RELEASE.reviewedSourceSha,
+]);
+
 // Immutable published npm `next` artifact. Its ledger and compatibility note
 // stay historical. Later candidates must not reuse these source identities
 // or republish this version.
@@ -116,9 +121,10 @@ const ABANDONED_NEXT_1_SOURCE_SHAS = new Set([
 
 // Version-scoped release contracts. Membership is an exact string, not a
 // SemVer range, and it does not authorize publication. Unknown versions,
-// including 1.0.1, 1.1.1, 1.2.0 and 2.0.0, fail closed. 1.0.0 and
+// including 1.0.1, 1.1.2, 1.2.0 and 2.0.0, fail closed. 1.0.0 and
 // 1.1.0-next.0 stay historical. 1.1.0-next.1 is retired and unsigned.
-// Stable 1.1.0 has its own ledger and inherits none of those signoffs.
+// Stable 1.1.0 has its own published ledger. Stable 1.1.1 has its own
+// candidate ledger and inherits none of those signoffs.
 const RELEASE_CONTRACTS = Object.freeze({
   '1.0.0':Object.freeze({
     kind:'published',
@@ -127,6 +133,10 @@ const RELEASE_CONTRACTS = Object.freeze({
   '1.1.0':Object.freeze({
     kind:'stable-candidate',
     ledgerPath:'docs/releases/1.1.0-readiness.json',
+  }),
+  '1.1.1':Object.freeze({
+    kind:'stable-candidate',
+    ledgerPath:'docs/releases/1.1.1-readiness.json',
   }),
   '1.1.0-next.0':Object.freeze({
     kind:'historical',
@@ -139,13 +149,15 @@ const RELEASE_CONTRACTS = Object.freeze({
 });
 
 export function releaseContract(version) {
-  if(version!=='1.0.0' && version!=='1.1.0' &&
+  if(version!=='1.0.0' && version!=='1.1.0' && version!=='1.1.1' &&
      version!=='1.1.0-next.0' && version!=='1.1.0-next.1') return null;
   switch(version) {
     case '1.0.0':
       return RELEASE_CONTRACTS['1.0.0'];
     case '1.1.0':
       return RELEASE_CONTRACTS['1.1.0'];
+    case '1.1.1':
+      return RELEASE_CONTRACTS['1.1.1'];
     case '1.1.0-next.0':
       return RELEASE_CONTRACTS['1.1.0-next.0'];
     case '1.1.0-next.1':
@@ -331,6 +343,13 @@ export function verifyV1ReviewedSource(ledger, headSha, runGit = args =>
     // other version, including an attempt to revive the retired prerelease.
     if(ABANDONED_NEXT_1_SOURCE_SHAS.has(reviewedSha)) {
       errors.push('Candidate attestation reuses abandoned 1.1.0-next.1 source identity: '+reviewedSha);
+      continue;
+    }
+    // Published 1.1.0 approvals stay on that artifact. A later version,
+    // including stable 1.1.1, cannot cite them as its own review.
+    if(ledger?.targetVersion!=='1.1.0' &&
+       PUBLISHED_STABLE_11_SOURCE_SHAS.has(reviewedSha)) {
+      errors.push('Candidate attestation reuses published 1.1.0 source identity: '+reviewedSha);
       continue;
     }
     // The signed ledger cannot name the same commit it is checked out as.

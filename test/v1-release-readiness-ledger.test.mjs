@@ -466,16 +466,18 @@ test('canonical npm release classifier blocks build-metadata downgrade and unrev
     {tag:'latest',stableV1:true});
   assert.deepEqual(classifySafeReleaseVersion('1.1.0'),
     {tag:'latest',stableV1:false});
+  assert.deepEqual(classifySafeReleaseVersion('1.1.1'),
+    {tag:'latest',stableV1:false});
   for(const invalid of [
     '1.0.0+build-foo','1.0.0+build.foo','1.0.0+evidence-1',
-    '1.1.0+build.1','01.0.0','1.00.0','1.0.00','1.0.0-rc.01',
+    '1.1.0+build.1','1.1.1+build.1','01.0.0','1.00.0','1.0.00','1.0.0-rc.01',
     '1.0.0--','1.0.0-rc..1','v1.0.0','1.0','1.0.0 garbage',
-    '1.0.1','1.1.1','1.2.0','2.0.0',
+    '1.0.1','1.1.2','1.2.0','2.0.0',
   ]) {
     assert.throws(()=>classifySafeReleaseVersion(invalid),
       e=>['EI_RELEASE_VERSION_NOT_CANONICAL','EI_FUTURE_STABLE_POLICY_REQUIRED'].includes(e?.code),invalid);
   }
-  for(const future of ['1.0.1','1.1.1','1.2.0','2.0.0']) {
+  for(const future of ['1.0.1','1.1.2','1.2.0','2.0.0']) {
     assert.throws(()=>classifySafeReleaseVersion(future),
       e=>e?.code==='EI_FUTURE_STABLE_POLICY_REQUIRED',future);
   }
@@ -483,6 +485,8 @@ test('canonical npm release classifier blocks build-metadata downgrade and unrev
 
 const stableLedger=JSON.parse(readFileSync(
   new URL('../docs/releases/1.1.0-readiness.json',import.meta.url)));
+const patchLedger=JSON.parse(readFileSync(
+  new URL('../docs/releases/1.1.1-readiness.json',import.meta.url)));
 const retiredNext1Ledger=JSON.parse(readFileSync(
   new URL('../docs/releases/1.1.0-next.1-readiness.json',import.meta.url)));
 const historicalNext0Ledger=JSON.parse(readFileSync(
@@ -498,15 +502,25 @@ function unsignedStable(){
   return fixture;
 }
 
+function unsignedPatch(){
+  const fixture=clone(patchLedger);
+  for(const row of fixture.criteria){
+    row.status='blocked';
+    row.evidence=[];
+    delete row.verification;
+  }
+  return fixture;
+}
+
 test('live version ledger reports actual outstanding rows without granting publication',()=>{
   const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)));
   const server=JSON.parse(readFileSync(new URL('../server.json',import.meta.url)));
   const contract=releaseContract(pkg.version);
-  assert.equal(pkg.version,'1.1.0');
-  assert.equal(server.version,'1.1.0');
-  assert.equal(server.packages[0].version,'1.1.0');
+  assert.equal(pkg.version,'1.1.1');
+  assert.equal(server.version,'1.1.1');
+  assert.equal(server.packages[0].version,'1.1.1');
   assert.equal(pkg.version.includes('-'),false);
-  assert.equal(contract.ledgerPath,'docs/releases/1.1.0-readiness.json');
+  assert.equal(contract.ledgerPath,'docs/releases/1.1.1-readiness.json');
   const live=JSON.parse(readFileSync(new URL('../'+contract.ledgerPath,import.meta.url)));
   const report=readV1Readiness();
   const outstanding=live.criteria
@@ -542,6 +556,10 @@ test('live version ledger reports actual outstanding rows without granting publi
   assert.equal(transferred.status,'blocked');
   assert.ok(transferred.errors.some(error=>error.includes('shape/version/policy')));
   assert.notEqual(transferred.status,'eligible-for-manual-review');
+  const transferredPatch=evaluateV1Readiness(historicalNext0Ledger,'1.1.1');
+  assert.equal(transferredPatch.status,'blocked');
+  assert.ok(transferredPatch.errors.some(error=>error.includes('shape/version/policy')));
+  assert.notEqual(transferredPatch.status,'eligible-for-manual-review');
   const retired=evaluateV1Readiness(retiredNext1Ledger,'1.1.0-next.1');
   assert.equal(retired.status,'blocked');
   assert.equal(retired.publicationAuthorization,false);
@@ -553,6 +571,9 @@ test('live version ledger reports actual outstanding rows without granting publi
   const retiredTransfer=evaluateV1Readiness(retiredNext1Ledger,'1.1.0');
   assert.equal(retiredTransfer.status,'blocked');
   assert.ok(retiredTransfer.errors.some(error=>error.includes('shape/version/policy')));
+  const retiredPatchTransfer=evaluateV1Readiness(retiredNext1Ledger,'1.1.1');
+  assert.equal(retiredPatchTransfer.status,'blocked');
+  assert.ok(retiredPatchTransfer.errors.some(error=>error.includes('shape/version/policy')));
 });
 
 test('explicit unsigned stable 1.1.0 cannot reuse the published 1.0.0 ledger',()=>{
@@ -568,12 +589,30 @@ test('explicit unsigned stable 1.1.0 cannot reuse the published 1.0.0 ledger',()
   assert.notEqual(reused.status,'eligible-for-manual-review');
 });
 
+test('explicit unsigned stable 1.1.1 cannot reuse published 1.0.0 or 1.1.0 ledgers',()=>{
+  const report=evaluateV1Readiness(unsignedPatch(),'1.1.1');
+  assert.deepEqual(report.errors,[]);
+  assert.equal(report.status,'blocked');
+  assert.deepEqual(new Set(report.blocked),new Set(V1_REQUIRED_CRITERIA));
+  assert.equal(report.publicationAuthorization,false);
+  const reusedV1=evaluateV1Readiness(ledger,'1.1.1');
+  assert.equal(reusedV1.status,'blocked');
+  assert.ok(reusedV1.blocked.includes('package-version-not-1.0.0'));
+  assert.ok(reusedV1.errors.some(error=>error.includes('shape/version/policy')));
+  const reusedStable=evaluateV1Readiness(stableLedger,'1.1.1');
+  assert.equal(reusedStable.status,'blocked');
+  assert.ok(reusedStable.errors.some(error=>error.includes('shape/version/policy')));
+  assert.notEqual(reusedStable.status,'eligible-for-manual-review');
+  assert.equal(patchLedger.criteria.every(row=>row.status==='blocked'),true);
+  assert.equal(patchLedger.targetVersion,'1.1.1');
+});
+
 test('unknown versions and a missing stable ledger fail closed',()=>{
   const unknown=evaluateV1Readiness(ledger,'9.9.9');
   assert.equal(unknown.status,'blocked');
   assert.ok(unknown.errors.some(error=>error.includes('Unknown release version')));
   assert.ok(unknown.blocked.includes('unknown-release-version'));
-  for(const version of ['1.0.1','1.1.1','1.2.0','2.0.0']) {
+  for(const version of ['1.0.1','1.1.2','1.2.0','2.0.0']) {
     assert.equal(releaseContract(version),null,version);
     const rejected=evaluateV1Readiness(stableLedger,version);
     assert.equal(rejected.status,'blocked',version);
@@ -583,6 +622,9 @@ test('unknown versions and a missing stable ledger fail closed',()=>{
   assert.equal(releaseContract('1.1.0').ledgerPath,
     'docs/releases/1.1.0-readiness.json');
   assert.equal(releaseContract('1.1.0').kind,'stable-candidate');
+  assert.equal(releaseContract('1.1.1').ledgerPath,
+    'docs/releases/1.1.1-readiness.json');
+  assert.equal(releaseContract('1.1.1').kind,'stable-candidate');
   assert.equal(releaseContract('1.1.0-next.0').ledgerPath,
     'docs/releases/1.1.0-next.0-readiness.json');
   assert.equal(releaseContract('1.1.0-next.1').ledgerPath,
@@ -682,6 +724,28 @@ test('forged, self-signed and legacy v1 attestations cannot authorize stable 1.1
     });
     assert.ok(abandonedErrors.some(error=>
       error.includes('reuses abandoned 1.1.0-next.1 source identity')),sha);
+  }
+
+  for(const sha of [
+    PUBLISHED_STABLE_11_RELEASE.reviewedSourceSha,
+    PUBLISHED_STABLE_11_RELEASE.releaseCommitSha,
+  ]) {
+    const reusedPublished=unsignedPatch();
+    const reusedPublishedRow=reusedPublished.criteria.find(item=>item.id==='host-contract-and-package');
+    reusedPublishedRow.status='verified';
+    reusedPublishedRow.evidence=['https://github.com/sarooo17/event-intelligence/issues/447'];
+    reusedPublishedRow.verification={
+      reviewer:'published 1.1.0 reviewer',
+      date:'2026-12-03',
+      procedure:'Must not transfer a published stable 1.1.0 approval',
+      sourceCommitSha:sha,
+    };
+    const reusedPublishedErrors=verifyV1ReviewedSource(reusedPublished,head,args=>{
+      if(args[0]==='rev-parse') return head;
+      throw new Error('published 1.1.0 source must fail before ancestry');
+    });
+    assert.ok(reusedPublishedErrors.some(error=>
+      error.includes('reuses published 1.1.0 source identity')),sha);
   }
 });
 
@@ -791,6 +855,86 @@ function runReleaseCli(args,env={},root=fileURLToPath(new URL('..',import.meta.u
     return {code:error.status??1,json:JSON.parse(String(error.stdout??'{}'))};
   }
 }
+
+test('CLI publication fence handles unsigned, partial, fully signed and drifted stable 1.1.1 fixtures',()=>{
+  const trackedLedgerUrl=new URL('../docs/releases/1.1.1-readiness.json',import.meta.url);
+  const trackedBefore=readFileSync(trackedLedgerUrl);
+  const root=mkdtempSync(join(tmpdir(),'ei-release-cli-111-'));
+  const path='docs/releases/1.1.1-readiness.json';
+  try {
+    mkdirSync(join(root,'scripts/evidence'),{recursive:true});
+    mkdirSync(join(root,'docs/releases'),{recursive:true});
+    copyFileSync(new URL('../scripts/evidence/v1-release-readiness.mjs',import.meta.url),
+      join(root,'scripts/evidence/v1-release-readiness.mjs'));
+    writeFileSync(join(root,'package.json'),JSON.stringify({version:'1.1.1'}));
+    const fixture=unsignedPatch();
+    assert.equal(fixture.targetVersion,'1.1.1');
+    const writeLedger=()=>writeFileSync(join(root,path),JSON.stringify(fixture));
+    writeLedger();
+    const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+    git('init','-q');
+    const commit=message=>{
+      git('add','.');
+      git('-c','user.name=Release fixture','-c','user.email=fixture@example.invalid',
+        '-c','commit.gpgsign=false','commit','-qm',message);
+      return git('rev-parse','HEAD');
+    };
+    const source=commit('unsigned fixture source');
+    const check=(mode,head)=>runReleaseCli([mode],{
+      EI_RELEASE_SOURCE_SHA:head,EI_RELEASE_REVIEWED_MAIN_SHA:source,
+    },root);
+    const assertBlocked=head=>{
+      const report=check('--report',head);
+      const preflight=check('--review-attestations',head);
+      const strict=check('--strict',head);
+      for(const result of [report,preflight]){
+        assert.equal(result.code,0,JSON.stringify(result.json));
+        assert.equal(result.json.status,'blocked');
+        assert.equal(result.json.publicationAuthorization,false);
+      }
+      assert.equal(strict.code,1);
+      assert.equal(strict.json.status,'blocked');
+      assert.equal(strict.json.publicationAuthorization,false);
+      assert.equal(strict.json.autoPublish,false);
+    };
+    assertBlocked(source);
+    const required=fixture.criteria.filter(row=>row.required);
+    const sign=row=>{
+      row.status='verified';
+      row.evidence=['https://example.invalid/review-fixture'];
+      row.verification={reviewer:'test fixture, not a real signoff',
+        date:'2026-12-23',procedure:'Synthetic regression fixture',sourceCommitSha:source};
+    };
+    assert.equal(required.length,9);
+    sign(required[0]);
+    writeLedger();
+    assertBlocked(commit('partial fixture'));
+    for(const row of required)sign(row);
+    assert.equal(required.every(row=>row.verification.reviewer.includes('not a real signoff')),true);
+    assert.equal(fixture.criteria.filter(row=>!row.required)
+      .every(row=>row.status==='blocked'),true);
+    writeLedger();
+    const approved=commit('fully signed fixture');
+    for(const mode of ['--report','--review-attestations','--strict']){
+      const result=check(mode,approved);
+      assert.equal(result.code,0,JSON.stringify(result.json));
+      assert.equal(result.json.status,'eligible-for-manual-review');
+      assert.equal(result.json.autoPublish,false);
+      assert.equal(result.json.publicationAuthorization,false);
+      assert.equal(result.json.candidateVersion,'1.1.1');
+    }
+    writeFileSync(join(root,'package.json'),JSON.stringify({version:'1.1.1',drift:true}));
+    const drifted=commit('non-ledger source drift');
+    for(const mode of ['--review-attestations','--strict']){
+      const result=check(mode,drifted);
+      assert.equal(result.code,1);
+      assert.equal(result.json.status,'blocked');
+      assert.ok(result.json.errors.some(error=>error.includes('outside readiness ledger')));
+      assert.equal(result.json.publicationAuthorization,false);
+    }
+    assert.deepEqual(readFileSync(trackedLedgerUrl),trackedBefore);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
 
 test('CLI publication fence handles unsigned, partial, fully signed and drifted stable 1.1.0 fixtures',()=>{
   const trackedLedgerUrl=new URL('../docs/releases/1.1.0-readiness.json',import.meta.url);
