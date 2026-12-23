@@ -590,11 +590,23 @@ test('explicit unsigned stable 1.1.0 cannot reuse the published 1.0.0 ledger',()
 });
 
 test('explicit unsigned stable 1.1.1 cannot reuse published 1.0.0 or 1.1.0 ledgers',()=>{
-  const report=evaluateV1Readiness(unsignedPatch(),'1.1.1');
-  assert.deepEqual(report.errors,[]);
-  assert.equal(report.status,'blocked');
-  assert.deepEqual(new Set(report.blocked),new Set(V1_REQUIRED_CRITERIA));
-  assert.equal(report.publicationAuthorization,false);
+  // Unsigned refusal is checked on an isolated fixture so a later
+  // ledger-only signoff of the live 1.1.1 file can still pass this test.
+  const dir=mkdtempSync(join(tmpdir(),'ei-unsigned-111-'));
+  try {
+    const fixturePath=join(dir,'1.1.1-readiness.json');
+    writeFileSync(fixturePath,JSON.stringify(unsignedPatch()));
+    const fixture=JSON.parse(readFileSync(fixturePath,'utf8'));
+    const report=evaluateV1Readiness(fixture,'1.1.1');
+    assert.deepEqual(report.errors,[]);
+    assert.equal(report.status,'blocked');
+    assert.deepEqual(new Set(report.blocked),new Set(V1_REQUIRED_CRITERIA));
+    assert.equal(report.publicationAuthorization,false);
+    assert.equal(report.autoPublish,false);
+    assert.equal(fixture.criteria.every(row=>row.status==='blocked'),true);
+  } finally {
+    rmSync(dir,{recursive:true,force:true});
+  }
   const reusedV1=evaluateV1Readiness(ledger,'1.1.1');
   assert.equal(reusedV1.status,'blocked');
   assert.ok(reusedV1.blocked.includes('package-version-not-1.0.0'));
@@ -603,8 +615,35 @@ test('explicit unsigned stable 1.1.1 cannot reuse published 1.0.0 or 1.1.0 ledge
   assert.equal(reusedStable.status,'blocked');
   assert.ok(reusedStable.errors.some(error=>error.includes('shape/version/policy')));
   assert.notEqual(reusedStable.status,'eligible-for-manual-review');
-  assert.equal(patchLedger.criteria.every(row=>row.status==='blocked'),true);
   assert.equal(patchLedger.targetVersion,'1.1.1');
+  assert.equal(patchLedger.criteria.filter(row=>!row.required)
+    .every(row=>row.status==='blocked'),true);
+  const live=evaluateV1Readiness(patchLedger,'1.1.1');
+  assert.deepEqual(live.errors,[]);
+  assert.equal(live.publicationAuthorization,false);
+  assert.equal(live.autoPublish,false);
+  const signed=clone(patchLedger);
+  for(const row of signed.criteria){
+    if(!row.required)continue;
+    row.status='verified';
+    row.evidence=['https://example.invalid/review-fixture'];
+    row.verification={
+      reviewer:'test fixture, not a real signoff',
+      date:'2026-12-23',
+      procedure:'Synthetic signed-ledger regression fixture',
+      sourceCommitSha:'a'.repeat(40),
+    };
+  }
+  assert.equal(signed.criteria.filter(row=>row.required)
+    .every(row=>row.status==='verified'),true);
+  assert.equal(signed.criteria.filter(row=>!row.required)
+    .every(row=>row.status==='blocked'),true);
+  const after=evaluateV1Readiness(signed,'1.1.1');
+  assert.deepEqual(after.errors,[]);
+  assert.equal(after.status,'eligible-for-manual-review');
+  assert.equal(after.publicationAuthorization,false);
+  assert.equal(after.autoPublish,false);
+  assert.deepEqual(after.blocked,[]);
 });
 
 test('unknown versions and a missing stable ledger fail closed',()=>{
