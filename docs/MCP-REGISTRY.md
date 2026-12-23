@@ -46,7 +46,7 @@ The npm package declares the same identity through `package.json#mcpName`.
 
 `server.json` declares:
 
-- npm package: `mcp-event-intelligence@1.1.0`;
+- npm package: `mcp-event-intelligence@1.1.1`;
 - transport: `stdio`;
 - positional package argument: `mcp`;
 - only Event Intelligence control-plane/runtime settings, including optional Jev semantic-evaluator configuration.
@@ -55,9 +55,9 @@ It intentionally does **not** declare provider MCP connection configuration.
 
 ## Validation
 
-CI validates `server.json` with the official MCP publisher tooling. **Current published Registry version is `io.github.sarooo17/event-intelligence@1.0.0`**, successfully published on **2026-11-11** by the [Release workflow](https://github.com/sarooo17/event-intelligence/actions/runs/43036379159) after the [successful npm `latest` publication](https://github.com/sarooo17/event-intelligence/actions/runs/43035988681). Its source is the immutable `v1.0.0` tag. The `0.12.0-next.1` prerelease remains a historical npm `next` artifact and was not promoted to the stable Registry entry. Source metadata by itself does not prove publication; the linked successful workflow output does.
+CI validates `server.json` with the official MCP publisher tooling. **Current published Registry version is `io.github.sarooo17/event-intelligence@1.1.0`**, successfully published on **2026-12-04** by the [Release workflow](https://github.com/sarooo17/event-intelligence/actions/runs/47236806312) after the [successful npm `latest` publication](https://github.com/sarooo17/event-intelligence/actions/runs/47236536472). Its source is the immutable `v1.1.0` tag. Historical `1.0.0` remains the previous stable Registry entry. The `1.1.0-next.0` prerelease remains a historical npm `next` artifact and was not promoted to the stable Registry entry. Source metadata by itself does not prove publication; the linked successful workflow output does.
 
-`server.json` on this source tree names prepared stable `mcp-event-intelligence@1.1.0` so the manifest matches `package.json`. MCP Launch Check runs the official non-publishing `mcp-publisher validate` for that stable descriptor. Validation is not a Registry write. Published npm `next` remains `1.1.0-next.0`. The published Registry entry remains `1.0.0`. Retired unpublished `1.1.0-next.1` is not this descriptor. The Registry publisher still rejects prerelease versions; this descriptor is stable and remains unpublished until a separate operator dispatch.
+`server.json` on this source tree names prepared stable `mcp-event-intelligence@1.1.1` so the manifest matches `package.json`. MCP Launch Check runs the official non-publishing `mcp-publisher validate` for that stable descriptor. Validation is not a Registry write. Published npm `latest` and the published Registry entry remain `1.1.0`. Published npm `next` remains `1.1.0-next.0`. Retired unpublished `1.1.0-next.1` is not this descriptor. The Registry publisher still rejects prerelease versions; this descriptor is stable and remains unpublished until a separate operator dispatch.
 
 The Registry is a discovery/distribution channel for the optional control plane, not an integration hub for the host's other MCP servers.
 

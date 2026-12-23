@@ -1,8 +1,11 @@
 # Changelog
 
-## [Unreleased] — 1.1.1 candidate (not published)
+## [1.1.1] — prepared stable identity (not published)
 
-- Fail-closed JSONL startup now refuses any unmarked persisted store row, including MCP cursors, occurrences, event sources, derived contracts, partition leases and audit history, before writing `pattern-v2-signature-contract.json`. Source bytes stay unchanged. `diagnoseUnsupportedLegacyStartup` predicts `EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE` for those shapes. Genuinely empty stores still initialize. This entry does not publish, tag, or change consumer pins.
+- Package, lockfile and `server.json` identity is stable `1.1.1`. Published npm `latest` and MCP Registry remain `1.1.0`. Published npm `next` remains `1.1.0-next.0`. This entry does not publish, tag, or write the MCP Registry.
+- Fail-closed JSONL startup now refuses any unmarked persisted store row, including MCP cursors, occurrences, event sources, derived contracts, partition leases and audit history, before writing `pattern-v2-signature-contract.json`. Source bytes stay unchanged. `diagnoseUnsupportedLegacyStartup` predicts `EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE` for those shapes. Genuinely empty stores still initialize. See [1.1.1 compatibility](docs/releases/1.1.1-compatibility.md).
+- Thirteen public paths, Pattern AST wire `version: "2"`, trigger `protocolVersion: "0.2.0"` / `schemaVersion: "trigger.v0.2"`, PostgreSQL physical schema 1, and host conformance v3 are unchanged from published 1.1.0. This is not a live 0.11 upgrade.
+- `docs/releases/1.1.1-readiness.json` has all nine mandatory and six optional rows blocked. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 approvals do not transfer. After a future `latest` publication, `^1.1.0` and `^1.0.0` can select 1.1.1; no consumer pin changes here.
 
 ## [1.1.0] — prepared stable identity (not published)
 

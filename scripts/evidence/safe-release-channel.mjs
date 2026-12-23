@@ -30,11 +30,13 @@ export function classifySafeReleaseVersion(version) {
     return Object.freeze({tag:'next',stableV1:false});
   }
   // Exact reviewed stables only. This is not a SemVer range. 1.0.0 is the
-  // published stable dossier (stableV1). 1.1.0 is the only later stable the
-  // reviewed policy admits; it uses npm latest and its own ledger, and it
-  // does not inherit 1.0.0 authorizations. 1.0.1, 1.1.1, 1.2.0, 2.0.0 and
-  // every other stable still fail closed.
-  if(Number(match[1])>=1 && version!=='1.0.0' && version!=='1.1.0') {
+  // published stable dossier (stableV1). 1.1.0 is the published later
+  // stable. 1.1.1 is the only additional stable the reviewed policy admits;
+  // it uses npm latest and its own ledger, and it does not inherit 1.0.0 or
+  // 1.1.0 authorizations. 1.0.1, 1.1.2, 1.2.0, 2.0.0 and every other
+  // stable still fail closed.
+  if(Number(match[1])>=1 && version!=='1.0.0' && version!=='1.1.0' &&
+     version!=='1.1.1') {
     const error=new Error('Future stable version requires explicit reviewed release policy');
     error.code='EI_FUTURE_STABLE_POLICY_REQUIRED';
     throw error;
