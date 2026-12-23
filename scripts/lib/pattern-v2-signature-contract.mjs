@@ -20,9 +20,10 @@ export function patternV2SignatureError(reason) {
 
 /**
  * Scope-local, exclusive-create marker for the single-process JSONL backend.
- * Existing Pattern v2 state with no marker is ambiguous: old signatures and
- * pending condition/deadline IDs cannot be safely reinterpreted. Never
- * silently "adopt" it. A genuinely empty store can be marked atomically.
+ * Any unmarked persisted JSONL row is ambiguous: old Pattern signatures,
+ * source cursors, MCP occurrences and related history cannot be safely
+ * reinterpreted. Never silently "adopt" it. A genuinely empty store can
+ * be marked atomically.
  */
 export async function assertJsonlPatternV2SignatureContract(dataDir, hasLegacyPatternState) {
   const file = path.join(dataDir, PATTERN_V2_SIGNATURE_FILE);

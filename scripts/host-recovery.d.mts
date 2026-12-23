@@ -135,7 +135,7 @@ export interface LegacyStartupDisposition {
   declaredVersion: string | null;
   /** Inventory only: no runtime startup is attempted. */
   startupAttempted: false;
-  /** Conservative prediction, not an observed startup failure; null does not imply compatibility. */
+  /** Conservative prediction that unmarked persisted JSONL will be refused; null does not imply compatibility. */
   expectedV1StartupError: 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE' | null;
   sourceSnapshotSha256: string | null;
   inventory: LegacyJsonlInventory | null;

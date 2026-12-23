@@ -80,7 +80,26 @@ function populated(inventory) {
     const counts = scope.counts;
     return counts.totalWatches > 0 || counts.latestDeliveries > 0 ||
       counts.oldPatternHistoryRows > 0 || counts.mcpCursorUpdates > 0 ||
-      counts.pendingDeadlines > 0;
+      counts.pendingDeadlines > 0 ||
+      scope.reasons.includes('SOURCE_CAPABILITY_REDISCOVERY_REQUIRED') ||
+      scope.reasons.includes('DERIVED_CONTRACT_REVIEW_REQUIRED');
+  });
+}
+
+function unmarkedLegacyStateWouldRefuse(inventory) {
+  // After the JSONL signature guard treats every persisted row as legacy
+  // state, any inventoried nonempty unmarked file predicts the same
+  // startup error. Empty directories stay unpredictable: a fresh v1 store
+  // may still initialize them.
+  return inventory.scopes.some(scope => {
+    const counts = scope.counts;
+    return counts.totalWatches > 0 || counts.latestDeliveries > 0 ||
+      counts.oldPatternHistoryRows > 0 || counts.mcpCursorUpdates > 0 ||
+      counts.pendingDeadlines > 0 ||
+      scope.reasons.includes('SOURCE_CAPABILITY_REDISCOVERY_REQUIRED') ||
+      scope.reasons.includes('DERIVED_CONTRACT_REVIEW_REQUIRED') ||
+      scope.reasons.includes('SOURCE_CURSOR_REPLAY_PROOF_REQUIRED') ||
+      scope.reasons.includes('PATTERN_HISTORY_NOT_TRANSFERABLE');
   });
 }
 
@@ -112,14 +131,12 @@ export async function diagnoseUnsupportedLegacyStartup(input = {}) {
     throw error;
   }
   const hasState = populated(inventory);
-  // A read-only inventory is not an actual startup attempt. In particular,
-  // audit/cursor/MCP history alone does not trigger the Pattern signature
-  // guard. Predict that specific error only for counts that directly imply
-  // a guarded nonempty file. Other states still refuse, without guessing
-  // the runtime error or claiming startup compatibility.
-  const signatureRefusalExpected = inventory.scopes.some(({ counts }) =>
-    counts.totalWatches > 0 || counts.latestDeliveries > 0 ||
-    counts.pendingDeadlines > 0);
+  // A read-only inventory is not an actual startup attempt. Predict the
+  // Pattern signature refusal whenever inventory shows any persisted
+  // unmarked JSONL row, including cursor, occurrence, event-source,
+  // derived-contract, lease or audit history. A null prediction still
+  // does not imply compatibility.
+  const signatureRefusalExpected = unmarkedLegacyStateWouldRefuse(inventory);
   return refusal(
     hasState ? 'LEGACY_V011_STARTUP_UNSUPPORTED' : 'LEGACY_PROVENANCE_UNVERIFIED',
     declaredVersion,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cp, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -198,5 +198,75 @@ test('published 0.11.0 populated JSONL watch+receipt cannot be silently opened a
     }));
   } finally {
     await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+test('published 0.11.0 cursor/occurrence-only JSONL is refused without mutation', {
+  skip: !legacyRoot && 'Requires exact old npm package in isolated legacy-upgrade CI',
+}, async () => {
+  const temporary = await mkdtemp(path.join(os.tmpdir(), 'ei-v011-cursor-only-'));
+  const original = path.join(temporary, 'v011-cursor-only');
+  try {
+    const { PersistentEventStore: LegacyStore } = await import(pathToFileURL(
+      path.join(legacyRoot, 'scripts/lib/persistent-event-store.mjs'),
+    ).href);
+    const old = new LegacyStore(original);
+    await old.init();
+    await old.putMcpClientState({
+      connectionId: 'fixture-connection', serverId: 'fixture',
+      eventName: 'fixture.changed', arguments: {}, subscriptionId: null,
+      deliveryMode: 'poll', cursor: 'legacy-cursor-1',
+    });
+    await old.appendMcpOccurrence('fixture', {
+      eventId: 'evt-1', name: 'fixture.changed',
+      timestamp: '2026-10-07T10:00:00.000Z', data: { v: 1 },
+    });
+    await old.close();
+
+    const before = await snapshot(original);
+    await assert.rejects(new CurrentStore(original).init(), error =>
+      error?.code === 'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE',
+    );
+    assert.deepEqual(await snapshot(original), before);
+    await assert.rejects(readFile(path.join(original, 'pattern-v2-signature-contract.json')),
+      { code: 'ENOENT' });
+
+    const rollback = new LegacyStore(original);
+    await rollback.init();
+    assert.equal(
+      rollback.getMcpClientState('fixture-connection', 'fixture.changed')?.cursor,
+      'legacy-cursor-1',
+    );
+    await rollback.close();
+    assert.deepEqual(await snapshot(original), before);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+test('unmarked event-source, derived-contract, lease and invalid audit files refuse without a marker', async () => {
+  const shapes = [
+    ['event-sources.jsonl', JSON.stringify({
+      sourceId: 's', connectionId: 'c', eventName: 'fixture.changed',
+    }) + '\n'],
+    ['derived-contracts.jsonl', JSON.stringify({ contractId: 'legacy-contract' }) + '\n'],
+    ['partition-leases.jsonl', JSON.stringify({ partitionId: 'legacy-partition' }) + '\n'],
+    ['audit.jsonl', JSON.stringify({ fixture: true }) + '\n'],
+    ['audit.jsonl', '{not-audit\n'],
+  ];
+  for (const [name, contents] of shapes) {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'ei-v1-unmarked-shape-'));
+    try {
+      await mkdir(dir, { recursive: true });
+      const file = path.join(dir, name);
+      await writeFile(file, contents);
+      const before = await snapshot(dir);
+      await assert.rejects(new CurrentStore(dir).init());
+      assert.deepEqual(await snapshot(dir), before);
+      await assert.rejects(readFile(path.join(dir, 'pattern-v2-signature-contract.json')),
+        { code: 'ENOENT' });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   }
 });

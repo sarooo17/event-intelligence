@@ -115,3 +115,62 @@ test('JSONL empty missing marker may adopt; orphan negative deadlines must not',
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+async function refuseUnmarkedFile(name, contents) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ei-v2-contract-unmarked-'));
+  try {
+    const file = path.join(dir, name);
+    await writeFile(file, contents);
+    const original = await readFile(file);
+    await assert.rejects(new PersistentEventStore(dir).init(), incompatible);
+    assert.deepEqual(await readFile(file), original);
+    await assert.rejects(readFile(path.join(dir, PATTERN_V2_SIGNATURE_FILE)),
+      { code: 'ENOENT' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('JSONL unmarked cursor, occurrence, source, contract, lease and audit rows refuse without writing a marker', async () => {
+  await refuseUnmarkedFile('mcp-client-states.jsonl', JSON.stringify({
+    connectionId: 'legacy-connection', serverId: 'fixture',
+    eventName: 'fixture.changed', arguments: {}, cursor: 'legacy-cursor',
+  }) + '\n');
+  await refuseUnmarkedFile('mcp-events.jsonl', JSON.stringify({
+    sequence: 1, serverId: 'fixture', subscriptionId: null,
+    event: {
+      eventId: 'legacy-event', name: 'fixture.changed',
+      timestamp: '2026-10-07T10:00:00.000Z', data: { value: 1 },
+    },
+  }) + '\n');
+  await refuseUnmarkedFile('event-sources.jsonl', JSON.stringify({
+    sourceId: 'legacy-source', connectionId: 'legacy-connection',
+    eventName: 'fixture.changed',
+  }) + '\n');
+  await refuseUnmarkedFile('derived-contracts.jsonl', JSON.stringify({
+    contractId: 'legacy-contract',
+  }) + '\n');
+  await refuseUnmarkedFile('partition-leases.jsonl', JSON.stringify({
+    partitionId: 'legacy-partition',
+  }) + '\n');
+  await refuseUnmarkedFile('audit.jsonl', JSON.stringify({ fixture: true }) + '\n');
+});
+
+test('JSONL invalid audit JSON refuses before any signature marker write', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ei-v2-contract-bad-audit-'));
+  try {
+    const file = path.join(dir, 'audit.jsonl');
+    await writeFile(file, '{not-audit\n');
+    const original = await readFile(file);
+    await assert.rejects(new PersistentEventStore(dir).init());
+    assert.deepEqual(await readFile(file), original);
+    await assert.rejects(readFile(path.join(dir, PATTERN_V2_SIGNATURE_FILE)),
+      { code: 'ENOENT' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('JSONL unmarked invalid audit records refuse without writing a marker', async () => {
+  await refuseUnmarkedFile('audit.jsonl', JSON.stringify({ fixture: true }) + '\n');
+});
