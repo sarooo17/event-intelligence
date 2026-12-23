@@ -8,6 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as recovery from '../scripts/host-recovery.mjs';
+import { PersistentEventStore } from '../scripts/lib/persistent-event-store.mjs';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 
@@ -131,7 +132,54 @@ test('unsupported legacy startup returns a refusal and does not change the direc
   }
 });
 
-test('cursor or audit history alone refuses startup without inventing a signature error', async () => {
+test('event-source or derived-contract history alone predicts the signature refusal', async () => {
+  for (const [name, row] of [
+    ['event-sources.jsonl', { sourceId: 's', connectionId: 'c', eventName: 'e' }],
+    ['derived-contracts.jsonl', { contractId: 'legacy-contract' }],
+    ['partition-leases.jsonl', { partitionId: 'legacy-partition' }],
+    ['mcp-events.jsonl', { sequence: 1, fixture: true }],
+  ]) {
+    const home = await mkdtemp(path.join(os.tmpdir(), 'ei-legacy-shape-'));
+    try {
+      await writeFile(path.join(home, name), JSON.stringify(row) + '\n');
+      const before = await inventory(home);
+      const disposition = await recovery.diagnoseUnsupportedLegacyStartup({
+        dataDir: home, declaredVersion: '0.11.0',
+      });
+      assert.equal(disposition.action, 'ABORT_AND_KEEP_OLD_RUNTIME');
+      assert.equal(disposition.expectedV1StartupError,
+        'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE');
+      assert.deepEqual(await inventory(home), before);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  }
+});
+
+test('empty JSONL directory stays unpredictable and a fresh v1 store still initializes', async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), 'ei-legacy-empty-'));
+  try {
+    const before = await inventory(home);
+    const disposition = await recovery.diagnoseUnsupportedLegacyStartup({
+      dataDir: home, declaredVersion: '0.11.0',
+    });
+    assert.equal(disposition.action, 'ABORT_AND_KEEP_OLD_RUNTIME');
+    assert.equal(disposition.code, 'LEGACY_PROVENANCE_UNVERIFIED');
+    assert.equal(disposition.expectedV1StartupError, null);
+    assert.deepEqual(await inventory(home), before);
+
+    const store = new PersistentEventStore(home);
+    await store.init();
+    await store.close();
+    const marker = JSON.parse(await readFile(
+      path.join(home, 'pattern-v2-signature-contract.json'), 'utf8'));
+    assert.equal(marker.component, 'pattern_v2_candidate_signature');
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test('cursor or audit history alone predicts the signature refusal and leaves bytes unchanged', async () => {
   const home = await mkdtemp(path.join(os.tmpdir(), 'ei-legacy-history-only-'));
   try {
     for (const name of ['mcp-client-states.jsonl', 'audit.jsonl']) {
@@ -144,7 +192,8 @@ test('cursor or audit history alone refuses startup without inventing a signatur
     assert.equal(disposition.code, 'LEGACY_V011_STARTUP_UNSUPPORTED');
     assert.equal(disposition.action, 'ABORT_AND_KEEP_OLD_RUNTIME');
     assert.equal(disposition.startupAttempted, false);
-    assert.equal(disposition.expectedV1StartupError, null);
+    assert.equal(disposition.expectedV1StartupError,
+      'EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE');
     assert.equal(disposition.startupCompatible, false);
     assert.equal(disposition.safeToResumeOrDeploy, false);
     assert.deepEqual(await inventory(home), before);

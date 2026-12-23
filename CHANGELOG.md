@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — 1.1.1 candidate (not published)
+
+- Fail-closed JSONL startup now refuses any unmarked persisted store row, including MCP cursors, occurrences, event sources, derived contracts, partition leases and audit history, before writing `pattern-v2-signature-contract.json`. Source bytes stay unchanged. `diagnoseUnsupportedLegacyStartup` predicts `EVENT_INTELLIGENCE_PATTERN_V2_SIGNATURE_INCOMPATIBLE` for those shapes. Genuinely empty stores still initialize. This entry does not publish, tag, or change consumer pins.
+
 ## [1.1.0] — prepared stable identity (not published)
 
 - Package, lockfile and `server.json` identity is stable `1.1.0`. Published npm `latest` remains `1.0.0`. Published npm `next` remains `1.1.0-next.0`. This entry does not publish, tag, or write the MCP Registry.

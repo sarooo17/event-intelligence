@@ -200,15 +200,21 @@ export class PersistentEventStore {
     ]);
 
     // This marker is independent of physical JSONL schema/Pattern AST v2.
-    // All extant composite trigger definitions use Pattern v2 identity.
-    // Orphan match/deadline/cache records also prevent safe blind adoption.
-    // Check BEFORE hydrating candidates, starting schedulers or mutating state.
+    // Any unmarked persisted JSONL row is ambiguous legacy state: Pattern
+    // candidates, source cursors, MCP occurrences, event sources, derived
+    // contracts, partition leases and audit history cannot be adopted.
+    // Check BEFORE writing a signature marker, hydrating candidates,
+    // starting schedulers or mutating state. Invalid audit rows therefore
+    // refuse here instead of after a marker write.
     await assertJsonlPatternV2SignatureContract(
       this.dataDir,
       triggers.length > 0 || triggerStates.length > 0 || triggerMatches.length > 0 ||
         temporalDeadlines.length > 0 || semanticDecisionCache.length > 0 ||
         wakes.length > 0 || wakeDeliveries.length > 0 ||
-        derivedEvents.length > 0,
+        derivedEvents.length > 0 || eventSources.length > 0 ||
+        mcpOccurrences.length > 0 || mcpClientStates.length > 0 ||
+        derivedContracts.length > 0 || partitionLeases.length > 0 ||
+        audit.length > 0,
     );
 
     this.#wakes = wakes;
