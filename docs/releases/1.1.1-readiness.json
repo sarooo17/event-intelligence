@@ -15,9 +15,24 @@
       "id": "host-contract-and-package",
       "issue": 42,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Thirteen public paths remain, including the additive offline ./host/recovery export. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/pull/485#issuecomment-8008512852",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940852325",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010295/job/158940851650",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010351/job/158940852362",
+        "https://github.com/sarooo17/event-intelligence/blob/851c5c00dc66baeea0a7e27ac83edf58adad11c0/package.json"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. #485 changed only the unsigned-ledger regression test; runtime and package identity remain the 1.1.1 freeze from #483. Supplemental job evidence checked by recording agent. No prior 1.0.0, 1.1.0, 1.1.0-next.0 or abandoned 1.1.0-next.1 approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved the exact frozen stable 1.1.1 SDK after verifying packed 13 public paths, 1.1.1 tarball identity, and valid unpublished Registry descriptor on identical-tree #485. #483 remains the 1.1.1 identity freeze. No host-authority change and no publication authorization.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "security-independent-review",
@@ -31,25 +46,66 @@
       "id": "security-revocation-and-tenant",
       "issue": 45,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940851798",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943168815",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51432626030/job/158929207773",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51432625926/job/158929208429"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Runtime is unchanged from #483 freeze 30da740606203bce5cc1657428f0ad5caab3e9bf. Supplemental job evidence checked by recording agent. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved exact-source PG16 security 26/26 and PG16 suite 140/140 on identical-tree #485. Prior frozen-main 30da740 jobs remain supporting runtime evidence because #485 changed only the ledger regression test. Job-log audit: security tests 3 and 8–14 verify tenant-scoped inspector, revoked epochs, revoke-before-begin, transfer-before-final-query denial, wake hydration redaction and no post-revocation effect. No external human security assessment.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "pg-retention-audit",
       "issue": 47,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943168815",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940851798",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51432625926/job/158929208429"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Runtime is unchanged from #483 freeze 30da740606203bce5cc1657428f0ad5caab3e9bf. Supplemental job evidence checked by recording agent. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved real PG16 140/140 on identical-tree #485. Prior 30da740 PG16 audit remains supporting runtime evidence: tests 17–19 tamper-resistant audit chains and restart, 34–36 dump/restore and bounded compaction, 40–43 archive integrity and rollback, 82 scope-bound non-pruning inventory. No production capacity certification.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "pg-chaos-recovery",
       "issue": 47,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943168815",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51431892717/job/158926665620",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51431892459/job/158926665119",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51434418404/job/158935392742"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Title-gated matched-contenders was skipped on #485 and the 851c5c0 push because those titles lacked [match-chaos]; it passed on prior ledger-only #484 against the 30da740 runtime. Supplemental job evidence checked by recording agent. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved exact-source PG16 140/140 on identical-tree #485. Prior 30da740 job-log audit: PG tests 20–22, 65, 75–76 cover backend termination, fencing, durable host effect before EI receipt, and receipt before wake append. Identical-tree #483 post-host-effect SIGKILL 1/1 and OS crash soak completed 3 kill/recovery rounds. No general production HA or exactly-once claim.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "pg-scale-measured",
@@ -63,41 +119,112 @@
       "id": "stored-state-upgrade",
       "issue": 50,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Fail-closed unmarked JSONL refusal is not a supported live 0.11 upgrade. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/482",
+        "https://github.com/sarooo17/event-intelligence/pull/482#issuecomment-8007416770",
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51429047099/job/158916834386",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51429047099/job/158916834606",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51434418404/job/158935392255",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51434418404/job/158935392669",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943169403"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. #482 landed the unmarked JSONL refusal while package identity was still 1.1.0; frozen 1.1.1 source includes that runtime. Title-gated legacy jobs ran on #482 and on prior ledger-only #484; they were skipped on #483, #485, and the 851c5c0 push. Supplemental job evidence checked by recording agent. Fail-closed unmarked JSONL refusal is not a supported live 0.11 upgrade. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved the offline-only stored-state contract: safeToResumeOrDeploy false, ABORT_AND_KEEP_OLD_RUNTIME, live 0.11 upgrade not approved. #482 legacy-v011-jsonl-refusal 4/4 refused published 0.11 packed watch/receipt, cursor/occurrence-only, and unmarked event-source/derived-contract/lease/audit files without a marker write; compiled Muffin 2/2 kept the old TurnStore receipt and paused reconstruction. Prior #484 title-gated jobs re-ran those suites on the 1.1.1 runtime. Identical-tree #485 test job passed with the isolated unsigned-ledger fixture. PG security test 21 cold clone and incompatible marker rollback; PG34 dump/restore. #426 open.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "packed-v1-and-breaking-notes",
       "issue": 50,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. The compatibility note and release notes are not a publication authorization. Published 1.0.0, published 1.1.0, and 1.1.0-next.0 notes stay historical. Abandoned 1.1.0-next.1 notes do not transfer."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940852325",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010295/job/158940851650",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943169403",
+        "https://github.com/sarooo17/event-intelligence/blob/851c5c00dc66baeea0a7e27ac83edf58adad11c0/docs/releases/1.1.1-compatibility.md",
+        "https://github.com/sarooo17/event-intelligence/blob/851c5c00dc66baeea0a7e27ac83edf58adad11c0/docs/releases/v1.1.1.md"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Supplemental job evidence checked by recording agent. The compatibility note and release notes are not a publication authorization. Published 1.0.0, published 1.1.0, and 1.1.0-next.0 notes stay historical. Abandoned 1.1.0-next.1 notes do not transfer. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer verified 13 packed paths, valid stable Registry descriptor, historical 1.0.0 and 1.1.0 provenance intact, and --report blocked while the tracked ledger was unsigned. Compatibility note documents fail-closed unmarked JSONL startup, stricter offline diagnosis, 13 unchanged public paths, no live legacy migration. Identical-tree #485 test job ran the isolated unsigned-ledger fixture and compatibility checks for version 1.1.1.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "downstream-pin-policy",
       "issue": 50,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. No downstream pin change is authorized. After a future npm latest publication, ^1.1.0 and ^1.0.0 can select 1.1.1; that is why this row stays blocked. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940852325",
+        "https://github.com/sarooo17/event-intelligence/blob/851c5c00dc66baeea0a7e27ac83edf58adad11c0/docs/RELEASE-MANUAL-PUBLISH.md",
+        "https://github.com/sarooo17/event-intelligence/blob/851c5c00dc66baeea0a7e27ac83edf58adad11c0/docs/releases/1.1.1-compatibility.md"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Supplemental job evidence checked by recording agent. No downstream pin change is authorized. After a future npm latest publication, ^1.1.0 and ^1.0.0 can select 1.1.1. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer notes stable latest can be selected by ^1.1.0 and ^1.0.0 after publication, exact pins do not move, and a source-pinned ledger-only PR plus separate owner dispatch confirm=publish expected_version=1.1.1 are required. Identical-tree #485 Public Release Check recorded unsigned --report blocked with publicationAuthorization false. No consumer pin or Muffin modification; no publication authorization.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "full-explainability",
       "issue": 48,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943168815",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940851798",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51432625926/job/158929208429"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Runtime is unchanged from #483 freeze 30da740606203bce5cc1657428f0ad5caab3e9bf. Supplemental job evidence checked by recording agent. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved exact-source PG16 140/140 and security 26/26 on identical-tree #485. Prior 30da740 job-log audit: PG2 unmocked strict TriggerInspector, PG4 spoofed cursor/payload refusal, PG30/32 scoped bounded inspector across restart; security 3–6 gap isolation and overflow. External source finality remains unverified.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "semantic-triage",
       "issue": 49,
       "required": true,
-      "status": "blocked",
-      "evidence": [],
-      "note": "Unsigned stable 1.1.1. Published 1.0.0, published 1.1.0, published 1.1.0-next.0, and abandoned 1.1.0-next.1 signoffs do not transfer. No automatic approval."
+      "status": "verified",
+      "evidence": [
+        "https://github.com/sarooo17/event-intelligence/pull/483",
+        "https://github.com/sarooo17/event-intelligence/pull/485",
+        "https://github.com/sarooo17/event-intelligence/commit/851c5c00dc66baeea0a7e27ac83edf58adad11c0",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436010306/job/158940851798",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51436666686/job/158943168815",
+        "https://github.com/sarooo17/event-intelligence/actions/runs/51432626030/job/158929207773"
+      ],
+      "note": "Fresh bounded stable SDK AI technical approval on protected source 851c5c00dc66baeea0a7e27ac83edf58adad11c0. Identical-tree #485 head baef1543cd5a38f81121fb952ae8db9ccb2341c7. Runtime is unchanged from #483 freeze 30da740606203bce5cc1657428f0ad5caab3e9bf. Supplemental job evidence checked by recording agent. No prior approval transferred, human audit, live migration or publication authorization. #426 open. Stable latest only after explicit owner dispatch.",
+      "verification": {
+        "reviewer": "Grok 4.7 (Cursor cloud agent; AI technical and evidence reviewer; NOT an independent human security or production auditor)",
+        "date": "2026-12-24",
+        "procedure": "Reviewer approved exact-source bounded semantic contract. Prior 30da740 job-log audit: security 15–20 atomic call/token/host-estimated-cost caps, malformed cost refusal, deadline persistence, budget-amplifying deploy refusal, durable duplicate request rejection and real opted-in Pattern v2 evaluator. Identical-tree #485 security 26/26 and PG16 140/140 passed. No provider billing/cancel certification.",
+        "sourceCommitSha": "851c5c00dc66baeea0a7e27ac83edf58adad11c0"
+      }
     },
     {
       "id": "external-source-finality",
