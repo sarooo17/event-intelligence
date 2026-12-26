@@ -73,6 +73,14 @@ const quarantine = await stageLegacyWatchesPaused({
   means **failure**. The original old data is not modified.
 - A failed candidate build cleans up only its exclusively created target.
   If the target path already existed, it is neither rewritten nor removed.
+  An existing target now refuses with `STAGING_TARGET_EXISTS` and a
+  `state` of `absent`, `incomplete-owned`, `complete-owned` or `foreign`.
+  Staging writes `.ei-legacy-staging-owner.json` immediately after the
+  exclusive `mkdir`. A SIGKILL between those two steps leaves an empty
+  unmarked directory, classified `foreign` and never removed by EI.
+  Inspect and discard of interrupted candidates stay repository-local in
+  `scripts/lib/v011-staging-candidate.mjs`; they are not added to the
+  public `./host/recovery` export in this slice.
 - Old Pattern signatures, candidate states, negative deadlines, event-time
   history, audit chain, source checkpoint/cursor and old wake/receipt IDs
   are deliberately **NOT copied**. This is a *new state*, not a compatible
