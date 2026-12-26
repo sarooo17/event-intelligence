@@ -77,6 +77,7 @@ grant an agent a tool or permission.
 | `mcp-event-intelligence` | Canonical Pattern/runtime primitives |
 | `mcp-event-intelligence/host` | Host-owned MCP registry and lifecycle |
 | `mcp-event-intelligence/host/recovery` | Offline 0.11.0 inventory, lossy paused recreation, and startup refusal; does not resume watches or certify a provider |
+| `mcp-event-intelligence/host/recovery/bridge` | Host-neutral 0.11.0 recovery bridge: exclusive host ports, gap journal, offline rehearsal and reset ledger; `safeToResumeOrDeploy` stays false |
 | `mcp-event-intelligence/provider` | Host/provider-side MCP Events adapter |
 | `mcp-event-intelligence/provider/erpnext` | Optional ERPNext provider adapter; no runtime-name dispatch |
 | `mcp-event-intelligence/embedded` | Runtime-neutral embedded tool and activation adapter |

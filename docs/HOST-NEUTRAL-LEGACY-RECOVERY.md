@@ -44,13 +44,17 @@ const disposition = await diagnoseUnsupportedLegacyStartup({
 
 Returning an owner from `authorizeWatch` records the host's decision. It does not prove an external identity system was checked. A denied reset, an unknown declared version, a drifted snapshot, or an unsafe receipt leaves the old directory unchanged.
 
-## Repository-local experimental bridge
+## Host-neutral recovery bridge
 
-The replay fence, poll-gap journal and effect ledger remain in
+The replay fence, poll-gap journal and effect ledger remain implemented in
 `scripts/legacy-recovery-host.mjs`. They are **not** part of
-`mcp-event-intelligence/host/recovery`. They do not change the
+`mcp-event-intelligence/host/recovery`. Unpublished draft source also
+exports the same five functions from
+`mcp-event-intelligence/host/recovery/bridge`. Published `1.1.0` does
+not include that subpath. They do not change the
 normal `mcp-event-intelligence/embedded` core, require Muffin, or contain a
-special-case branch for any particular agent runtime.
+special-case branch for any particular agent runtime. `safeToResumeOrDeploy`
+stays false.
 
 ## Stable design boundary
 
@@ -69,16 +73,18 @@ the same **portable capabilities** through callbacks.
 
 ## Contract: four host-owned capabilities
 
-The experimental bridge below is a **repository-local module for development/testing only**.
-It is **not** the `mcp-event-intelligence/host/recovery` export and it is **not**
-an available published npm subpath in `1.1.0`, `1.0.0` or `1.1.0-next.0`:
+The experimental bridge below is **not** the `mcp-event-intelligence/host/recovery`
+export. Published `1.1.0`, `1.0.0` and `1.1.0-next.0` do not expose it as an
+npm subpath. Unpublished draft source exports the same functions from
+`mcp-event-intelligence/host/recovery/bridge`. Repository tests may still
+import the implementation module directly:
 
 ```js
 import {
   createLegacyRecoveryHostBridge,
   openLegacyHostGapJournal,
   prepareLegacyHostRecovery,
-} from '../scripts/legacy-recovery-host.mjs';
+} from 'mcp-event-intelligence/host/recovery/bridge';
 
 const host = createLegacyRecoveryHostBridge({
   runtimeId: 'my-agent-runtime',
@@ -124,13 +130,12 @@ const rehearsal = await prepareLegacyHostRecovery({
 // rehearsal.safeToResumeOrDeploy === false: do NOT attach a live candidate.
 ```
 
-The import path above is illustrative of local repository testing; adapt it
-relative to your test location. A package-level export would require a
-new release with an updated public npm export manifest. The placeholders
+The import path above is the unpublished draft public subpath. Packed
+consumers of published `1.1.0` cannot import it. The placeholders
 above are **not** ready-to-use runtime methods. A host adapter
 must map them to its actual authorization and persistence APIs, verify
 receipt principal `system:automation`, and return the exact typed shapes in
-`scripts/legacy-recovery-host.d.mts`. EI does not make those methods up.
+`scripts/host-recovery-bridge.d.mts`. EI does not make those methods up.
 
 A generic `rehearsal.wrapConnection(connection)` rejects stale host epochs
 before and after provider poll requests. Every old archived receipt must

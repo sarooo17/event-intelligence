@@ -169,6 +169,7 @@ test('all public npm import subpaths are real, classified and free of obsolete h
     '.':'protocol-contracts',
     './host':'advanced-low-level-host-runtime',
     './host/recovery':'offline-legacy-reset-and-startup-refusal',
+    './host/recovery/bridge':'offline-legacy-host-recovery-bridge',
     './provider':'optional-mcp-events-source-provider',
     './provider/erpnext':'optional-erpnext-event-provider',
     './embedded':'canonical-neutral-host-facade-and-advanced-primitives',
@@ -212,5 +213,5 @@ test('all public npm import subpaths are real, classified and free of obsolete h
   assert.match(read('docs/releases/0.12.0-next.0-compatibility.md'),
     /new versioned/i,
     'a source-only pre-v1 break must not be misrepresented as published npm');
-  assert.equal(entries.length,13);
+  assert.equal(entries.length,14);
 });

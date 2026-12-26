@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — draft v1.2.0 Slice S3 (not published)
+
+- Additive public export `mcp-event-intelligence/host/recovery/bridge`: the five host-neutral recovery bridge functions previously available only from repository-local `scripts/legacy-recovery-host.mjs`. `./host/recovery` remains the four-export offline surface. `safeToResumeOrDeploy` stays false. Package version remains `1.1.1` on this draft. This entry does not publish, tag, or change consumer pins. Experimental crypto (#453, #481) and optional certifications (#317, #376) are unchanged.
+
 ## [1.1.1] — prepared stable identity (not published)
 
 - Package, lockfile and `server.json` identity is stable `1.1.1`. Published npm `latest` and MCP Registry remain `1.1.0`. Published npm `next` remains `1.1.0-next.0`. This entry does not publish, tag, or write the MCP Registry.
