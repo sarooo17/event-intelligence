@@ -13,6 +13,7 @@
 - [Security policy](SECURITY.md)
 - [Published v1.1.0 compatibility](docs/releases/1.1.0-compatibility.md)
 - [v1.0.0 migration matrix](docs/releases/1.0.0-compatibility.md)
+- [Draft unreleased 1.2.0 host compatibility](docs/releases/1.2.0-compatibility.md)
 - [Offline legacy recovery (paused only)](docs/HOST-NEUTRAL-LEGACY-RECOVERY.md)
 - [Package exports (authoritative)](package.json)
 
