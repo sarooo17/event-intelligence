@@ -59,7 +59,14 @@ does not guarantee that a new processor can safely resume/replay every event.
   unknown file, non-regular entry, v1 marker, oversized JSONL, malformed row
   or unexpected trigger/receipt state is accepted.
 - Latest append-only wake receipt states (delivered vs pending/claimed);
-  invalid delivered host receipts flagged.
+  invalid delivered host receipts flagged. Existing `latestDeliveries`,
+  `deliveredReceipts` and `invalidDeliveredReceipts` stay last-write-wins.
+- Additive per-`wakeId` history counts: `deliveryHistoryRows`,
+  `distinctWakeIds`, `distinctDeliveredReceipts` and
+  `conflictingDeliveredReceipts`. Two different delivered
+  `runtimeReceiptId` values, or a changed runtime/match/trigger identity
+  on the same `wakeId`, add reason `CONFLICTING_DELIVERED_RECEIPTS`.
+  Repeated identical receipts are not a conflict.
 - Current trigger versions, active/paused and missing owner binding,
   existing source cursor updates, event sources, temporal/match history,
   derived contracts, audit/wake records and safe aggregate counts.

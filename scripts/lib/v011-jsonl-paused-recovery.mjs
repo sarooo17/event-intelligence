@@ -17,6 +17,22 @@ import {
  */
 const refuse = code => { throw new LegacyJsonlPreflightError(code); };
 
+function refuseUnsafeLegacyInventory(preflight) {
+  for (const item of preflight.scopes) {
+    const c = item.counts;
+    if (c.conflictingDeliveredReceipts > 0) {
+      refuse('CONFLICTING_DELIVERED_RECEIPTS');
+    }
+    if (c.pendingDeadlines !== 0) refuse('PENDING_DEADLINE_RECONCILIATION_REQUIRED');
+    if (c.missingWatchOwner !== 0 || c.invalidDeliveredReceipts !== 0 ||
+        c.inFlightDeliveries !== 0 ||
+        c.latestDeliveries !== c.deliveredReceipts ||
+        c.activeOrPausedWatches !== c.v1SchemaCompatibleWatches) {
+      refuse('UNSAFE_LEGACY_WATCH_OR_RECEIPT_STATE');
+    }
+  }
+}
+
 async function activeDefinitions(sourceDir, scopeId) {
   const folder = scopeId === 'default' ? sourceDir
     : path.join(sourceDir, 'scopes',
@@ -79,16 +95,7 @@ export async function stageLegacyWatchesPaused({
   if (preflight.sourceSnapshotSha256 !== expectedSourceSnapshotSha256) {
     refuse('SOURCE_SNAPSHOT_CHANGED');
   }
-  for (const item of preflight.scopes) {
-    const c = item.counts;
-    if (c.pendingDeadlines !== 0) refuse('PENDING_DEADLINE_RECONCILIATION_REQUIRED');
-    if (c.missingWatchOwner !== 0 || c.invalidDeliveredReceipts !== 0 ||
-        c.inFlightDeliveries !== 0 ||
-        c.latestDeliveries !== c.deliveredReceipts ||
-        c.activeOrPausedWatches !== c.v1SchemaCompatibleWatches) {
-      refuse('UNSAFE_LEGACY_WATCH_OR_RECEIPT_STATE');
-    }
-  }
+  refuseUnsafeLegacyInventory(preflight);
   // Approval of individual watch owners is not approval of historical loss.
   // Ask the host for an explicit, snapshot-bound operator decision before
   // any candidate is created. The host verifies real approval and backup;
@@ -155,6 +162,7 @@ export async function stageLegacyWatchesPaused({
   if (verified.sourceSnapshotSha256 !== expectedSourceSnapshotSha256) {
     refuse('SOURCE_SNAPSHOT_CHANGED');
   }
+  refuseUnsafeLegacyInventory(verified);
 
   // Exclusive create; never operate on an existing target or published
   // v1 store. A failure removes only our own newly created candidate.
