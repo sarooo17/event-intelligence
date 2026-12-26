@@ -139,12 +139,18 @@ function fileList(entries) {
 }
 
 async function withHome(run) {
-  const home = await mkdtemp(path.join(os.tmpdir(), 'ei-v011-fuzz-'));
+  // Keep source and any staging candidate under one managed root so cleanup
+  // still removes a candidate if a future regression actually creates it.
+  // The candidate cannot live inside the source: staging refuses overlap.
+  const root = await mkdtemp(path.join(os.tmpdir(), 'ei-v011-fuzz-'));
+  const home = path.join(root, 'legacy');
+  await mkdir(home);
   try {
     await run(home);
   } finally {
     await chmod(home, 0o700).catch(() => {});
-    await rm(home, { recursive: true, force: true });
+    await chmod(root, 0o700).catch(() => {});
+    await rm(root, { recursive: true, force: true });
   }
 }
 
@@ -211,7 +217,8 @@ async function diagnoseWithoutMutation(dir) {
   return disposition;
 }
 
-async function stageMustRefuse(sourceDir, targetDir, expectedCode) {
+async function stageMustRefuse(sourceDir, expectedCode) {
+  const targetDir = path.join(path.dirname(sourceDir), 'paused-candidate');
   const before = await snapshot(sourceDir);
   await assert.rejects(
     stageLegacyWatchesPaused({
@@ -249,8 +256,7 @@ test('truncated JSONL and trailing garbage refuse without writing a signature ma
       const disposition = await diagnoseWithoutMutation(home);
       assert.equal(disposition.code, 'INVALID_JSONL_RECORD');
       await refuseStartupWithoutMarker(home);
-      await stageMustRefuse(home, path.join(home, '..', path.basename(home) + '-candidate'),
-        'INVALID_JSONL_RECORD');
+      await stageMustRefuse(home, 'INVALID_JSONL_RECORD');
     });
   }
 });
@@ -334,8 +340,7 @@ test('zero-byte known 0.11 files stay read-only at inspect; unrecognized zero-by
       preflightCode('UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY'));
     const disposition = await diagnoseWithoutMutation(home);
     assert.equal(disposition.code, 'UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY');
-    await stageMustRefuse(home, path.join(path.dirname(home), path.basename(home) + '-out'),
-      'UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY');
+    await stageMustRefuse(home, 'UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY');
   });
 });
 
@@ -357,8 +362,7 @@ test('mixed marked and unmarked 0.11 files refuse offline recovery without rewri
         preflightCode('UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY'));
       const disposition = await diagnoseWithoutMutation(home);
       assert.equal(disposition.code, 'UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY');
-      await stageMustRefuse(home, path.join(path.dirname(home), path.basename(home) + '-mix'),
-        'UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY');
+      await stageMustRefuse(home, 'UNRECOGNIZED_OR_NONREGULAR_STORE_ENTRY');
       assert.deepEqual(await readFile(path.join(home, MARKER)), markerBefore);
     });
   }
