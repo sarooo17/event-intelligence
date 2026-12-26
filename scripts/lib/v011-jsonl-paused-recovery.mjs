@@ -6,6 +6,11 @@ import {
   inspectLegacyJsonlStore,
   LegacyJsonlPreflightError,
 } from './v011-jsonl-upgrade-preflight.mjs';
+import {
+  inspectLegacyStagingCandidate,
+  STAGING_OWNER_MARKER,
+  STAGING_OWNER_SCHEMA,
+} from './v011-staging-candidate.mjs';
 
 /**
  * Stage a SEPARATE paused-only v1 store after explicit host reauthorization.
@@ -158,10 +163,30 @@ export async function stageLegacyWatchesPaused({
 
   // Exclusive create; never operate on an existing target or published
   // v1 store. A failure removes only our own newly created candidate.
-  await mkdir(dest, { recursive: false, mode: 0o700 });
+  try {
+    await mkdir(dest, { recursive: false, mode: 0o700 });
+  } catch (error) {
+    if (error?.code !== 'EEXIST') throw error;
+    // Never delete an existing target here. Report its ownership state so the
+    // host can decide whether an interrupted candidate may be discarded.
+    const refusal = new LegacyJsonlPreflightError('STAGING_TARGET_EXISTS');
+    refusal.state = (await inspectLegacyStagingCandidate({ targetDir: dest })).state;
+    throw refusal;
+  }
   let store;
   const scopes = [];
   try {
+    // Ownership marker written before the store is opened, so a SIGKILL after
+    // mkdir leaves a candidate that inspectLegacyStagingCandidate can classify.
+    // Residual window: SIGKILL between mkdir and this write leaves an empty
+    // unmarked directory, classified 'foreign' and never removed by EI.
+    await writeFile(path.join(dest, STAGING_OWNER_MARKER), JSON.stringify({
+      schema: STAGING_OWNER_SCHEMA,
+      sourceVersionDeclared: declaredVersion,
+      sourceSnapshotSha256: expectedSourceSnapshotSha256,
+      createdAt: new Date().toISOString(),
+      pid: process.pid,
+    }) + '\n', { flag: 'wx', mode: 0o600 });
     store = new PersistentEventStore(dest);
     await store.init();
     const scoped = new Map([['default', store]]);

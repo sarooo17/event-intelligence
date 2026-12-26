@@ -112,7 +112,8 @@ test('existing target is never modified', async () => {
     await mkdir(target);
     const sentinel = path.join(target, 'keep.txt');
     await writeFile(sentinel, 'do not touch');
-    await assert.rejects(stage(), { code: 'EEXIST' });
+    await assert.rejects(stage(), error =>
+      error?.code === 'STAGING_TARGET_EXISTS' && error?.state === 'foreign');
     assert.equal(await readFile(sentinel, 'utf8'), 'do not touch');
   });
 });
