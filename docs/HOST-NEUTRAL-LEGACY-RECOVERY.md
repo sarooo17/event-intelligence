@@ -65,9 +65,8 @@ S1–S4 land, and it does not authorize resume or deployment.
   `absent`, `incomplete-owned`, `complete-owned` or `foreign` without
   mutating it. `discardIncompleteLegacyStagingCandidate` removes only an
   incomplete-owned candidate whose marker matches the expected snapshot.
-- The intended packed bridge import is `mcp-event-intelligence/host/bridge`.
-  Unpublished Slice S3 draft currently proposes
-  `mcp-event-intelligence/host/recovery/bridge`. Either path stays
+- The packed bridge import is
+  `mcp-event-intelligence/host/recovery/bridge`. That path stays
   unavailable until the installed package actually exports it. See
   [`docs/examples/packed-legacy-recovery-bridge-consumer.mjs`](examples/packed-legacy-recovery-bridge-consumer.mjs).
 - Packaged CLI `mcp-event-intelligence recovery` is intended to offer
@@ -92,7 +91,7 @@ The replay fence, poll-gap journal and effect ledger remain in
 `scripts/legacy-recovery-host.mjs`. They are **not** part of
 `mcp-event-intelligence/host/recovery` on published `1.1.0` or prepared
 `1.1.1`. Draft 1.2.0 intends to publish the same five functions from
-`mcp-event-intelligence/host/bridge` while keeping
+`mcp-event-intelligence/host/recovery/bridge` while keeping
 `safeToResumeOrDeploy: false`. They do not change the
 normal `mcp-event-intelligence/embedded` core, require Muffin, or contain a
 special-case branch for any particular agent runtime.

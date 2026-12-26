@@ -3,17 +3,14 @@
 // host-neutral recovery bridge. Imports only public package subpaths.
 // This file does not import repository source.
 //
-// Intended 1.2.0 specifier: mcp-event-intelligence/host/bridge
-// Unpublished Slice S3 draft currently proposes:
-//   mcp-event-intelligence/host/recovery/bridge
-// If neither export is present, including when this file is run before S3
+// Confirmed D2 specifier: mcp-event-intelligence/host/recovery/bridge
+// If that export is absent, including when this file is run before S3
 // is merged to main, the example reports unavailable and exits 0.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const intendedSpecifier = 'mcp-event-intelligence/host/bridge';
-const s3DraftSpecifier = 'mcp-event-intelligence/host/recovery/bridge';
+const specifier = 'mcp-event-intelligence/host/recovery/bridge';
 const expected = [
   'createLegacyRecoveryHostBridge',
   'openLegacyHostGapJournal',
@@ -25,7 +22,7 @@ const expected = [
 function report(value) {
   console.log(JSON.stringify({
     schema: 'ei-packed-legacy-recovery-bridge-consumer.v1',
-    intendedSpecifier,
+    specifier,
     safeToResumeOrDeploy: false,
     migrationPerformed: false,
     independentProviderCertified: false,
@@ -54,15 +51,6 @@ async function readInstalledManifest() {
   return null;
 }
 
-async function importBridge(specifier) {
-  try {
-    return { specifier, module: await import(specifier) };
-  } catch (error) {
-    if (isMissingExport(error)) return null;
-    throw error;
-  }
-}
-
 let recovery;
 try {
   recovery = await import('mcp-event-intelligence/host/recovery');
@@ -72,7 +60,6 @@ try {
     available: false,
     reason: 'PACKAGE_NOT_INSTALLED',
     installedVersion: null,
-    specifier: null,
     exports: [],
   });
   process.exit(0);
@@ -83,15 +70,15 @@ if (installed && installed.name !== 'mcp-event-intelligence') {
   throw new Error('Installed package is not mcp-event-intelligence');
 }
 
-const loaded = await importBridge(intendedSpecifier) ??
-  await importBridge(s3DraftSpecifier);
-
-if (!loaded) {
+let bridge;
+try {
+  bridge = await import(specifier);
+} catch (error) {
+  if (!isMissingExport(error)) throw error;
   report({
     available: false,
     reason: 'BRIDGE_EXPORT_UNAVAILABLE',
     installedVersion: installed?.version ?? null,
-    specifier: null,
     exports: [],
     declaredExports: Object.keys(installed?.exports ?? {}),
     recoveryExports: Object.keys(recovery).sort(),
@@ -99,16 +86,16 @@ if (!loaded) {
   process.exit(0);
 }
 
-const names = Object.keys(loaded.module).sort();
+const names = Object.keys(bridge).sort();
 for (const name of expected) {
-  if (typeof loaded.module[name] !== 'function') {
-    throw new Error(loaded.specifier + ' is missing ' + name);
+  if (typeof bridge[name] !== 'function') {
+    throw new Error(specifier + ' is missing ' + name);
   }
 }
 
 let missingCapabilityRefused = false;
 try {
-  loaded.module.createLegacyRecoveryHostBridge({
+  bridge.createLegacyRecoveryHostBridge({
     runtimeId: 'runtime',
     tenantId: 'tenant',
     authority: {},
@@ -127,8 +114,6 @@ report({
   available: true,
   reason: null,
   installedVersion: installed?.version ?? null,
-  specifier: loaded.specifier,
-  usedIntendedSpecifier: loaded.specifier === intendedSpecifier,
   exports: expected,
   observedExports: names,
   recoveryExports: Object.keys(recovery).sort(),
