@@ -179,64 +179,69 @@ async function ensureBuiltPackage() {
 async function packAndInstall() {
   await ensureBuiltPackage();
   const workDir = await mkdtemp(path.join(os.tmpdir(), 'ei-package-exports-smoke-'));
-  assert.equal(
-    path.resolve(workDir).startsWith(path.resolve(repoRoot) + path.sep),
-    false,
-    'packed consumer workspace must live outside the repository',
-  );
+  try {
+    assert.equal(
+      path.resolve(workDir).startsWith(path.resolve(repoRoot) + path.sep),
+      false,
+      'packed consumer workspace must live outside the repository',
+    );
 
-  const packDir = path.join(workDir, 'pack');
-  const extractDir = path.join(workDir, 'extract');
-  const consumerDir = path.join(workDir, 'consumer');
-  await mkdir(packDir);
-  await mkdir(extractDir);
-  await mkdir(consumerDir);
+    const packDir = path.join(workDir, 'pack');
+    const extractDir = path.join(workDir, 'extract');
+    const consumerDir = path.join(workDir, 'consumer');
+    await mkdir(packDir);
+    await mkdir(extractDir);
+    await mkdir(consumerDir);
 
-  const { stdout } = await execFileAsync('npm', [
-    'pack', '--json', '--ignore-scripts', '--pack-destination', packDir,
-  ], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  });
-  const packed = JSON.parse(stdout);
-  const filename = packed[0]?.filename;
-  assert.ok(filename, 'npm pack did not return a tarball filename');
-  const tarballPath = path.join(packDir, filename);
+    const { stdout } = await execFileAsync('npm', [
+      'pack', '--json', '--ignore-scripts', '--pack-destination', packDir,
+    ], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const packed = JSON.parse(stdout);
+    const filename = packed[0]?.filename;
+    assert.ok(filename, 'npm pack did not return a tarball filename');
+    const tarballPath = path.join(packDir, filename);
 
-  await execFileAsync('tar', ['-xzf', tarballPath, '-C', extractDir]);
-  const extractedPackageDir = path.join(extractDir, 'package');
-  const packedFiles = await walkFiles(extractedPackageDir);
-  const packedManifest = JSON.parse(
-    await readFile(path.join(extractedPackageDir, 'package.json'), 'utf8'),
-  );
+    await execFileAsync('tar', ['-xzf', tarballPath, '-C', extractDir]);
+    const extractedPackageDir = path.join(extractDir, 'package');
+    const packedFiles = await walkFiles(extractedPackageDir);
+    const packedManifest = JSON.parse(
+      await readFile(path.join(extractedPackageDir, 'package.json'), 'utf8'),
+    );
 
-  await writeFile(path.join(consumerDir, 'package.json'), JSON.stringify({
-    name: 'ei-package-exports-smoke-consumer',
-    private: true,
-    type: 'module',
-  }, null, 2));
-  await execFileAsync('npm', [
-    'install',
-    '--ignore-scripts',
-    '--no-audit',
-    '--no-fund',
-    '--omit=dev',
-    tarballPath,
-  ], {
-    cwd: consumerDir,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  });
+    await writeFile(path.join(consumerDir, 'package.json'), JSON.stringify({
+      name: 'ei-package-exports-smoke-consumer',
+      private: true,
+      type: 'module',
+    }, null, 2));
+    await execFileAsync('npm', [
+      'install',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      '--omit=dev',
+      tarballPath,
+    ], {
+      cwd: consumerDir,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    });
 
-  return {
-    workDir,
-    consumerDir,
-    extractedPackageDir,
-    packedFiles,
-    packedManifest,
-    installedPackageDir: path.join(consumerDir, 'node_modules', packedManifest.name),
-  };
+    return {
+      workDir,
+      consumerDir,
+      extractedPackageDir,
+      packedFiles,
+      packedManifest,
+      installedPackageDir: path.join(consumerDir, 'node_modules', packedManifest.name),
+    };
+  } catch (error) {
+    await rm(workDir, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 async function importPackedExport(consumerDir, specifier) {
