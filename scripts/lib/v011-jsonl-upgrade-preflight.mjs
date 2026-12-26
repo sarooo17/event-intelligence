@@ -24,6 +24,7 @@ const UNSAFE_HISTORY_FILES = [
   'semantic-decision-cache.jsonl', 'partition-leases.jsonl',
   'audit.jsonl',
 ];
+const DELIVERY_STATUSES = ['pending', 'claimed', 'retry_pending', 'delivered', 'dead_letter'];
 
 export class LegacyJsonlPreflightError extends Error {
   constructor(code) {
@@ -35,6 +36,106 @@ export class LegacyJsonlPreflightError extends Error {
 
 const reject = code => { throw new LegacyJsonlPreflightError(code); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const identityOf = row => JSON.stringify([row.runtime, row.matchId, row.triggerId, row.triggerVersion]);
+const present = value => typeof value === 'string' && value.trim().length > 0;
+
+/**
+ * Per-wakeId receipt history. Last-write-wins inventory keeps only the latest
+ * row; this reconstruction keeps every delivered runtimeReceiptId and flags
+ * identity drift. No event payloads or owner identifiers are returned.
+ */
+export function summarizeWakeReceiptHistory(rows) {
+  const wakes = new Map();
+  for (const row of rows) {
+    let wake = wakes.get(row.wakeId);
+    if (!wake) {
+      wake = {
+        wakeId: row.wakeId,
+        rows: 0,
+        latestStatus: null,
+        deliveredReceiptIds: [],
+        deliveredRowsWithoutReceipt: 0,
+        identities: new Set(),
+      };
+      wakes.set(row.wakeId, wake);
+    }
+    wake.rows += 1;
+    wake.latestStatus = row.status;
+    wake.identities.add(identityOf(row));
+    if (row.status === 'delivered') {
+      if (!present(row.runtimeReceiptId)) wake.deliveredRowsWithoutReceipt += 1;
+      else if (!wake.deliveredReceiptIds.includes(row.runtimeReceiptId)) {
+        wake.deliveredReceiptIds.push(row.runtimeReceiptId);
+      }
+    }
+  }
+  return [...wakes.values()]
+    .sort((a, b) => a.wakeId.localeCompare(b.wakeId))
+    .map(wake => {
+      const identityChanged = wake.identities.size > 1;
+      const conflict = wake.deliveredReceiptIds.length > 1 || identityChanged;
+      return {
+        wakeId: wake.wakeId,
+        historyRows: wake.rows,
+        latestStatus: wake.latestStatus,
+        deliveredReceiptIds: [...wake.deliveredReceiptIds],
+        deliveredRowsWithoutReceipt: wake.deliveredRowsWithoutReceipt,
+        identityChanged,
+        conflict,
+        hiddenByLastWriteWins: conflict,
+      };
+    });
+}
+
+export function receiptHistoryCounts(rows, wakes = summarizeWakeReceiptHistory(rows)) {
+  const latest = new Map();
+  for (const row of rows) latest.set(row.wakeId, row);
+  const latestRows = [...latest.values()];
+  return {
+    deliveryHistoryRows: rows.length,
+    distinctWakeIds: wakes.length,
+    distinctDeliveredReceipts: wakes.reduce((n, wake) => n + wake.deliveredReceiptIds.length, 0),
+    conflictingDeliveredReceipts: wakes.filter(wake => wake.conflict).length,
+    latestDeliveries: latestRows.length,
+    deliveredReceipts: latestRows.filter(row => row.status === 'delivered').length,
+  };
+}
+
+export function hasConflictingDeliveredReceipts(history) {
+  return history.scopes.some(scope => scope.counts.conflictingDeliveredReceipts > 0);
+}
+
+function parseJsonlRows(bytes) {
+  const raw = bytes.toString('utf8');
+  const lines = raw.length ? raw.split('\n') : [];
+  if (lines.at(-1) === '') lines.pop();
+  if (lines.length > MAX_ROWS_PER_FILE) reject('TOO_MANY_ROWS');
+  const parsed = [];
+  for (const line of lines) {
+    if (!line.trim()) reject('INVALID_JSONL_RECORD');
+    let value;
+    try { value = JSON.parse(line); } catch { reject('INVALID_JSONL_RECORD'); }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      reject('INVALID_JSONL_RECORD');
+    }
+    parsed.push(value);
+  }
+  return parsed;
+}
+
+async function readDeliveryRows(folder) {
+  const file = path.join(folder, 'wake-deliveries.jsonl');
+  let bytes;
+  try { bytes = await regularFileBytes(file); }
+  catch (error) { if (error?.code === 'ENOENT') return []; throw error; }
+  return parseJsonlRows(bytes).map(value => {
+    if (typeof value.wakeId !== 'string' || !value.wakeId.trim() ||
+        !DELIVERY_STATUSES.includes(value.status)) {
+      reject('INVALID_WAKE_DELIVERY');
+    }
+    return value;
+  });
+}
 
 async function regularFileBytes(file) {
   const stat = await lstat(file);
@@ -58,21 +159,7 @@ async function inventoryScope(folder, isRoot = false) {
 
   const records = new Map();
   for (const [name, bytes] of files) {
-    const raw = bytes.toString('utf8');
-    const lines = raw.length ? raw.split('\n') : [];
-    if (lines.at(-1) === '') lines.pop();
-    if (lines.length > MAX_ROWS_PER_FILE) reject('TOO_MANY_ROWS');
-    const parsed = [];
-    for (const line of lines) {
-      if (!line.trim()) reject('INVALID_JSONL_RECORD');
-      let value;
-      try { value = JSON.parse(line); } catch { reject('INVALID_JSONL_RECORD'); }
-      if (!value || typeof value !== 'object' || Array.isArray(value)) {
-        reject('INVALID_JSONL_RECORD');
-      }
-      parsed.push(value);
-    }
-    records.set(name, parsed);
+    records.set(name, parseJsonlRows(bytes));
   }
   const rows = name => records.get(name) ?? [];
   const triggers = new Map();
@@ -96,14 +183,17 @@ async function inventoryScope(folder, isRoot = false) {
     if (!triggers.has(key)) reject('ORPHAN_TRIGGER_STATE');
   }
 
+  const deliveryRows = rows('wake-deliveries.jsonl');
   const deliveries = new Map();
-  for (const row of rows('wake-deliveries.jsonl')) {
+  for (const row of deliveryRows) {
     if (typeof row.wakeId !== 'string' || !row.wakeId.trim() ||
-        !['pending', 'claimed', 'retry_pending', 'delivered', 'dead_letter'].includes(row.status)) {
+        !DELIVERY_STATUSES.includes(row.status)) {
       reject('INVALID_WAKE_DELIVERY');
     }
     deliveries.set(row.wakeId, row);
   }
+  const historyWakes = summarizeWakeReceiptHistory(deliveryRows);
+  const historyCounts = receiptHistoryCounts(deliveryRows, historyWakes);
   // v0.11 stores append-only deadline transitions. Inspect the latest
   // state per identity, not the historical number of pending rows.
   const deadlines = new Map();
@@ -153,6 +243,9 @@ async function inventoryScope(folder, isRoot = false) {
   }
   if (statuses.length) reasons.add('HOST_RECEIPT_RECONCILIATION_REQUIRED');
   if (invalidReceipts.length) reasons.add('UNPROVEN_DELIVERED_RECEIPT');
+  if (historyCounts.conflictingDeliveredReceipts > 0) {
+    reasons.add('CONFLICTING_DELIVERED_RECEIPTS');
+  }
   if (inFlight.length) reasons.add('INFLIGHT_WAKE_RECONCILIATION_REQUIRED');
   if (pendingDeadlines) reasons.add('PENDING_DEADLINE_RECONCILIATION_REQUIRED');
   if (rows('mcp-client-states.jsonl').length) reasons.add('SOURCE_CURSOR_REPLAY_PROOF_REQUIRED');
@@ -182,6 +275,10 @@ async function inventoryScope(folder, isRoot = false) {
       inFlightDeliveries: inFlight.length,
       pendingDeadlines,
       invalidDeliveredReceipts: invalidReceipts.length,
+      deliveryHistoryRows: historyCounts.deliveryHistoryRows,
+      distinctWakeIds: historyCounts.distinctWakeIds,
+      distinctDeliveredReceipts: historyCounts.distinctDeliveredReceipts,
+      conflictingDeliveredReceipts: historyCounts.conflictingDeliveredReceipts,
       mcpCursorUpdates: rows('mcp-client-states.jsonl').length,
       oldPatternHistoryRows: UNSAFE_HISTORY_FILES
         .reduce((sum, name) => sum + rows(name).length, 0),
@@ -257,5 +354,32 @@ export async function inspectLegacyJsonlStore(dataDir, { declaredVersion } = {})
     sourceSnapshotSha256: digest,
     scopeCount: first.length,
     scopes: first.map(({ scope, counts, reasons }) => ({ scope, counts, reasons })),
+  });
+}
+
+/**
+ * Read-only. Validates with inspectLegacyJsonlStore, then reconstructs the
+ * complete per-wakeId receipt history. Existing last-write-wins inventory
+ * fields stay available on inspectLegacyJsonlStore itself.
+ */
+export async function listLegacyWakeReceiptHistory(dataDir, { declaredVersion } = {}) {
+  const inventory = await inspectLegacyJsonlStore(dataDir, { declaredVersion });
+  const scopes = [];
+  for (const { scope, dir } of await inventoryRoot(dataDir)) {
+    const rows = await readDeliveryRows(dir);
+    const wakes = summarizeWakeReceiptHistory(rows);
+    scopes.push({ scope, counts: receiptHistoryCounts(rows, wakes), wakes });
+  }
+  const recheck = await inspectLegacyJsonlStore(dataDir, { declaredVersion });
+  if (recheck.sourceSnapshotSha256 !== inventory.sourceSnapshotSha256) {
+    reject('CONCURRENT_SOURCE_MUTATION');
+  }
+  return Object.freeze({
+    schema: 'ei-legacy-wake-receipt-history.v1',
+    declaredVersion: LEGACY_VERSION,
+    sourceSnapshotSha256: inventory.sourceSnapshotSha256,
+    sourceReadOnly: true,
+    migrationPerformed: false,
+    scopes,
   });
 }

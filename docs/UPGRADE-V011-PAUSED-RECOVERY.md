@@ -69,8 +69,9 @@ const quarantine = await stageLegacyWatchesPaused({
 
 - An absent or incorrect old source-version claim, mismatched snapshot,
   invalid v1 definition, missing owner, in-flight/claimed/dead-letter delivery,
-  unproved delivered receipt, denied host authorization or existing target
-  means **failure**. The original old data is not modified.
+  unproved delivered receipt, conflicting delivered receipts on the same
+  `wakeId` (`CONFLICTING_DELIVERED_RECEIPTS`), denied host authorization or
+  existing target means **failure**. The original old data is not modified.
 - A failed candidate build cleans up only its exclusively created target.
   If the target path already existed, it is neither rewritten nor removed.
 - Old Pattern signatures, candidate states, negative deadlines, event-time

@@ -25,7 +25,15 @@ const inventory = await inspectLegacyJsonlStore('./legacy-home', {
   declaredVersion: '0.11.0',
 });
 const blocked: 'blocked' = inventory.status;
+const historyRows: number = inventory.scopes[0]?.counts.deliveryHistoryRows ?? 0;
+const distinctWakes: number = inventory.scopes[0]?.counts.distinctWakeIds ?? 0;
+const distinctReceipts: number = inventory.scopes[0]?.counts.distinctDeliveredReceipts ?? 0;
+const conflictingReceipts: number = inventory.scopes[0]?.counts.conflictingDeliveredReceipts ?? 0;
 void blocked;
+void historyRows;
+void distinctWakes;
+void distinctReceipts;
+void conflictingReceipts;
 
 const manifest = await stageLegacyWatchesPaused({
   sourceDir: './legacy-home',

@@ -22,6 +22,13 @@ export interface LegacyJsonlScopeInventory {
     invalidDeliveredReceipts: number;
     mcpCursorUpdates: number;
     oldPatternHistoryRows: number;
+    /** Append-only wake-delivery rows, including superseded history. */
+    deliveryHistoryRows: number;
+    distinctWakeIds: number;
+    /** Distinct host runtimeReceiptId values across delivered history rows. */
+    distinctDeliveredReceipts: number;
+    /** wakeIds with more than one delivered receipt or a changed identity. */
+    conflictingDeliveredReceipts: number;
   };
   reasons: string[];
 }
