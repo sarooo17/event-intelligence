@@ -439,11 +439,26 @@ export async function serveEventIntelligenceStdio({
   env = process.env,
 } = {}) {
   const { server, runtime } = await buildEventIntelligenceMcpServer({ env });
-  const close = async () => {
-    await runtime.close();
+  // Registering a signal listener disables Node's default terminate-on-signal
+  // behavior. Close the runtime, then exit so SIGTERM/SIGINT cannot leave a
+  // stdio MCP process with a stopped store still holding stdin.
+  let stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    try {
+      await runtime.close();
+    } catch {
+      // A close failure must still release the process.
+    }
+    process.exit(0);
   };
-  process.once('SIGTERM', close);
-  process.once('SIGINT', close);
+  process.once('SIGTERM', () => {
+    void stop();
+  });
+  process.once('SIGINT', () => {
+    void stop();
+  });
 
   console.error(
     JSON.stringify({
