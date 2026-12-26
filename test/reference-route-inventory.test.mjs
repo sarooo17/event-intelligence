@@ -25,7 +25,7 @@ const gitBlobSha = source => {
 test('reference service and CLI dispatcher edits require explicit route/command re-audit',()=>{
   const locked=new Map([
     ['scripts/service.mjs','525ca0ea351d6460f3147a6b176abdb1fa3fd9a6'],
-    ['bin/mcp-event-intelligence.mjs','6544fed6e3f8741d7124ea776b637bbf7c1dc960'],
+    ['bin/mcp-event-intelligence.mjs','5a8fde30ae64707905233934d86291f4e70dbd44'],
   ]);
   for(const [path,expected] of locked) {
     const source=read(path);
@@ -436,7 +436,7 @@ test('CLI dispatch inventory rejects new positional commands and flags',()=>{
   const cli=read('bin/mcp-event-intelligence.mjs');
   const docs=read('docs/REFERENCE-ROUTE-INVENTORY.md');
   const expected={
-    positional:['doctor','mcp'],
+    positional:['doctor','mcp','recovery'],
     flags:['--help','--json','--mcp','--version','-h','-v'],
   };
   assert.deepEqual(recognizedCliDispatch(cli),expected);
@@ -522,6 +522,7 @@ test('CLI dispatch inventory rejects new positional commands and flags',()=>{
     'mcp-event-intelligence',
     'mcp-event-intelligence mcp',
     'mcp-event-intelligence doctor',
+    'mcp-event-intelligence recovery',
     'mcp-event-intelligence --version',
     'mcp-event-intelligence --help',
   ].sort(),'CLI documentation must list all complete invocations');
@@ -545,6 +546,7 @@ test('CLI dispatch inventory rejects new positional commands and flags',()=>{
     ['mcp-event-intelligence',[]],
     ['mcp-event-intelligence mcp',['--mcp']],
     ['mcp-event-intelligence doctor',['--json']],
+    ['mcp-event-intelligence recovery',[]],
     ['mcp-event-intelligence --version',['-v']],
     ['mcp-event-intelligence --help',['-h']],
   ]) {

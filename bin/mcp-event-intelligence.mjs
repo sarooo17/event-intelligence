@@ -10,6 +10,11 @@ const packageVersion = String(packageJson.version || '').trim();
 const args = process.argv.slice(2);
 const flags = new Set(args);
 
+if (args[0] === 'recovery') {
+  const { runRecoveryCli } = await import('./mcp-event-intelligence-recovery.mjs');
+  process.exit(await runRecoveryCli(args.slice(1)));
+}
+
 if (flags.has('--version') || flags.has('-v')) {
   console.log(packageVersion);
   process.exit(0);
@@ -26,6 +31,8 @@ Usage:
   mcp-event-intelligence --mcp    Same as "mcp"
   mcp-event-intelligence doctor   Read-only offline integration configuration checks
   mcp-event-intelligence doctor --json   Machine-readable offline check output
+  mcp-event-intelligence recovery   Offline 0.11 JSONL recovery inventory and candidate cleanup
+  mcp-event-intelligence recovery --help   Recovery subcommand usage
 
 MCP stdio mode:
   DATA_DIR=./data
