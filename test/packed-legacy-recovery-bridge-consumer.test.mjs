@@ -46,16 +46,17 @@ test('S3-06 packed tarball consumer imports ./host/recovery/bridge and existing 
     'no experimental crypto evidence files added to the tarball',
   );
 
-  let packedName = '';
   const consumer = await mkdtemp(path.join(os.tmpdir(), 'ei-v120-bridge-consumer-'));
   try {
-    packedName = execFileSync('npm', ['pack', '--silent', '--ignore-scripts'], {
+    const packedName = execFileSync('npm', [
+      'pack', '--silent', '--ignore-scripts', '--pack-destination', consumer,
+    ], {
       cwd: repoRoot, encoding: 'utf8',
     }).trim().split('\n').at(-1);
     execFileSync('npm', ['init', '-y'], { cwd: consumer, stdio: 'ignore' });
     execFileSync('npm', [
       'install', '--ignore-scripts', '--no-audit', '--no-fund',
-      path.join(repoRoot, packedName),
+      path.join(consumer, packedName),
     ], { cwd: consumer, stdio: 'ignore' });
 
     await cp(
@@ -120,6 +121,5 @@ test('S3-06 packed tarball consumer imports ./host/recovery/bridge and existing 
       './scripts/host-recovery-bridge.mjs');
   } finally {
     await rm(consumer, { recursive: true, force: true });
-    if (packedName) await rm(path.join(repoRoot, packedName), { force: true });
   }
 });
