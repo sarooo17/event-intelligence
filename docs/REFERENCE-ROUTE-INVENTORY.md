@@ -61,6 +61,7 @@ schema contract; #45 and #50 still track that broader security/release work.
 | `mcp-event-intelligence` | Start single-operator HTTP reference service | No |
 | `mcp-event-intelligence mcp` or `--mcp` | Start optional stdio MCP adapter (canonical 14-op manifest, writes opt-in) | No new operation |
 | `mcp-event-intelligence doctor` (`--json` optional) | Local, read-only integration diagnostics | No |
+| `mcp-event-intelligence recovery` | Offline 0.11 JSONL recovery inventory, receipt history, startup diagnosis, and incomplete staging-candidate inspect/discard; does not resume watches | No |
 | `mcp-event-intelligence --version` or `-v` | Installed package version | No |
 | `mcp-event-intelligence --help` or `-h` | Command help | No |
 

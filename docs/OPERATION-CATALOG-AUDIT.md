@@ -78,11 +78,13 @@ identity. Refactoring the HTTP reference service into a general multi-user
 API is not implied by model-tool catalog parity.
 
 The binary **CLI** (`bin/mcp-event-intelligence.mjs`) chooses the reference
-HTTP service, optional `mcp` stdio mode, or offline read-only `doctor`
-configuration diagnostics; `--help`/`--version` are local information
-commands. These modes are not additional Event Intelligence model operations.
+HTTP service, optional `mcp` stdio mode, offline read-only `doctor`
+configuration diagnostics, or offline `recovery` inventory and candidate
+commands; `--help`/`--version` are local information commands. These modes
+are not additional Event Intelligence model operations.
 The CLI's `mcp` mode delegates to the same stdio registration enumerated
-above; `doctor` is not a model-facing operation.
+above; `doctor` is not a model-facing operation. `recovery` is not a
+model-facing operation.
 
 Lower-level public `/host`, `/provider`, `/embedded`, `/storage/postgres`
 and `/conformance` exports expose advanced host/provider/store contracts,
