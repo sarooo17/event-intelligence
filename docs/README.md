@@ -21,6 +21,7 @@ Documentation for **published Event Intelligence SDK `1.0.0`** (npm stable `late
 - [Published npm `next` 1.1.0-next.0 (historical; not the stable install target)](releases/1.1.0-next.0-compatibility.md)
 - [Published stable 1.1.0 compatibility](releases/1.1.0-compatibility.md)
 - [Prepared stable 1.1.1 (not published; not the install target)](releases/1.1.1-compatibility.md)
+- [Draft unreleased 1.2.0 host compatibility (not published; not the install target)](releases/1.2.0-compatibility.md)
 - [Retired unpublished 1.1.0-next.1 candidate (not an install target)](releases/1.1.0-next.1-compatibility.md)
 - [Historical `0.12.0-next.1` preview](releases/v0.12.0-next.1.md)
 - [Earlier `0.11.0` release](releases/v0.11.0.md)

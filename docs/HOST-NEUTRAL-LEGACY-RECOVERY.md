@@ -44,11 +44,55 @@ const disposition = await diagnoseUnsupportedLegacyStartup({
 
 Returning an owner from `authorizeWatch` records the host's decision. It does not prove an external identity system was checked. A denied reset, an unknown declared version, a drifted snapshot, or an unsafe receipt leaves the old directory unchanged.
 
+## Draft v1.2.0 additive recovery contract
+
+Published `1.1.0` and prepared `1.1.1` keep the four-symbol
+`./host/recovery` surface above. Unreleased draft
+[1.2.0 compatibility](releases/1.2.0-compatibility.md) adds the following
+host-facing recovery contract. It is **not** on current `main` until Slices
+S1–S4 land, and it does not authorize resume or deployment.
+`safeToResumeOrDeploy` stays `false`.
+
+- Inventory gains additive per-`wakeId` history counts
+  `deliveryHistoryRows`, `distinctWakeIds`, `distinctDeliveredReceipts` and
+  `conflictingDeliveredReceipts`. Last-write-wins counts stay. Two different
+  delivered receipts, or a changed runtime/match/trigger identity on the
+  same `wakeId`, add `CONFLICTING_DELIVERED_RECEIPTS`.
+  `stageLegacyWatchesPaused` refuses that conflict before host authorization
+  and writes nothing.
+- Interrupted paused staging writes `.ei-legacy-staging-owner.json` after
+  exclusive `mkdir`. `inspectLegacyStagingCandidate` classifies a target as
+  `absent`, `incomplete-owned`, `complete-owned` or `foreign` without
+  mutating it. `discardIncompleteLegacyStagingCandidate` removes only an
+  incomplete-owned candidate whose marker matches the expected snapshot.
+- The packed bridge import is
+  `mcp-event-intelligence/host/recovery/bridge`. That path stays
+  unavailable until the installed package actually exports it. See
+  [`docs/examples/packed-legacy-recovery-bridge-consumer.mjs`](examples/packed-legacy-recovery-bridge-consumer.mjs).
+- Packaged CLI `mcp-event-intelligence recovery` is intended to offer
+  `preflight`, `receipts`, `diagnose`, `candidate inspect` and
+  `candidate discard --yes`. Read-only inventory commands exit `2`.
+  Inspect succeeds with `0`. Discard requires `--yes`.
+- Muffin host operators using `muffin ei-legacy` reconcile each archived
+  delivered receipt against the durable Turn ledger, inspect leftover
+  staging candidates before retry, and discard only incomplete-owned
+  leftovers. They keep the 0.11 runtime when startup is refused.
+
+Experimental crypto ([#481](https://github.com/sarooo17/event-intelligence/issues/481),
+[#453](https://github.com/sarooo17/event-intelligence/issues/453)) is
+excluded. Optional certifications
+[#376](https://github.com/sarooo17/event-intelligence/issues/376) and
+[#317](https://github.com/sarooo17/event-intelligence/issues/317) remain
+optional.
+
 ## Repository-local experimental bridge
 
 The replay fence, poll-gap journal and effect ledger remain in
 `scripts/legacy-recovery-host.mjs`. They are **not** part of
-`mcp-event-intelligence/host/recovery`. They do not change the
+`mcp-event-intelligence/host/recovery` on published `1.1.0` or prepared
+`1.1.1`. Draft 1.2.0 intends to publish the same five functions from
+`mcp-event-intelligence/host/recovery/bridge` while keeping
+`safeToResumeOrDeploy: false`. They do not change the
 normal `mcp-event-intelligence/embedded` core, require Muffin, or contain a
 special-case branch for any particular agent runtime.
 
